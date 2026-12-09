@@ -1,0 +1,59 @@
+WEBVTT
+
+1
+00:00:01.000 --> 00:00:02.000
+3:12 a.m.
+
+2
+00:00:02.000 --> 00:00:08.000
+3:12 a.m. Everyone is asleep.
+
+3
+00:00:08.800 --> 00:00:13.250
+Terraform · AWS: Here, everything is written as code.
+
+4
+00:00:14.000 --> 00:00:18.250
+Vault: The passwords are in the vault.
+
+5
+00:00:19.000 --> 00:00:24.850
+Argo CD: The app is deployed as 12 copies.
+
+6
+00:00:27.050 --> 00:00:27.950
+One copy fails.
+
+7
+00:00:27.950 --> 00:00:30.000
+One copy fails. The other eleven hold.
+
+8
+00:00:30.050 --> 00:00:36.050
+Kubernetes restarts it on its own.
+
+9
+00:00:36.050 --> 00:00:38.000
+Kubernetes restarts it on its own. 9 seconds.
+
+10
+00:00:39.200 --> 00:00:40.100
+The on-call phone
+
+11
+00:00:40.100 --> 00:00:43.400
+The on-call phone never rang.
+
+12
+00:00:46.500 --> 00:00:51.100
+In the morning, one line in the report.
+
+13
+00:00:52.900 --> 00:00:55.500
+Olivier Guandalini
+DevOps and SRE engineer
+
+14
+00:00:55.500 --> 00:01:00.000
+Olivier Guandalini, DevOps and SRE engineer
+Terraform · AWS · Kubernetes · Vault · Argo CD

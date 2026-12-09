@@ -1,30 +1,34 @@
 ---
-// The home page, the same in both languages apart from its words. Its first
-// screen answers a recruiter in a grid of tiles: the role, a plain sentence,
-// the CV, years, place and languages, a few figures, the flagship project and
-// the tools. Then the strengths, the career and the two projects.
+// The home page, in both languages, in the soul of the film « La salle »: a
+// server room at night, in black and white. It opens on one pinned screen
+// that the scroll plays in three moments: the name, then the figures, which
+// count up, then the film, hidden until there. A bar of light fills like the
+// gauge of a restart while a clock counts to 03:12:00, then splits in two
+// lines that part like a curtain, and the film opens to the largest 16:9 the
+// screen holds, nothing of it cut. Then the projects, the strengths, the
+// career, and the contact (SiteFooter.astro), on the last shot of the film.
 //
-// Hooks of the entrance and the effects (styles at the end), stable names:
-// the grid is `.bento`, its tiles `.tile` with `--n` and an area class
-// (`t-intro` … `t-cv`); `.rise` with `--d` for what rises after the name;
-// `#name` for the name; `.value[data-count]` for a figure that counts up;
-// `svg.slabs` and its `.slab.s1` to `.s3` for the flagship's drawing.
+// Without script, the page is simply there, without the film, which needs
+// one to load. For anyone who asks for less motion, nothing is pinned: the
+// film is a still in the page, with a button that plays it, with its sound
+// and its controls. The video is asked for only once the visitor scrolls
+// towards it, so the first load does not carry it.
 import { getRelativeLocaleUrl } from 'astro:i18n';
+import { getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Button from './Button.astro';
-import Chip from './Chip.astro';
 import Icon from './Icon.astro';
 import ProjectCard from './ProjectCard.astro';
-import Slabs from './Slabs.astro';
-import Tile from './Tile.astro';
 import ToolChip from './ToolChip.astro';
 import { experience, type MetricId } from '../experience';
 import { projects } from '../projects';
-import { links } from '../links';
 import { cvFile, cvPath } from '../cv';
+import { film } from '../film';
 import { jsonLd, profilePage } from '../structured';
-import { ui, type Lang, type StrengthId } from '../i18n';
+import { ui, type Lang, type NumberId, type StrengthId } from '../i18n';
 import type { ToolName } from '../tools';
+import corridor from '../assets/film/couloir.jpg';
+import consoleShot from '../assets/film/console.jpg';
 
 interface Props {
   lang: Lang;
@@ -32,42 +36,26 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = ui[lang];
-const other: Lang = lang === 'en' ? 'fr' : 'en';
-const flagship = projects[0];
 const school = experience.education[0];
 
-// The tech stack of the first screen: the keywords of the approved
-// prototype, in its order, as tools of the catalogue. Its "AWS" is EKS, its
-// "GitLab CI" GitLab, and GitOps, a practice, is named on Argo CD's card.
-const stack: ToolName[] = [
-  'kubernetes',
-  'terraform',
-  'ansible',
-  'eks',
-  'argo',
-  'prometheus',
-  'grafana',
-  'datadog',
-  'vault',
-  'rancher',
-  'docker',
-  'gitlab',
-  'linux',
-  'python',
-];
+// The film's first shot, shown until the video plays, and in its place for
+// anyone who asks for less motion.
+const poster = await getImage({ src: corridor, width: 1920, format: 'webp', quality: 72 });
 
-// Each strength, with its badge's icon and the two aurora colours it is
-// drawn in (no colour of its own: tokens only), and the tools behind it.
-// Reliability names no tool in its words, so its row lists the four.
-const strengths: { id: StrengthId; icon: 'shield' | 'flow' | 'cloud' | 'people'; from: string; to: string; tools: ToolName[] }[] = [
-  { id: 'reliability', icon: 'shield', from: '--sky-green', to: '--sky-blue', tools: ['prometheus', 'grafana', 'datadog', 'elk'] },
-  { id: 'automation', icon: 'flow', from: '--sky-blue', to: '--sky-violet', tools: ['ansible', 'terraform', 'argo'] },
-  { id: 'platforms', icon: 'cloud', from: '--sky-violet', to: '--sky-pink', tools: ['rke2', 'rancher', 'eks'] },
-  { id: 'mentoring', icon: 'people', from: '--sky-pink', to: '--sky-blue', tools: [] },
+// The tools of the film's last title, in its order.
+const tools = ['Terraform', 'AWS', 'Kubernetes', 'Vault', 'Argo CD'];
+
+// Each strength, and the tools behind it. Reliability names no tool in its
+// words, so its row lists the four.
+const strengths: { id: StrengthId; tools: ToolName[] }[] = [
+  { id: 'reliability', tools: ['prometheus', 'grafana', 'datadog', 'elk'] },
+  { id: 'automation', tools: ['ansible', 'terraform', 'argo'] },
+  { id: 'platforms', tools: ['rke2', 'rancher', 'eks'] },
+  { id: 'mentoring', tools: [] },
 ];
 
 // A figure as the experience page states it, read by its id: a figure the
-// page no longer has fails the build rather than leaving a blank tile.
+// page no longer has fails the build rather than leaving a blank.
 const figure = (id: MetricId) => {
   const value = experience.metrics.find((metric) => metric.id === id)?.value[lang];
   if (value === undefined) throw new Error(`no metric "${id}" in experience.ts`);
@@ -78,11 +66,11 @@ const figure = (id: MetricId) => {
 // platform-eks-gitops README says; its spoken form is i18n home.numbers.clone.
 const demo = '4 min 33 s';
 
-// A figure cut into the parts its tile styles: digits (`.value`, which may
+// A figure cut into the parts it is drawn with: digits (`.value`, which may
 // count up), a unit (`.unit`, smaller), a space, or a sign such as ~ or +.
-// The space, or no-break space, before a unit goes, so that the unit sits
-// against its digits: "~15 min" reads ~15min, "4 min 33 s" 4min 33s. On a
-// figure that counts up, its digits carry the value to count to.
+// The space before a unit goes, so that the unit sits against its digits:
+// "~15 min" reads ~15min. On a figure that counts up, its digits carry the
+// value to count to.
 type Part = { kind: 'value' | 'unit' | 'space' | 'sign'; text: string; count?: string | undefined };
 const parts = (value: string, counts = false): Part[] =>
   (value.replace(/\s+(?=\p{L})/gu, '').match(/\d+|\p{L}+|\s+|[^\d\p{L}\s]+/gu) ?? []).map((text) => {
@@ -92,17 +80,20 @@ const parts = (value: string, counts = false): Part[] =>
     return { kind: 'sign', text };
   });
 
+const numbers = t.home.numbers;
+const figures: { id: NumberId; parts: Part[] }[] = [
+  { id: 'servers', parts: parts(figure('servers'), true) },
+  { id: 'cluster', parts: parts(figure('cluster'), true) },
+  { id: 'clone', parts: parts(demo) },
+  { id: 'mentor', parts: parts(figure('apprentices'), true) },
+];
+
 // The link from the career to the experience page, as long as a sentence:
 // its last word is held to its arrow, so that when it wraps, the arrow
 // follows that word rather than sit alone on a line.
 const more = t.home.career.more(experience.problems.length);
 const lastWord = more.lastIndexOf(' ') + 1;
-
-const numbers = t.home.numbers;
-const servers = parts(figure('servers'), true);
-const cluster = parts(figure('cluster'), true);
-const mentor = parts(figure('apprentices'), true);
-const clone = parts(demo);
+const f = t.home.film;
 ---
 
 <Base lang={lang} title={t.title} description={t.description}>
@@ -113,276 +104,410 @@ const clone = parts(demo);
     set:html={jsonLd(profilePage(lang, new URL(getRelativeLocaleUrl(lang), Astro.site), Astro.site!))}
   />
   <script is:inline slot="head">
-    // The entrance of the home page (see its styles below), the first look a
-    // visitor gets at it: once per visit (a tab), never for anyone who asks
-    // for less motion, and without script the page is simply at rest. It
-    // runs in the head, so that the first frame drawn is already the first
-    // of the entrance, and holds it there, paused, until the first screen,
-    // the styles and the fonts are in (the script after the first screen
-    // says when) and the page is visible. Timers only, never animation
-    // frames: WebKit does not always draw a frame for a page whose
-    // animations are paused, and a prototype stayed frozen there with its
-    // figures at 0. Whatever happens, the page comes to rest, flat, each
-    // figure at the value the HTML holds: 1.5 s after it is first visible
-    // without a start, it lets go; started, it ends with its animations,
-    // 2.4 s later at most. The visit counts as seen as soon as the page has
-    // been shown, played or not, so that it never plays after the visitor
-    // has read the page; and a visitor who comes to a section of it
-    // (/#projects) or from another page of the site has seen it already.
-    (() => {
-      const root = document.documentElement;
-      const key = 'home-entrance';
-      if (!matchMedia('screen and (prefers-reduced-motion: no-preference)').matches) return;
-      const mark = () => {
-        try {
-          sessionStorage.setItem(key, '1');
-        } catch {}
-      };
-      try {
-        if (sessionStorage.getItem(key)) return;
-      } catch {
-        return;
-      }
-      let from = '';
-      try {
-        from = new URL(document.referrer).origin;
-      } catch {}
-      if (location.hash.length > 1 || from === location.origin) return mark();
-      root.classList.add('entering', 'entering-wait');
-      let state = 'waiting';
-      let ready = false;
-      let release;
-      let ticker;
-      let began;
-      const figures = () => [...document.querySelectorAll('.bento .value[data-count]')];
-      const finish = () => {
-        state = 'done';
-        clearTimeout(release);
-        clearInterval(ticker);
-        mark();
-        root.classList.remove('entering', 'entering-wait');
-        for (const figure of figures()) {
-          figure.textContent = figure.dataset.count;
-          figure.style.removeProperty('min-width');
-        }
-      };
-      // Each figure counts up from 0 to the value the HTML holds, one after
-      // the other in the order of their tiles, its width held at that
-      // value's, so that nothing beside it moves.
-      const count = () => {
-        const list = figures();
-        const widths = list.map((figure) => getComputedStyle(figure).width);
-        list.forEach((figure, i) => {
-          figure.style.minWidth = widths[i];
-          figure.textContent = '0';
-        });
-        ticker = setInterval(() => {
-          let done = true;
-          list.forEach((figure, i) => {
-            const p = Math.min(1, Math.max(0, (performance.now() - began - 350 - 50 * i) / 1000));
-            figure.textContent = String(Math.round(Number(figure.dataset.count) * (1 - (1 - p) ** 3)));
-            if (p < 1) done = false;
-          });
-          if (done) clearInterval(ticker);
-        }, 16);
-      };
-      // Its animations start on the first frame drawn after the start, which
-      // may come late: if one is still on its way at 1.7 s, the end waits for
-      // it, until 2.4 s after the start at most.
-      const names = ['plate', 'plate-phone', 'drop', 'ground', 'shine', 'rise', 'bloom'];
-      const end = () => {
-        const left = Math.max(
-          0,
-          ...document
-            .getAnimations()
-            .filter((animation) => names.includes(animation.animationName) && animation.playState === 'running')
-            .map((animation) => animation.effect.getComputedTiming().endTime - (animation.currentTime ?? 0)),
-        );
-        const room = began + 2400 - performance.now();
-        if (left > 0 && room > 0) setTimeout(finish, Math.min(left + 20, room));
-        else finish();
-      };
-      const start = () => {
-        if (state !== 'waiting' || !ready || document.visibilityState !== 'visible') return;
-        // Scrolled while it waited: the visitor is reading already.
-        if (scrollY > 0) return finish();
-        state = 'playing';
-        began = performance.now();
-        clearTimeout(release);
-        mark();
-        root.classList.remove('entering-wait');
-        count();
-        setTimeout(end, 1700);
-      };
-      // The 1.5 s count from when the page is first visible: a page opened
-      // behind another tab waits there, paused, for the visitor to come.
-      const arm = () => {
-        if (release || state !== 'waiting' || document.visibilityState !== 'visible') return;
-        release = setTimeout(() => state === 'waiting' && finish(), 1500);
-      };
-      // Ready once the script after the first screen has run, which the
-      // browser runs only once the styles are in (WebKit fires
-      // DOMContentLoaded before them, at the end of a long page), and the
-      // fonts of the name and of the text are in. Only the first family of
-      // each is waited for: the fallback beside it is a local font, missing
-      // on a phone without Arial, and its error would end the wait at once.
-      // A font still on its way at 1.5 s leaves the page at rest: the
-      // entrance never plays in a fallback font about to be swapped out,
-      // whose figures would be held at the wrong widths. One that fails
-      // (blocked, missing) ends the wait at once, like a missing local
-      // font: the entrance then plays in the fallback, which stays.
-      addEventListener(
-        'home-hero',
-        () => {
-          const face = (element) => {
-            const style = getComputedStyle(element);
-            return `${style.fontWeight} 16px ${style.fontFamily.split(',')[0]}`;
-          };
-          const fonts = document.fonts ? [document.getElementById('name'), document.body].map((element) => document.fonts.load(face(element)).catch(() => {})) : [];
-          Promise.all(fonts).then(() => {
-            ready = true;
-            start();
-          });
-        },
-        { once: true },
-      );
-      document.addEventListener('visibilitychange', () => {
-        arm();
-        start();
-      });
-      arm();
-      addEventListener('pagehide', finish);
-    })();
+    // Before the first frame: with script the film is there (`film`), and
+    // where motion is welcome and the screen is tall enough to hold the name
+    // whole, the opening is pinned and played by the scroll (`motion`); on
+    // paper, neither. The opening's script follows the same query as it
+    // changes (a phone turned on its side).
+    document.documentElement.classList.add('film');
+    if (matchMedia('screen and (prefers-reduced-motion: no-preference) and (min-height: 520px)').matches) document.documentElement.classList.add('motion');
   </script>
-  <section class="hero bento wrap" aria-labelledby="name">
-    <div class="ground" aria-hidden="true"></div>
-    <Tile class="t-intro" n={0}>
-      <p class="role"><span class="monogram" aria-hidden="true">OG</span>{t.jobTitle}</p>
-      <h1 id="name"><span class="line">Olivier</span> <span class="line">Guandalini</span></h1>
-      <p class="pitch rise" style="--d: 0.3s">{t.home.pitch}</p>
-      <div class="cluster ctas rise" style="--d: 0.5s">
-        <Button href={cvPath(lang)} download={cvFile(lang)}>{t.cv.cta}</Button>
-        <Button href={links.linkedin} variant="ghost">{t.home.linkedin}</Button>
-      </div>
-    </Tile>
 
-    <Tile class="t-status" n={1}>
-      <p class="open"><span class="signal" aria-hidden="true"></span>{t.home.facts.open}</p>
-      <ul class="facts" aria-label={t.home.facts.label}>
-        <li><Icon name="briefcase" /><span>{t.home.facts.years}</span></li>
-        <li><Icon name="pin" /><span>{t.home.facts.place}</span></li>
-        <li><Icon name="globe" /><span>{t.home.facts.languages}</span></li>
-      </ul>
-    </Tile>
-
-    <Tile class="stat t-servers" n={2}>
-      <p class="cap">{numbers.servers.cap}</p>
-      <p class="big grad">
-        <span aria-hidden="true">
-          {servers.map((part) => (part.kind === 'space' ? ' ' : <span class={part.kind} data-count={part.count}>{part.text}</span>))}
-        </span>
-        <span class="visually-hidden">{numbers.servers.spoken}</span>
-      </p>
-      <p class="caption">{numbers.servers.caption}</p>
-    </Tile>
-
-    <Tile class="t-visual" n={3}>
-      <Slabs />
-      <div class="about">
-        <div class="flag">
-          <p class="cap">{t.home.flagship}</p>
-          <Chip tone={flagship.status === 'finished' ? 'green' : 'amber'} dot>{t.status[flagship.status]}</Chip>
+  <section id="opening" class="opening" aria-labelledby="name">
+    <div class="stage">
+      <div class="wrap who" id="who">
+        <p class="eyebrow">{t.jobTitle} · {t.home.facts.place}</p>
+        <h1 id="name">Olivier Guandalini</h1>
+        <p class="pitch">{t.home.pitch}</p>
+        <div class="row">
+          <div class="cluster ctas">
+            <Button href="#film" class="watch" plain><span class="play" aria-hidden="true"></span>{f.watch}</Button>
+            <Button href={cvPath(lang)} variant="ghost" download={cvFile(lang)}>{t.cv.cta}</Button>
+          </div>
+          <p class="tools">
+            {
+              tools.map((name) => <span>{name}</span>)
+            }
+          </p>
         </div>
-        <p class="title">{flagship.name}</p>
-        <p class="text">{flagship.pitch[lang]}</p>
-        {
-          flagship.tour && (
-            <a class="go" href={getRelativeLocaleUrl(lang, flagship.tour)}>
-              {t.takeTour}
-              <Icon name="arrow-right" />
-            </a>
-          )
-        }
       </div>
-    </Tile>
 
-    <Tile class="t-words" n={4}>
-      <div class="words-head">
-        <p class="cap" id="stack-title">{t.home.stack}</p>
-        <p class="hint">{t.experience.toolsHint}</p>
+      <div class="band" id="band">
+        <div class="wrap">
+          <h2 class="eyebrow" id="numbers-title">{t.home.numbersTitle}</h2>
+          <ul class="figs" aria-labelledby="numbers-title">
+            {
+              figures.map(({ id, parts }) => (
+                <li>
+                  <p class="eyebrow">{numbers[id].cap}</p>
+                  <p class="v">
+                    <span aria-hidden="true">
+                      {parts.map((part) =>
+                        part.kind === 'space' ? ' ' : <span class={part.kind} data-count={part.count}>{part.text}</span>,
+                      )}
+                    </span>
+                    <span class="visually-hidden">{numbers[id].spoken}</span>
+                  </p>
+                  <p class="caption">{numbers[id].caption}</p>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
       </div>
-      <ul class="cluster" aria-labelledby="stack-title">
-        {
-          stack.map((name) => (
-            <li>
-              <ToolChip name={name} context="stack" lang={lang} />
-            </li>
-          ))
-        }
-      </ul>
-    </Tile>
 
-    <Tile class="stat t-cluster" n={5}>
-      <p class="cap">{numbers.cluster.cap}</p>
-      <p class="big">
-        <span aria-hidden="true">
-          {cluster.map((part) => (part.kind === 'space' ? ' ' : <span class={part.kind} data-count={part.count}>{part.text}</span>))}
-        </span>
-        <span class="visually-hidden">{numbers.cluster.spoken}</span>
-      </p>
-      <p class="caption">{numbers.cluster.caption}</p>
-    </Tile>
+      <div class="peek" id="peek" aria-hidden="true">
+        <span class="eyebrow">{f.label}<span class="wide"> · {f.title}</span> · 1 min</span>
+        <span class="readout" id="readout">03:11:51</span>
+      </div>
+      <div class="bar-track" id="bar" aria-hidden="true"><i></i></div>
 
-    <Tile class="stat t-mentor" n={6}>
-      <p class="cap">{numbers.mentor.cap}</p>
-      <p class="big">
-        <span aria-hidden="true">
-          {mentor.map((part) => (part.kind === 'space' ? ' ' : <span class={part.kind} data-count={part.count}>{part.text}</span>))}
-        </span>
-        <span class="visually-hidden">{numbers.mentor.spoken}</span>
-      </p>
-      <p class="caption">{numbers.mentor.caption}</p>
-    </Tile>
+      <figure class="screen" id="film" aria-labelledby="film-title">
+        <video
+          id="film-video"
+          muted
+          loop
+          playsinline
+          preload="none"
+          poster={poster.src}
+          data-mp4={film.mp4}
+          data-webm={film.webm}
+          data-start={film.start}
+          aria-describedby="film-about"
+        >
+          <track kind="subtitles" srclang={lang} label={lang === 'en' ? 'English' : 'Français'} src={film.subtitles(lang)} default={lang === 'en'} />
+        </video>
+        <span class="vignette" aria-hidden="true"></span>
+        <button type="button" class="big-play" id="film-play" aria-label={f.play}>
+          <span class="play" aria-hidden="true"></span>
+        </button>
+        <figcaption>
+          <span id="film-title" class="visually-hidden">{f.label} · {f.title}</span>
+          <span id="film-about" class="visually-hidden">{f.about}</span>
+        </figcaption>
+      </figure>
 
-    <Tile class="stat t-clone" n={7}>
-      <p class="cap">{numbers.clone.cap}</p>
-      <p class="big">
-        <span aria-hidden="true">
-          {clone.map((part) => (part.kind === 'space' ? ' ' : <span class={part.kind}>{part.text}</span>))}
-        </span>
-        <span class="visually-hidden">{numbers.clone.spoken}</span>
-      </p>
-      <p class="caption">{numbers.clone.caption}</p>
-    </Tile>
-
-    <Tile class="t-cv night" n={8}>
-      <p class="cap">{t.home.cvFormat}</p>
-      <a class="get" href={cvPath(lang)} download={cvFile(lang)}>
-        {t.cv.cta}
-        <span class="ring" aria-hidden="true"><Icon name="download" /></span>
-      </a>
-      <a class="other" href={cvPath(other)} download={cvFile(other)} hreflang={other}>{t.home.cvOther}</a>
-    </Tile>
+      <div class="ctrl" id="film-ctrl">
+        <button type="button" class="round" id="film-pause" aria-label={f.pause} data-pause={f.pause} data-play={f.play}>
+          <span class="glyph" aria-hidden="true"></span>
+        </button>
+        <button type="button" id="film-sound" aria-pressed="false" data-off={f.sound} data-on={f.soundOn}>
+          <span aria-hidden="true">♪</span>
+          <span class="label">{f.sound}</span>
+        </button>
+      </div>
+      <a class="next eyebrow" id="film-next" href="#projects">{f.next} ↓</a>
+      <div class="cue" id="cue" aria-hidden="true"><span class="eyebrow">{f.cue}</span><i></i></div>
+      <div class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+    </div>
   </section>
   <script is:inline>
-    // The first screen is in, and so are the styles: a browser runs a script
-    // only once the stylesheets above it are in. The entrance, if it waits
-    // (the head's script), may start.
-    dispatchEvent(new Event('home-hero'));
+    // The opening, played by the scroll: q runs from 0 to 1 as the page
+    // scrolls through it, and the scene follows q with a slight lag, as a
+    // camera would (a time constant of 160 ms), drawn on animation frames
+    // only while it moves. Positions are measured on the stage, which is the
+    // screen's height (100svh), so that the film fills it exactly. Where
+    // motion is not welcome, or the screen too short, the opening rests
+    // (no `motion`), and the film is a still with a button that plays it.
+    (() => {
+      const root = document.documentElement;
+      const $ = (id) => document.getElementById(id);
+      const opening = $('opening');
+      const stage = opening.querySelector('.stage');
+      const who = $('who');
+      const band = $('band');
+      const screen = $('film');
+      const video = $('film-video');
+      const peek = $('peek');
+      const readout = $('readout');
+      const bar = $('bar');
+      const gauge = bar.firstElementChild;
+      const ctrl = $('film-ctrl');
+      const next = $('film-next');
+      const cue = $('cue');
+      const pause = $('film-pause');
+      const sound = $('film-sound');
+      const big = $('film-play');
+      const dots = [...opening.querySelectorAll('.dots i')];
+      const items = [...band.querySelectorAll('.figs > li')];
+      const query = matchMedia('screen and (prefers-reduced-motion: no-preference) and (min-height: 520px)');
+      const pinned = () => root.classList.contains('motion');
+      const clamp = (v) => Math.min(1, Math.max(0, v));
+      const seg = (v, a, b) => clamp((v - a) / (b - a));
+      const ease = (v) => ((v = clamp(v)), v < 0.5 ? 4 * v * v * v : 1 - (-2 * v + 2) ** 3 / 2);
+      const phone = () => innerWidth < 760;
+      // What holds a link or a button never goes fully transparent, but to a
+      // thousandth, as everywhere on the site: Safari on iPhone drops the
+      // click of a tap on one that turns visible from 0.
+      const faint = (v) => String(Math.max(0.001, v));
+
+      // The video: its sources are added the first time it is needed, the
+      // WebM first for the browsers that read it.
+      let loaded = false;
+      const load = () => {
+        if (loaded) return;
+        loaded = true;
+        for (const [src, type] of [
+          [video.dataset.webm, 'video/webm'],
+          [video.dataset.mp4, 'video/mp4'],
+        ]) {
+          const source = document.createElement('source');
+          source.src = src;
+          source.type = type;
+          video.prepend(source);
+        }
+        video.preload = 'auto';
+        video.load();
+      };
+
+      // Its controls in the opening: pause or play, and the sound. A visitor
+      // who pauses it keeps it paused; the scroll only pauses it out of
+      // sight, to resume.
+      let held = false;
+      const label = () => {
+        pause.setAttribute('aria-label', video.paused ? pause.dataset.play : pause.dataset.pause);
+        ctrl.classList.toggle('paused', video.paused);
+      };
+      video.addEventListener('play', label);
+      video.addEventListener('pause', label);
+      label();
+      pause.addEventListener('click', () => {
+        held = !video.paused;
+        if (held) video.pause();
+        else video.play().catch(() => {});
+      });
+      sound.addEventListener('click', () => {
+        video.muted = !video.muted;
+        sound.setAttribute('aria-pressed', String(!video.muted));
+        sound.querySelector('.label').textContent = video.muted ? sound.dataset.off : sound.dataset.on;
+        if (video.paused) {
+          held = false;
+          video.play().catch(() => {});
+        }
+      });
+
+      // At rest, the button on the still: pressed, the film plays from the
+      // start, with its sound and the browser's own controls.
+      big.addEventListener('click', () => {
+        load();
+        big.hidden = true;
+        video.controls = true;
+        video.muted = false;
+        video.currentTime = 0;
+        video.play().catch(() => {});
+      });
+
+      // The figures count up once, as they come in: timers, never animation
+      // frames alone (WebKit may hold those back), each figure's width held
+      // while it counts.
+      let counted = false;
+      const count = () => {
+        counted = true;
+        const list = [...band.querySelectorAll('.value[data-count]')];
+        const widths = list.map((el) => getComputedStyle(el).width);
+        list.forEach((el, i) => {
+          el.style.minWidth = widths[i];
+          el.textContent = '0';
+        });
+        const from = performance.now();
+        const ticker = setInterval(() => {
+          const k = ease(Math.min(1, (performance.now() - from) / 1100));
+          for (const el of list) el.textContent = String(Math.round(Number(el.dataset.count) * k));
+          if (k < 1) return;
+          clearInterval(ticker);
+          for (const el of list) el.style.removeProperty('min-width');
+        }, 16);
+      };
+
+      let started = false;
+      const draw = (q) => {
+        if (!pinned()) return;
+        const W = stage.clientWidth;
+        const H = stage.clientHeight;
+        // 1. The name fades and goes back.
+        const a = ease(seg(q, 0.02, 0.2));
+        who.style.opacity = faint(1 - a);
+        who.style.transform = a ? `translateY(${-60 * a}px) scale(${1 - 0.06 * a})` : '';
+        who.style.filter = a > 0.001 ? `blur(${8 * a}px)` : '';
+        who.style.visibility = a > 0.99 ? 'hidden' : '';
+        cue.style.opacity = String(1 - seg(q, 0, 0.05));
+        // 2. The figures rise, one after the other, then go.
+        const bIn = ease(seg(q, 0.12, 0.28));
+        const bOut = ease(seg(q, 0.42, 0.52));
+        const blur = (1 - bIn) * 6 + bOut * 8;
+        band.style.opacity = String(bIn * (1 - bOut));
+        band.style.transform = `translateY(${(1 - bIn) * 60 - bOut * 60}px)`;
+        band.style.filter = blur > 0.01 ? `blur(${blur}px)` : '';
+        band.style.visibility = bIn === 0 || bOut === 1 ? 'hidden' : 'visible';
+        items.forEach((item, i) => {
+          const k = ease(seg(q, 0.12 + i * 0.03, 0.24 + i * 0.03));
+          item.style.opacity = String(k);
+          item.style.transform = `translateY(${(1 - k) * 36}px)`;
+        });
+        if (bIn > 0 && !counted) count();
+        // 3. The film, hidden until now: a bar of light fills as the gauge
+        //    of a restart while the clock counts to 03:12:00, then splits in
+        //    two lines of light that part like a curtain on the film.
+        if (q > 0.01) load();
+        const style = getComputedStyle(who);
+        const inner = who.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        let cw = Math.min(inner, W - 40);
+        let ch = (cw * 9) / 16;
+        if (!phone() && ch > H * 0.66) {
+          ch = H * 0.66;
+          cw = (ch * 16) / 9;
+        }
+        const lit = ease(seg(q, 0.44, 0.5));
+        const fill = seg(q, 0.47, 0.6);
+        const slit = ease(seg(q, 0.6, 0.7));
+        const open = ease(seg(q, 0.73, 0.85));
+        const cx = (W - cw) / 2;
+        const cy = H / 2;
+        Object.assign(bar.style, { left: `${cx}px`, top: `${cy - 1}px`, width: `${cw}px`, opacity: String(lit * (1 - seg(slit, 0, 0.35))) });
+        gauge.style.transform = `scaleX(${fill})`;
+        Object.assign(peek.style, {
+          left: `${cx}px`,
+          width: `${cw}px`,
+          top: `${cy - 1 - (34 + (ch / 2) * slit)}px`,
+          opacity: String(lit * (1 - seg(open, 0, 0.4))),
+          transform: `translateY(${(1 - lit) * 14}px)`,
+        });
+        readout.textContent = fill < 1 ? `03:11:${51 + Math.min(8, Math.floor(fill * 9))}` : '03:12:00';
+        // The curtain, then the whole screen: the largest 16:9 it holds,
+        // nothing of the film cut (black bars, if any, are the page's black).
+        let x = cx;
+        let w = cw;
+        let h = 2 + (ch - 2) * slit;
+        let y = cy - h / 2;
+        const fw = W / H < 16 / 9 ? W : (H * 16) / 9;
+        const fh = (fw * 9) / 16;
+        x += ((W - fw) / 2 - x) * open;
+        y += ((H - fh) / 2 - y) * open;
+        w += (fw - w) * open;
+        h += (fh - h) * open;
+        Object.assign(screen.style, {
+          left: `${x}px`,
+          top: `${y}px`,
+          width: `${w}px`,
+          height: `${h}px`,
+          borderRadius: `${4 * (1 - open)}px`,
+          visibility: slit > 0 ? 'visible' : 'hidden',
+        });
+        screen.style.setProperty('--edge', String(slit > 0 ? 1 - seg(slit, 0.55, 1) : 0));
+        screen.style.setProperty('--vig', String(1 - open * 0.6));
+        // The film opens past its fade from black, and stops out of sight.
+        const box = opening.getBoundingClientRect();
+        const seen = slit > 0 && box.bottom > 0;
+        if (slit > 0 && !started) {
+          started = true;
+          video.currentTime = Number(video.dataset.start);
+        }
+        if (slit === 0) started = false;
+        if (seen && !held && video.paused) video.play().catch(() => {});
+        if (!seen && !video.paused) video.pause();
+        // Its buttons: in the film on a computer, under it on a phone once
+        // it is open.
+        const below = phone() && open > 0.5;
+        ctrl.style.left = `${x + (phone() ? 12 : 24)}px`;
+        ctrl.style.top = below ? `${y + h + 18}px` : `${y + h - (phone() ? 52 : 66)}px`;
+        ctrl.style.opacity = faint(seg(slit, 0.85, 1));
+        ctrl.style.visibility = slit > 0.85 ? 'visible' : 'hidden';
+        next.style.right = `${W - x - w + (phone() ? 12 : 24)}px`;
+        next.style.top = below ? `${y + h + 30}px` : `${y + h - 50}px`;
+        next.style.opacity = faint(seg(open, 0.95, 1) * (1 - seg(q, 0.97, 1)));
+        next.style.visibility = open > 0.95 && q < 0.995 ? 'visible' : 'hidden';
+        // The header steps aside while the film fills the screen.
+        root.classList.toggle('on-film', open > 0.5 && box.bottom > 80);
+        const step = q < 0.16 ? 0 : q < 0.44 ? 1 : 2;
+        dots.forEach((dot, i) => dot.classList.toggle('on', i === step));
+      };
+
+      const target = () => {
+        const box = opening.getBoundingClientRect();
+        return clamp(-box.top / (box.height - stage.clientHeight));
+      };
+      let shown = target();
+      let running = false;
+      let before = 0;
+      const tick = (now) => {
+        const goal = target();
+        const dt = Math.min(1000, now - before);
+        before = now;
+        const gap = goal - shown;
+        const move = gap * (1 - Math.exp(-dt / 160));
+        const least = Math.min(Math.abs(gap), 0.00012 * dt);
+        shown = Math.abs(move) < least ? shown + Math.sign(gap) * least : shown + move;
+        if (Math.abs(goal - shown) < 0.0004) shown = goal;
+        draw(shown);
+        running = pinned() && shown !== goal;
+        if (running) requestAnimationFrame(tick);
+      };
+      const wake = () => {
+        if (running || !pinned()) return;
+        running = true;
+        requestAnimationFrame((now) => {
+          before = now - 16;
+          tick(now);
+        });
+      };
+      addEventListener('scroll', wake, { passive: true });
+      addEventListener('resize', () => draw((shown = target())));
+
+      // The screen turns, or the visitor's wish for motion changes: the
+      // opening pins or rests, and what the scene had set goes.
+      const settle = () => {
+        big.hidden = pinned() || video.controls;
+        if (!pinned()) return;
+        if (!video.paused && video.controls) video.pause();
+        video.controls = false;
+      };
+      query.addEventListener('change', () => {
+        root.classList.toggle('motion', query.matches);
+        root.classList.remove('on-film');
+        for (const el of [who, band, screen, peek, bar, gauge, ctrl, next, cue, ...items]) el.removeAttribute('style');
+        settle();
+        if (!pinned() && !video.paused && !video.controls) video.pause();
+        draw((shown = target()));
+      });
+      settle();
+
+      // "Watch the film" scrolls, pinned, to where the film is open.
+      for (const link of document.querySelectorAll('a[href="#film"]')) {
+        link.addEventListener('click', (event) => {
+          if (!pinned()) return;
+          event.preventDefault();
+          const span = opening.offsetHeight - stage.clientHeight;
+          scrollTo({ top: opening.getBoundingClientRect().top + scrollY + span * 0.9, behavior: 'smooth' });
+        });
+      }
+      draw(shown);
+    })();
   </script>
 
-  <section id="strengths" class="strengths wrap" aria-labelledby="strengths-title">
+  <section id="projects" class="section projects wrap" aria-labelledby="projects-title">
+    <div class="head reveal">
+      <p class="eyebrow">{t.projects}</p>
+      <h2 id="projects-title">{t.projectsTitle}</h2>
+      <p class="lede">{t.projectsLede}</p>
+      <p class="hint">{t.toolsHint}</p>
+    </div>
+    <div class="project-grid">
+      {projects.map((project, i) => <ProjectCard project={project} lang={lang} n={i} picture={i === 0 ? consoleShot : undefined} />)}
+    </div>
+  </section>
+
+  <section id="strengths" class="section strengths wrap" aria-labelledby="strengths-title">
     <div class="head reveal">
       <p class="eyebrow">{t.home.strengths.eyebrow}</p>
       <h2 id="strengths-title">{t.home.strengths.title}</h2>
     </div>
-    <div class="strength-grid">
+    <div class="four">
       {
-        strengths.map(({ id, icon, from, to, tools }, i) => (
-          <Tile as="article" class="strength reveal" n={i} aria-labelledby={`strength-${id}`}>
-            <span class="badge" aria-hidden="true" style={`--from: var(${from}); --to: var(${to})`}>
-              <Icon name={icon} />
-            </span>
+        strengths.map(({ id, tools }, i) => (
+          <article class="strength reveal" style={`--n: ${i}`} aria-labelledby={`strength-${id}`}>
+            <p class="eyebrow" aria-hidden="true">
+              {String(i + 1).padStart(2, '0')}
+            </p>
             <h3 id={`strength-${id}`}>{t.home.strengths.items[id].title}</h3>
             <p>{t.home.strengths.items[id].text}</p>
             {tools.length > 0 && (
@@ -394,963 +519,788 @@ const clone = parts(demo);
                 ))}
               </ul>
             )}
-          </Tile>
+          </article>
         ))
       }
     </div>
   </section>
 
-  <section id="career" class="career wrap" aria-labelledby="career-title">
+  <section id="career" class="section career wrap" aria-labelledby="career-title">
     <div class="head reveal">
       <p class="eyebrow">{t.home.career.eyebrow}</p>
       <h2 id="career-title">{t.home.career.title}</h2>
     </div>
-    <div class="career-grid">
-      <Tile class="path reveal" n={0}>
-        <ol class="steps">
-          {
-            experience.path.map(({ when, role, where }) => (
-              <li>
-                <p class="when">{when[lang]}</p>
+    <div class="path">
+      <ol class="steps reveal">
+        {
+          experience.path.map(({ when, role, where }) => (
+            <li>
+              <p class="when">{when[lang]}</p>
+              <div>
                 <h3>{role[lang]}</h3>
                 <p class="where">{where[lang]}</p>
-              </li>
-            ))
-          }
-        </ol>
-      </Tile>
-      <Tile class="school reveal" n={1}>
-        <p class="cap">{t.experience.educationTitle}</p>
-        <h3>{school.degree[lang]}</h3>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+      <aside class="school reveal" aria-labelledby="school-title">
+        <p class="eyebrow">{t.experience.educationTitle}</p>
+        <h3 id="school-title">{school.degree[lang]}</h3>
         <p class="when">{school.when[lang]}</p>
         <a class="go" href={getRelativeLocaleUrl(lang, 'experience/')}
           >{more.slice(0, lastWord)}<span class="tail">{more.slice(lastWord)}<Icon name="arrow-right" /></span></a
         >
-      </Tile>
-    </div>
-  </section>
-
-  <section id="projects" class="projects wrap" aria-labelledby="projects-title">
-    <div class="head reveal">
-      <p class="eyebrow">{t.projects}</p>
-      <h2 id="projects-title">{t.projectsTitle}</h2>
-      <p class="lede">{t.projectsLede}</p>
-      <p class="hint">{t.toolsHint}</p>
-    </div>
-    <div class="project-grid">
-      {projects.map((project, i) => <ProjectCard project={project} lang={lang} n={i} />)}
+      </aside>
     </div>
   </section>
 </Base>
 
 <style>
-  /* The first screen: a grid of tiles, 2 columns on a phone, 4 from 1000 px.
-     Each tile is placed by its area class, written with two classes so that
-     it outweighs the tile's own rule (Tile.astro). Under 560 px only the
-     cluster figure moves ahead of its place in the page, beside the servers,
-     and it holds nothing to focus: the reading order and the focus order
-     stay those of the page at every width. */
-  .bento {
+  /* The opening, at rest: the way it reads without script, on paper, and for
+     anyone who asks for less motion. The name, the figures, then the film as
+     a still in the page. The header is drawn over the top of the stage. */
+  .opening {
     position: relative;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas:
-      'intro intro'
-      'status status'
-      'servers cluster'
-      'visual visual'
-      'words words'
-      'mentor clone'
-      'cv cv';
-    gap: var(--space-3);
-    padding-block: var(--space-2) 0;
+    margin-top: -69px;
   }
 
-  @media (min-width: 560px) {
-    .bento {
-      grid-template-areas:
-        'intro intro'
-        'status servers'
-        'visual visual'
-        'words words'
-        'cluster mentor'
-        'clone cv';
-    }
+  .stage {
+    position: relative;
   }
 
-  /* On a laptop, the tools come up to the third row, so that the first
-     screen holds them. */
-  @media (min-width: 1000px) {
-    .bento {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      grid-template-areas:
-        'intro intro status servers'
-        'intro intro visual visual'
-        'words words cluster mentor'
-        'clone clone cv cv';
-    }
+  .who {
+    padding-top: calc(69px + clamp(64px, 12vh, 140px));
   }
 
-  .bento > .t-intro {
-    grid-area: intro;
-  }
-
-  .bento > .t-status {
-    grid-area: status;
-  }
-
-  .bento > .t-servers {
-    grid-area: servers;
-  }
-
-  .bento > .t-visual {
-    grid-area: visual;
-  }
-
-  .bento > .t-words {
-    grid-area: words;
-  }
-
-  .bento > .t-cluster {
-    grid-area: cluster;
-  }
-
-  .bento > .t-mentor {
-    grid-area: mentor;
-  }
-
-  .bento > .t-clone {
-    grid-area: clone;
-  }
-
-  .bento > .t-cv {
-    grid-area: cv;
-  }
-
-  /* Who, in a sentence, and the two things to do about it. */
-  .bento > .t-intro {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-4);
-    padding: clamp(var(--space-5), 3.4vw, 40px);
-  }
-
-  .role {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    color: var(--accent);
-    font: 700 0.95rem / 1.2 var(--font-ui);
-  }
-
-  /* The initials in a ring of the aurora's colours, until a photo takes
-     their place (a 44 px <img alt="">). */
-  .monogram {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 44px;
-    height: 44px;
-    border: 2px solid transparent;
-    border-radius: 50%;
-    background:
-      linear-gradient(color-mix(in srgb, var(--violet) 35%, var(--surface)), color-mix(in srgb, var(--violet) 35%, var(--surface))) padding-box,
-      conic-gradient(var(--sky-blue), var(--violet), var(--sky-pink), var(--sky-green), var(--sky-blue)) border-box;
-    color: var(--ink);
-    font: 800 0.95rem / 1 var(--font-display);
-  }
-
-  /* The name on two lines, in solid ink. */
-  .t-intro h1 {
-    font-size: clamp(2.75rem, 1.5rem + 4.2vw, 4.75rem);
-  }
-
-  h1 .line {
-    display: block;
+  h1 {
+    margin: var(--space-5) 0 var(--space-5);
+    font-size: clamp(3rem, 1.5rem + 5.6vw, 6.5rem);
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.02em;
   }
 
   .pitch {
-    max-width: 30ch;
-    color: var(--ink);
-    font: 600 clamp(1.2rem, 1rem + 0.9vw, 1.55rem) / 1.3 var(--font-display);
-    letter-spacing: -0.015em;
-    text-wrap: balance;
+    max-width: 22em;
+    font-size: clamp(1.25rem, 1rem + 1vw, 1.7rem);
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-5) var(--space-7);
+    margin-top: var(--space-6);
   }
 
   .ctas {
     gap: var(--space-3);
-    margin-top: auto;
-    padding-top: var(--space-3);
   }
 
-  /* On a phone, the two calls are full width, one above the other. A label
-     wider than the screen wraps, centred, rather than push its button past
-     the tile; the line height is for that second line. */
-  @media (max-width: 559px) {
-    .ctas {
-      align-self: stretch;
-    }
-
-    .ctas :global(.btn) {
-      flex: 1 1 100%;
-      justify-content: center;
-      padding-block: var(--space-2);
-      line-height: 1.2;
-      white-space: normal;
-      text-align: center;
-    }
+  /* The play sign, a triangle drawn in the button's ink. */
+  .play {
+    width: 0;
+    height: 0;
+    border-left: 9px solid currentColor;
+    border-block: 5.5px solid transparent;
   }
 
-  /* Under 360 px (a 320 px phone, the reflow width of WCAG), "Message me on
-     LinkedIn" is wider than the tile with the button's usual padding: a
-     narrower padding keeps both calls on one line, the same width and
-     height, with the type unchanged. */
-  @media (max-width: 359px) {
-    .ctas :global(.btn) {
-      padding-inline: var(--space-3);
-    }
-  }
-
-  /* The facts a recruiter looks for, each with its icon. The dot is still:
-     nothing on this screen moves on its own. */
-  .bento > .t-status {
-    display: grid;
-    align-content: start;
-    gap: var(--space-3);
-  }
-
-  .open {
+  /* The film's last title: its tools, in the monospace, a dot between
+     two. Each dot is drawn before its tool, in the gap; the line starts
+     a gap to the left and is clipped there, so a tool that opens a line
+     loses its dot. */
+  .tools {
     display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    font: 800 1.1rem / 1.25 var(--font-display);
+    flex-wrap: wrap;
+    margin-inline-start: -1.6em;
+    clip-path: inset(-0.5em -0.5em -0.5em 1.6em);
+    font: 400 0.875rem/1.6 var(--font-mono);
+    letter-spacing: 0.06em;
+    color: var(--ink-2);
   }
 
-  .signal {
-    flex: none;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--green);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 16%, transparent);
+  .tools span {
+    position: relative;
+    padding-inline-start: 1.6em;
+    white-space: nowrap;
   }
 
-  .facts {
+  .tools span::before {
+    content: '·' / '';
+    position: absolute;
+    left: 0.5em;
+    color: var(--muted);
+  }
+
+  /* The figures: the report of the night, between two lines. */
+  .band {
+    padding-block: var(--space-8) 0;
+  }
+
+  .band h2 {
+    margin-bottom: var(--space-4);
+    font-size: var(--label);
+    letter-spacing: var(--label-track);
+  }
+
+  .figs {
     display: grid;
-    gap: var(--space-2);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     margin: 0;
     padding: 0;
     list-style: none;
-    color: var(--ink-2);
-    font-size: 0.95rem;
-    line-height: 1.4;
+    border-block: 1px solid var(--line-faint);
   }
 
-  .facts li {
-    display: flex;
-    gap: var(--space-3);
-    align-items: flex-start;
+  .figs > li {
+    padding: var(--space-6) var(--space-5) 36px;
+    border-left: 1px solid var(--line-faint);
   }
 
-  .facts :global(.icon) {
-    width: 18px;
-    height: 18px;
-    margin-top: 1px;
-    color: var(--accent);
+  .figs > li:first-child {
+    padding-left: 0;
+    border-left: 0;
   }
 
-  /* A tile's small label in grey caps. Scoped to this page on purpose: the
-     guided tour has a `.cap` of its own, in sentence case. */
-  .cap {
-    color: var(--muted);
-    font: 700 var(--label) / 1.3 var(--font-ui);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  /* The figures, final in the HTML: the visible figure is hidden from screen
-     readers, which hear the words beside it instead. The column is held to
-     the tile's width: an `auto` one grows to the widest word that cannot
-     break, or to a figure that does not wrap, and on a 320 px phone carried
-     the cap and the caption past the tile's padding, and its edge. */
-  .bento > .stat {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-  }
-
-  .big {
-    margin-top: var(--space-2);
-    color: var(--ink);
-    font: 800 clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem) / 1 var(--font-display);
-    letter-spacing: -0.04em;
+  .v {
+    margin: 18px 0 12px;
+    font-size: clamp(2.5rem, 1.6rem + 2.6vw, 3.75rem);
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
-  .unit {
-    margin-left: 0.06em;
-    color: var(--muted);
-    font-size: 0.45em;
+  .v .value {
+    display: inline-block;
+  }
+
+  .v .unit {
+    margin-left: 4px;
+    color: var(--ink-2);
+    font-size: 0.42em;
+    font-weight: 400;
     letter-spacing: 0;
   }
 
+  .v .sign {
+    color: var(--ink-2);
+  }
+
   .caption {
-    margin-top: var(--space-2);
-    color: var(--ink-2);
-    font-size: var(--text-s);
-    line-height: 1.45;
-  }
-
-  /* The one figure in a gradient, every stop of which reads at 3:1 or more
-     as large text. `color` stays the accent, which is what contrast checks
-     read; the gradient shows through the text, never through a transparent
-     colour. Solid where colours are forced, and on paper. */
-  .grad {
-    color: var(--accent);
-    background: linear-gradient(
-      120deg,
-      var(--accent),
-      color-mix(in srgb, var(--violet) 55%, var(--accent)) 45%,
-      color-mix(in srgb, var(--cyan) 70%, var(--accent))
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  @media (forced-colors: active) {
-    .grad {
-      background: none;
-      -webkit-text-fill-color: currentColor;
-    }
-  }
-
-  /* Two columns wide on a laptop: the demo's figure and its words side by
-     side. */
-  @media (min-width: 1000px) {
-    .bento > .t-clone {
-      grid-template-columns: auto minmax(0, 1fr);
-      align-content: space-between;
-      align-items: end;
-      column-gap: var(--space-5);
-    }
-
-    .t-clone .cap {
-      grid-column: 1 / -1;
-    }
-
-    .t-clone .caption {
-      max-width: 26ch;
-    }
-  }
-
-  /* The flagship project: its drawing, then what it is and its tour. */
-  .bento > .t-visual {
-    display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    align-items: center;
-    gap: var(--space-4);
-  }
-
-  @media (max-width: 559px) {
-    .bento > .t-visual {
-      grid-template-columns: 104px minmax(0, 1fr);
-    }
-  }
-
-  .about {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-2);
-  }
-
-  /* The status chip sits beside the label, not in it, so it keeps its case. */
-  .flag {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-  }
-
-  .title {
-    font: 800 1.35rem / 1.15 var(--font-display);
-    letter-spacing: -0.02em;
-  }
-
-  .text {
+    max-width: 17em;
     color: var(--ink-2);
     font-size: var(--text-s);
   }
 
-  .go {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: 44px;
-    color: var(--accent);
-    font-weight: 700;
-    text-decoration: none;
-  }
-
-  .go:hover {
-    text-decoration: underline;
-  }
-
-  /* With a mouse, the whole flagship tile leads to its tour, and the whole
-     CV tile to the CV, while each link keeps its own name; the other
-     language's CV stays a link of its own, above. Not on a touch screen,
-     where a tap meant to close a tool's card would land on a tile-wide
-     link. */
-  @media (hover: hover) and (pointer: fine) {
-    .t-visual .go::after,
-    .t-cv .get::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
+  @media (max-width: 759px) {
+    .figs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .t-cv .other {
-      position: relative;
-      z-index: 1;
+    .figs > li:nth-child(odd) {
+      padding-left: 0;
+      border-left: 0;
+    }
+
+    .figs > li:nth-child(n + 3) {
+      border-top: 1px solid var(--line-faint);
     }
   }
 
-  /* The tools, as chips that open their cards; static and wrapping, as a
-     row that moved would carry the cards away and could not be read. */
-  .words-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-1) var(--space-3);
-    margin-bottom: var(--space-3);
+  /* The film, at rest: only with script (it needs one to load), a still of
+     its first shot with a button that plays it. */
+  .screen {
+    display: none;
+    position: relative;
+    max-width: var(--page);
+    margin: var(--space-8) auto 0;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--radius-m);
+    background: #000;
   }
 
-  /* The chips open a card: said once, quietly, above them. */
-  .hint {
-    color: var(--muted);
-    font-size: var(--text-s);
+  :global(html.film) .screen {
+    display: block;
   }
 
-  /* Above the projects the hint sits on the aurora itself, not on a tile:
-     where the pink and violet lights pass behind it on a phone, the muted
-     grey fell to about 4:1. The second ink keeps it above 4.5:1 everywhere. */
-  .projects .hint {
-    color: var(--ink-2);
+  .screen video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #000;
   }
 
-  /* The CV, at night on the pale page: the night's tokens (the `night`
-     class) give it a dark surface whose ink and focus ring keep their
-     contrast. Its glass is opaque, so it needs no blur. Its shadow lists an
-     empty inset one first, as the tiles' do, so that it eases into its
-     shadow under the pointer. */
-  .bento > .t-cv {
-    display: grid;
-    align-content: space-between;
-    gap: var(--space-3);
-    border-color: var(--line-soft);
-    background: var(--surface);
-    backdrop-filter: none;
-    box-shadow:
-      0 0 0 0 transparent inset,
-      0 24px 60px -36px color-mix(in srgb, var(--bg) 60%, transparent);
+  .screen video::cue {
+    font-family: var(--font-ui);
+    font-size: 0.9em;
+    background: rgb(0 0 0 / 0.6);
   }
 
-  .get {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    min-height: 48px;
-    color: var(--ink);
-    font: 800 1.5rem / 1.1 var(--font-display);
-    letter-spacing: -0.02em;
-    text-decoration: none;
+  .vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(0deg, rgb(0 0 0 / 0.55), transparent 22%);
+    opacity: var(--vig, 0);
   }
 
-  .ring {
+  .big-play {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 84px;
+    height: 84px;
     display: grid;
     place-items: center;
-    flex: none;
-    width: 48px;
-    height: 48px;
+    padding: 0 0 0 5px;
+    border: 1px solid var(--line-soft);
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--violet), var(--cyan));
+    background: rgb(5 5 6 / 0.6);
+    color: var(--ink);
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+  }
+
+  .big-play .play {
+    border-left-width: 18px;
+    border-block-width: 11px;
+  }
+
+  .big-play:hover {
+    border-color: var(--ink);
+  }
+
+  .big-play[hidden] {
+    display: none;
+  }
+
+  /* The curtain: two lines of light at the edges of the film as it opens. */
+  .screen::before,
+  .screen::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    height: 2px;
+    background: var(--ink);
+    box-shadow:
+      0 0 16px var(--ink),
+      0 0 40px rgb(255 255 255 / 0.5);
+    opacity: var(--edge, 0);
+    pointer-events: none;
+  }
+
+  .screen::before {
+    top: 0;
+  }
+
+  .screen::after {
+    bottom: 0;
+  }
+
+  .peek,
+  .bar-track,
+  .ctrl,
+  .next,
+  .cue,
+  .dots,
+  .watch {
+    display: none;
+  }
+
+  :global(html.film) .watch {
+    display: inline-flex;
+  }
+
+  /* The film's buttons: round pills over the film, as the film's own labels
+     sit over its picture. */
+  .ctrl {
+    position: absolute;
+    z-index: 4;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .ctrl button {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    min-width: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-pill);
+    background: rgb(5 5 6 / 0.55);
+    color: var(--ink);
+    font: 500 0.875rem var(--font-ui);
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+  }
+
+  .ctrl .round {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .ctrl button:hover {
+    border-color: var(--ink-2);
+  }
+
+  .ctrl button[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: var(--ink);
     color: var(--bg);
   }
 
-  .ring :global(.icon) {
-    width: 22px;
-    height: 22px;
+  /* Pause, two bars; paused, the play sign. */
+  .glyph {
+    width: 10px;
+    height: 12px;
+    border-inline: 3px solid currentColor;
   }
 
-  .other {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    justify-self: start;
-    color: var(--ink-2);
-    font-size: var(--text-s);
-    font-weight: 600;
-    text-decoration: underline;
+  .ctrl.paused .glyph {
+    width: 0;
+    height: 0;
+    border-inline: 0;
+    border-left: 10px solid currentColor;
+    border-block: 6px solid transparent;
   }
 
-  /* The sections below the first screen. A link to one stops below the
-     sticky header: html's scroll padding (global.css) already keeps it
-     clear, and this margin adds a little air. */
-  .strengths,
-  .career,
-  .projects {
-    margin-top: var(--space-9);
-    scroll-margin-top: var(--space-5);
+  .readout {
+    font: 400 0.9375rem var(--font-mono);
+    letter-spacing: 0.04em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
   }
 
-  @media (max-width: 559px) {
-    .strengths,
-    .career,
-    .projects {
-      margin-top: var(--space-8);
+  /* The opening, pinned: the stage holds the screen while the page scrolls
+     through four screens' worth, and the script plays its three moments. */
+  @media screen {
+    :global(html.motion) .opening {
+      height: 430vh;
     }
+
+    :global(html.motion) .stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100svh;
+      overflow: hidden;
+    }
+
+    :global(html.motion) .who {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-top: 40px;
+      padding-bottom: 4vh;
+      transform-origin: 20% 40%;
+    }
+
+    :global(html.motion) .band {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 46%;
+      translate: 0 -50%;
+      padding: 0;
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    :global(html.motion) .figs > li {
+      opacity: 0;
+    }
+
+    :global(html.motion) .screen {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      margin: 0;
+      max-width: none;
+      aspect-ratio: auto;
+      border-radius: 0;
+      visibility: hidden;
+      box-shadow: 0 0 60px rgb(255 255 255 / calc(var(--edge, 0) * 0.25));
+    }
+
+    :global(html.motion) .peek {
+      display: flex;
+      position: absolute;
+      z-index: 4;
+      justify-content: space-between;
+      align-items: baseline;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    :global(html.motion) .bar-track {
+      display: block;
+      position: absolute;
+      z-index: 4;
+      height: 2px;
+      background: var(--line-faint);
+      opacity: 0;
+    }
+
+    .bar-track i {
+      position: absolute;
+      inset: 0;
+      background: var(--ink);
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+      box-shadow:
+        0 0 14px rgb(255 255 255 / 0.9),
+        0 0 40px rgb(255 255 255 / 0.35);
+    }
+
+    :global(html.motion) .ctrl {
+      display: flex;
+      visibility: hidden;
+    }
+
+    :global(html.motion) .next {
+      display: block;
+      position: absolute;
+      z-index: 4;
+      padding: var(--space-3) 0;
+      color: var(--ink);
+      text-decoration: none;
+      opacity: var(--reveal-faint);
+      visibility: hidden;
+    }
+
+    /* At the bottom of the first screen: an invitation to scroll, a line
+       of light that fills twice, then stays. */
+    :global(html.motion) .cue {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: absolute;
+      left: max(var(--gutter), calc((100% - var(--page)) / 2));
+      bottom: 34px;
+      z-index: 5;
+    }
+
+    .cue i {
+      position: relative;
+      width: 64px;
+      height: 1.5px;
+      overflow: hidden;
+      background: var(--line-faint);
+    }
+
+    .cue i::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--ink);
+      box-shadow: 0 0 8px var(--ink);
+      transform-origin: 0 50%;
+      animation: cue 2.4s cubic-bezier(0.65, 0, 0.35, 1) 2;
+    }
+
+    :global(html.motion) .dots {
+      display: grid;
+      gap: 12px;
+      position: absolute;
+      right: clamp(12px, 2vw, 28px);
+      top: 50%;
+      translate: 0 -50%;
+      z-index: 5;
+    }
+
+    .dots i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--line-soft);
+      transition:
+        background 0.3s,
+        box-shadow 0.3s;
+    }
+
+    .dots i.on {
+      background: var(--ink);
+      box-shadow: 0 0 8px rgb(255 255 255 / 0.8);
+    }
+
+    @media (max-width: 759px) {
+      :global(html.motion) .who {
+        justify-content: flex-start;
+        padding-top: 120px;
+      }
+
+      :global(html.motion) .band {
+        top: 42%;
+      }
+
+      :global(html.motion) .cue {
+        bottom: 26px;
+      }
+
+      :global(html.motion) .dots,
+      .peek .wide {
+        display: none;
+      }
+
+      .ctrl button {
+        height: 44px;
+        padding: 0 14px;
+        font-size: 0.8125rem;
+      }
+    }
+
+    /* A short phone (an iPhone SE, 568 px high, less its bars): the name,
+       its buttons and its tools need the whole screen, so they draw closer
+       and the invitation to scroll, which only decorates, gives way. */
+    @media (max-width: 759px) and (max-height: 700px) {
+      :global(html.motion) .who {
+        padding-top: 88px;
+      }
+
+      :global(html.motion) .who h1 {
+        margin-block: var(--space-4);
+        font-size: 2.5rem;
+      }
+
+      :global(html.motion) .who .pitch {
+        font-size: 1.125rem;
+      }
+
+      :global(html.motion) .who .row {
+        gap: var(--space-4);
+        margin-top: var(--space-5);
+      }
+
+      :global(html.motion) .cue {
+        display: none;
+      }
+    }
+  }
+
+  @keyframes cue {
+    0% {
+      transform: scaleX(0);
+    }
+    60% {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+    100% {
+      transform: scaleX(1);
+      opacity: 0.6;
+    }
+  }
+
+  /* The sections below the opening: a label in capitals, a title, and the
+     panels, set on lines rather than on boxes. */
+  .section {
+    padding-block: clamp(80px, 10vw, 150px) 0;
+    scroll-margin-top: 69px;
+  }
+
+  .projects {
+    padding-top: clamp(96px, 12vw, 180px);
   }
 
   .head {
     display: grid;
-    gap: var(--space-3);
-    margin-bottom: var(--space-6);
+    gap: var(--space-4);
+    max-width: 48rem;
   }
 
-  .strength-grid {
+  .head h2 {
+    max-width: 18em;
+  }
+
+  .projects .hint {
+    color: var(--muted);
+    font-size: var(--text-s);
+  }
+
+  .project-grid {
     display: grid;
-    gap: var(--space-3);
+    gap: 20px;
+    margin-top: var(--space-8);
   }
 
-  @media (min-width: 560px) {
-    .strength-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+  @media (min-width: 900px) {
+    .project-grid {
+      grid-template-columns: 1.6fr 1fr;
     }
   }
 
-  @media (min-width: 1000px) {
-    .strength-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
+  /* What I bring: four columns between lines, numbered as the film counts. */
+  .four {
+    display: grid;
+    margin-top: var(--space-8);
+    border-top: 1px solid var(--line-faint);
   }
 
-  .tile.strength {
+  .strength {
     display: grid;
     align-content: start;
-    justify-items: start;
     gap: var(--space-3);
-  }
-
-  .badge {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 16px;
-    background: linear-gradient(135deg, var(--from), var(--to));
-    color: var(--ink);
-  }
-
-  .badge :global(.icon) {
-    width: 24px;
-    height: 24px;
+    padding: var(--space-6) 0;
+    border-bottom: 1px solid var(--line-faint);
   }
 
   .strength h3 {
-    font-size: 1.35rem;
-    font-weight: 800;
+    font-size: 1.375rem;
+    letter-spacing: -0.02em;
   }
 
-  .strength p {
+  .strength > p:not(.eyebrow) {
     color: var(--ink-2);
-    font-size: 0.98rem;
+    font-size: 0.9375rem;
   }
 
-  .career-grid,
-  .project-grid {
+  .strength .cluster {
+    margin-top: var(--space-2);
+  }
+
+  @media (min-width: 640px) {
+    .four {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--space-6);
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .four {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      column-gap: 0;
+    }
+
+    .strength {
+      padding: var(--space-6) 26px 0;
+      border-bottom: 0;
+      border-left: 1px solid var(--line-faint);
+    }
+
+    .strength:first-child {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+
+  /* The career: a list between lines, the school beside it. */
+  .path {
     display: grid;
-    gap: var(--space-3);
+    gap: var(--space-7);
+    margin-top: var(--space-8);
   }
 
-  @media (min-width: 860px) {
-    .career-grid {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    }
-
-    .project-grid {
-      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-      align-items: start;
+  @media (min-width: 900px) {
+    .path {
+      grid-template-columns: 1.7fr 1fr;
+      gap: 56px;
     }
   }
 
-  /* The path, in the order of the experience page: when, the role, where. */
   .steps {
-    display: grid;
-    gap: var(--space-5);
     margin: 0;
     padding: 0;
     list-style: none;
+    border-top: 1px solid var(--line-faint);
   }
 
   .steps li {
     display: grid;
-    grid-template-columns: 8rem minmax(0, 1fr);
-    grid-template-areas:
-      'when role'
-      '. where';
-    column-gap: var(--space-5);
+    gap: var(--space-2) var(--space-5);
+    padding: var(--space-5) 0;
+    border-bottom: 1px solid var(--line-faint);
   }
 
-  @media (max-width: 559px) {
+  @media (min-width: 560px) {
     .steps li {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas:
-        'when'
-        'role'
-        'where';
+      grid-template-columns: 150px 1fr;
     }
   }
 
-  .steps .when {
-    grid-area: when;
-    color: var(--accent);
-    font: 800 1rem / 1.4 var(--font-display);
+  .when {
+    padding-top: 4px;
+    color: var(--muted);
+    font: 400 0.8125rem var(--font-mono);
+    letter-spacing: 0.04em;
   }
 
-  .steps h3 {
-    grid-area: role;
-    font-size: 1.2rem;
+  .steps h3,
+  .school h3 {
+    font-size: 1.125rem;
+    letter-spacing: -0.015em;
   }
 
-  .steps .where {
-    grid-area: where;
+  .where {
     color: var(--ink-2);
+    font-size: 0.9375rem;
   }
 
-  .tile.school {
+  .school {
     display: grid;
     align-content: start;
-    justify-items: start;
     gap: var(--space-2);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--line-faint);
   }
 
-  .school .when {
-    color: var(--muted);
+  .school h3 {
+    margin-top: var(--space-2);
   }
 
-  /* A link as long as a sentence: when it wraps, its arrow follows its last
-     word. */
-  .school .go {
-    display: inline;
+  .go {
+    justify-self: start;
+    margin-top: var(--space-5);
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--ink);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .go:hover {
+    border-bottom-color: var(--ink);
   }
 
   .tail {
     white-space: nowrap;
   }
 
-  .school .go :global(.icon) {
-    vertical-align: -3px;
-    margin-left: 6px;
+  .go :global(.icon) {
+    margin-left: var(--space-2);
+    vertical-align: -0.15em;
   }
 
-  /* A figure that counts up keeps its width: its digits are set right in
-     a box held at the width of the final value while they count. */
-  .value[data-count] {
-    display: inline-block;
-    text-align: end;
-  }
-
-  /* With a mouse, the two tiles that are a link as a whole, the flagship
-     and the CV, lean fully and rise a little under the pointer, their
-     shadow growing beneath them (the CV's from the night's background, as
-     its own is). The other tiles keep their shadow. */
-  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    .bento > .t-visual,
-    .bento > .t-cv {
-      --tilt: 1;
-    }
-
-    .bento > .t-cv {
-      --shadow-lift: 0 0 0 0 transparent inset, 0 34px 70px -36px color-mix(in srgb, var(--bg) 70%, transparent);
-    }
-
-    :global(html:not(.entering)) .bento > .t-visual:global(.tilting):hover,
-    :global(html:not(.entering)) .bento > .t-cv:global(.tilting):hover {
-      transform: perspective(1000px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)) translateY(-4px);
-      box-shadow: var(--shadow-lift);
-    }
-
-    /* And the sky leans a little away from the pointer, over 1.6 s (the
-       layout's script gives --px and --py); the frame of the aurora clips
-       it at the edge of the screen. Only here, as on the approved page:
-       the experience page is for reading. */
-    :global(.aurora-in) {
-      translate: calc(var(--px, 0) * -4vmax) calc(var(--py, 0) * -4vmax);
-      transition: translate 1.6s var(--ease-reveal);
-    }
-  }
-
-  /* With a mouse on the flagship tile, or the keyboard on its link, its
-     three slabs come apart (Slabs.astro eases them), as the layers of the
-     platform do in the guided tour. */
-  @media (prefers-reduced-motion: no-preference) {
-    .t-visual:has(.go:focus-visible) :global(.s1) {
-      transform: translateY(12px);
-    }
-
-    .t-visual:has(.go:focus-visible) :global(.s2) {
-      transform: translateY(-3px);
-    }
-
-    .t-visual:has(.go:focus-visible) :global(.s3) {
-      transform: translateY(-22px);
-    }
-  }
-
-  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    .t-visual:hover :global(.s1) {
-      transform: translateY(12px);
-    }
-
-    .t-visual:hover :global(.s2) {
-      transform: translateY(-3px);
-    }
-
-    .t-visual:hover :global(.s3) {
-      transform: translateY(-22px);
-    }
-  }
-
-  /* The glow under the plate during the entrance, which ends at a
-     thousandth of its light and stays there until the entrance is over;
-     none at rest. */
-  .ground {
-    display: none;
-    position: absolute;
-    inset: 6% 3%;
-    border-radius: 60px;
-    pointer-events: none;
-    opacity: var(--reveal-faint);
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 30%, transparent), transparent);
-    filter: blur(26px);
-  }
-
-  /* The entrance, about 1.5 s, once per visit (the script in the head sets
-     `entering`): the first screen starts as an exploded isometric view, the
-     plate of tiles turned and laid down over a glow, each tile floating
-     above it at its own height; the tiles land one after the other with a
-     slight bounce, the plate stands up to face the visitor, a light runs
-     through the name, the words below it rise and the figures count up.
-     Transforms and opacity, and the light in the name, over a page already
-     in place: the layout never moves. The plate is a 3D scene only while it
-     plays (Safari paints the tiles of a 3D scene over the sticky header):
-     the class goes once it is over, and the page is flat. Nothing in it
-     starts below a fifth of its opacity. While `entering-wait` holds, it
-     waits on its first frame. Each tile lands in its turn (--land, its --n
-     unless a narrow screen places it elsewhere). */
-  @media screen and (prefers-reduced-motion: no-preference) {
-    /* While a tile bounces it dips a few pixels below the plate's own
-       plane, and a 3D hit test then gives a press on its links to the
-       plate, an empty box (Safari on iPhone sends no click at all): only
-       the tiles take presses while it plays, and the gaps between them
-       hold nothing to press. */
-    :global(html.entering) .bento {
-      transform-style: preserve-3d;
-      transform-origin: 50% 38%;
-      animation: plate 1.5s backwards;
-      pointer-events: none;
-    }
-
-    :global(html.entering) .bento > .tile {
-      --land: var(--n, 0);
-      animation: drop 0.64s cubic-bezier(0.3, 1.45, 0.5, 1) calc(var(--land) * 40ms) backwards;
-      pointer-events: auto;
-    }
-
-    :global(html.entering) .ground {
-      display: block;
-      transform: translateZ(-2px);
-      animation: ground 1.5s ease-out both;
-    }
-
-    :global(html.entering) #name {
-      background: linear-gradient(100deg, var(--ink) 0 34%, var(--violet) 43%, var(--sky-blue) 50%, var(--sky-pink) 57%, var(--ink) 66% 100%) 0 0 / 300% 100%;
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-      animation: shine 0.9s ease-in-out 0.62s backwards;
-    }
-
-    /* Where colours are forced, the name stays solid. */
-    @media (forced-colors: active) {
-      :global(html.entering) #name {
-        background: none;
-        -webkit-text-fill-color: currentColor;
-      }
-    }
-
-    :global(html.entering) .rise {
-      animation: rise 0.8s var(--ease-reveal) var(--d, 0.4s) backwards;
-    }
-
-    :global(html.entering .aurora-in) {
-      animation: bloom 1.45s var(--ease-reveal) backwards;
-    }
-
-    /* Turned, the plate reaches up to about 40 px past the right side of
-       a screen 1000 to about 1270 px wide while it stands up, which would
-       let the page scroll sideways, or flash a horizontal scrollbar, for
-       half a second. main spans the screen, so clipping it there hides
-       nothing that was in view. clip rather than hidden: it makes no
-       scroll container, so the sticky header and the plate's 3D are
-       untouched. */
-    :global(html.entering main) {
-      overflow-x: clip;
-    }
-
-    :global(html.entering-wait) :is(.bento, .bento > .tile, .ground, #name, .rise),
-    :global(html.entering-wait .aurora-in) {
-      animation-play-state: paused;
-    }
-  }
-
-  /* Below 1000 px the grid is two columns, two to three screens tall:
-     turned, it would sweep far past the sides of the screen and out of
-     view, so it lies back like a sheet from its top edge and rises, its
-     tiles still landing one by one. Under 560 px the cluster's figure
-     sits beside the servers', and lands with it. */
-  @media screen and (max-width: 999px) and (prefers-reduced-motion: no-preference) {
-    :global(html.entering) .bento {
-      transform-origin: 50% 0;
-      animation-name: plate-phone;
-    }
-  }
-
-  @media screen and (max-width: 559px) and (prefers-reduced-motion: no-preference) {
-    :global(html.entering) .bento > .t-cluster {
-      --land: 2;
-    }
-  }
-
-  /* On a touch screen, a phone's, the tiles drop their blur while they
-     move, which would otherwise be redrawn for each of them at every frame
-     of the entrance; over a sky this soft it changes their look by a level
-     or two of colour, and it comes back as the entrance ends. */
-  @media screen and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
-    :global(html.entering) .bento > .tile {
-      backdrop-filter: none;
-    }
-  }
-
-  @keyframes plate {
-    0% {
-      transform: perspective(2000px) rotateX(57deg) rotateZ(-36deg) scale(0.6) translateY(-5%);
-      animation-timing-function: linear;
-    }
-
-    34% {
-      transform: perspective(2000px) rotateX(57deg) rotateZ(-36deg) scale(0.61) translateY(-5%);
-      animation-timing-function: cubic-bezier(0.25, 0.7, 0.12, 1);
-    }
-
-    100% {
-      transform: none;
-    }
-  }
-
-  @keyframes plate-phone {
-    0% {
-      transform: perspective(900px) rotateX(-34deg) scale(0.9) translateY(18px);
-      animation-timing-function: linear;
-    }
-
-    30% {
-      transform: perspective(900px) rotateX(-34deg) scale(0.9) translateY(18px);
-      animation-timing-function: cubic-bezier(0.25, 0.7, 0.12, 1);
-    }
-
-    100% {
-      transform: none;
-    }
-  }
-
-  @keyframes drop {
-    from {
-      opacity: 0.35;
-      transform: translateZ(calc(70px + var(--land, 0) * 16px));
-    }
-  }
-
-  @keyframes ground {
-    0%,
-    40% {
-      opacity: 1;
-    }
-
-    100% {
-      opacity: var(--reveal-faint);
-    }
-  }
-
-  @keyframes shine {
-    from {
-      background-position: 100% 0;
-    }
-
-    to {
-      background-position: 0 0;
-    }
-  }
-
-  @keyframes rise {
-    from {
-      opacity: 0.25;
-      translate: 0 12px;
-    }
-  }
-
-  @keyframes bloom {
-    from {
-      opacity: 0.2;
-      transform: scale(0.35);
-    }
-  }
-
-  /* On paper, the first screen in two columns, without the calls to
-     download what the paper already is, nor the hints about tools, which on
-     paper are only names; the gradient figure turns solid. The flagship's
-     drawing does not print (Slabs.astro), so its words take the tile's whole
-     width rather than its first column. The CV itself is the experience page
-     printed. */
+  /* On paper: the name, the figures and the sections, never the film. */
   @media print {
-    .bento {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-areas:
-        'intro intro'
-        'status servers'
-        'visual visual'
-        'words words'
-        'cluster mentor'
-        'clone clone';
+    .opening {
+      margin-top: 0;
     }
 
-    .bento > .t-visual {
-      grid-template-columns: minmax(0, 1fr);
+    .who {
+      padding-top: 0;
     }
 
-    .bento > .t-cv,
-    .ctas,
-    .hint {
-      display: none;
+    .screen,
+    .ctas {
+      display: none !important;
     }
 
-    .grad {
-      background: none;
-      -webkit-text-fill-color: currentColor;
+    .section {
+      padding-top: var(--space-7);
     }
   }
 </style>
