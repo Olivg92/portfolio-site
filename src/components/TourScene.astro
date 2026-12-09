@@ -26,11 +26,40 @@ const OVERVIEW = 16;
 
 <style is:global>
   /* Everything is hidden unless its classes name the current step: the rules
-     that show them are generated with the drawing, in tour/scene.ts. */
+     that show them are generated with the drawing, in tour/scene.ts.
+
+     The drawing keeps the signal colours of the control room, where the rest
+     of the site is black and white: here each colour carries a meaning, the
+     same in every step (cyan for the interface, green for GitOps, amber for
+     traffic, magenta for secrets, red for alerts), and the legend of the
+     tour depends on it. Its words and its ground follow the site. */
   #tour-scene {
+    --cyan: #5fe3ff;
+    --green: #4ef0a3;
+    --amber: #ffb547;
+    --magenta: #ff7ad9;
+    --red: #ff6b6b;
+    --violet: #8b7bff;
+    --line: #8fb8ff;
+    --line-soft: #8fb8ff2e;
+    --line-faint: #8fb8ff1a;
     display: block;
     width: 100%;
     height: 100%;
+  }
+
+  @media print {
+    #tour-scene {
+      --cyan: #0b6178;
+      --green: #1b6e3f;
+      --amber: #8a5200;
+      --magenta: #8c2a6f;
+      --red: #b42318;
+      --violet: #2b2096;
+      --line: #8a94a3;
+      --line-soft: #d3d8de;
+      --line-faint: #e5e8ec;
+    }
   }
 
   /* One layout or the other, at the width where the tour changes its own. */
