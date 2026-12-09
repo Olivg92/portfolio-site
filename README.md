@@ -5,11 +5,12 @@ shows.
 
 **Live:** https://oguandalini.com/ in English, and https://oguandalini.com/fr/ in French.
 
-The home page answers a recruiter in one screen of tiles (role, a plain sentence, years, place,
-languages, the CV, figures, the flagship project and the tools), then shows strengths, career and
-the two projects. The guided tour of platform-eks-gitops walks through the project command by
+The site has the soul of « La salle », a one-minute film of a server room at night, in black
+and white. The home page opens on the name, the role and a plain sentence, then the figures,
+then the film itself; then the two projects, the strengths, the career, and the contact on the
+film's last shot. The guided tour of platform-eks-gitops walks through the project command by
 command. The experience page tells what I do at work as problems solved, then the tools, the path
-and the education, each block a tile, as on the home page.
+and the education.
 
 ## How it is built
 
@@ -18,18 +19,21 @@ and the education, each block a tile, as on the home page.
 - **Two languages.** English at the root, French under `/fr/`, with Astro's i18n routing. Every
   string lives in [`src/i18n.ts`](src/i18n.ts), typed so that a missing translation fails the
   build instead of leaving a blank.
-- **One design system, by day and by night.** Colours, type and spacing scales are CSS variables
-  in [`src/styles/tokens.css`](src/styles/tokens.css), and the components in
+- **One design system, in black and white.** Colours, type and spacing scales are CSS
+  variables in [`src/styles/tokens.css`](src/styles/tokens.css), and the components in
   [`src/components/`](src/components/) take every colour from there, so the look changes in one
-  file. By day, the default: the signal colours of a control room (cyan, green, magenta,
-  violet) in daylight, as an aurora behind frosted tiles on a pale page, every text colour at a
-  contrast of 5:1 or more. By night, for any element with the `night` class: the control room
-  itself, every text colour at 7:1 or more. The guided tour is at night, and so are a terminal
-  wherever one appears and the home page's CV tile. The header is a pill of frosted glass that
-  stays at the top of the screen, except in the tour, whose drawing holds the top there.
-- **Drawings computed at build time.** The flagship project's three layers on the home page
-  (AWS, Kubernetes, Argo CD) are a small inline SVG,
-  [`Slabs.astro`](src/components/Slabs.astro), coloured by the tokens. The logos in
+  file. The look is the film's: a near-black page lit from its ceiling, with a fine grain,
+  panels edged with a faint line rather than glass, every text colour at 7:1 or more. Two
+  accents only, used sparingly, as in the film: the red of a replica that fails and the blue of
+  Kubernetes bringing it back; white is what works, as the light bar of a server. On the
+  experience page each solved problem tells its story in those three: the problem in red, what
+  I did in blue, the result in white. Every logo is white or grey on screen, in its own colours
+  on paper. The guided tour's drawing keeps its signal colours, where each one carries a
+  meaning (GitOps, traffic, secrets, alerts). The header is a dark bar with the name, the
+  pages, EN / FR and a clock in the monospace, the time in Paris, as in the corner of the film;
+  it stays at the top of the screen, except in the tour, whose drawing holds the top there, and
+  steps aside while the film fills the screen.
+- **Drawings computed at build time.** The logos in
   [`src/logos.ts`](src/logos.ts) come from Simple Icons, the AWS Architecture Icons and the
   External Secrets repository, inline so that they cost no request.
 - **A guided tour made of real runs.** The tour of platform-eks-gitops has 18 steps, from
@@ -40,52 +44,45 @@ and the education, each block a tile, as on the home page.
   scroll, on that page only. On a phone the drawing has a tighter layout of its own, the same
   platform with smaller chips and closer rows, framed on each step as on a wide screen, so that
   no word of it is under 8 px. Without the script, the tour reads as a page. Around the
-  drawing, the tour's own words take the site's type, at night: where you are and each step's
-  label in Manrope caps lit by the accent, a step's figure on a phone in Bricolage, Previous and
-  Next drawn as the site's ghost buttons, and a tile of night glass to close the tour. The mono
-  stays with the drawing and the terminals.
+  drawing, the tour's own words take the site's type: where you are and each step's label in
+  spaced capitals in the monospace, as the film names its shots, Previous and Next drawn as the
+  site's ghost buttons, and a panel to close the tour.
 - **An experience page that names no employer.** Its words live in
   [`src/experience.ts`](src/experience.ts), in both languages. Employers are described by their
   kind, and the page says how I work, never what belongs to the company: no host, product,
-  company figure, unannounced plan or security detail. Each block is a tile of frosted glass, as
-  on the home page: the four figures beside the introduction, each problem numbered beside its
-  title, the rest of the work, the tools, the path and the education. The small labels are in
-  the text face; the mono face is kept for code. On a phone, where the seven problems
+  company figure, unannounced plan or security detail. Each block is a panel: the four figures
+  beside the introduction, each problem numbered beside its title, the rest of the work, the
+  tools, the path and the education. The small labels are in the monospace, in capitals. On a
+  phone, where the seven problems
   took seven screens, each folds to its number, title and tools, and its story unfolds from a
   line at the foot of the card, growing and fading in, and folds back the same way: a native
   `<details>`, no script. A wide screen shows every story beside its title, as before, and so
   does paper. The page has no entrance of its own: its first screen is there at once.
-- **Motion that hides nothing.** The home page opens with an entrance, the first time a visitor
-  lands on it in a tab: its first screen arrives as an exploded view, its tiles floating at
-  different heights above a tilted plate; they land with a slight bounce, the plate stands up to
-  face the visitor, a light runs through the name and the figures count up, in about a second
-  and a half (below 1000 px the plate lies back and rises rather than turn; above, what the
-  turning plate sweeps past the sides of a narrower screen is clipped at its edge, so the page
-  never scrolls sideways, and only the tiles take a press while they land). A few lines of
-  script in the head of the page hold it on its first frame until the first screen, its styles
-  and its fonts are in, and end it on timers, never on animation frames alone, which WebKit once
-  left frozen with the figures at 0: whatever happens, the page comes to rest, flat, each figure
-  at the value the HTML holds, and 1.5 s after it is shown without a start it simply shows at
-  rest. A visitor who comes to a section of the page, or from another of its pages, finds it at
-  rest. Lower down, blocks rise into view as the page scrolls, a tile standing up from its
-  bottom edge as it comes, and what they hold follows in order, as on a product page. A few
-  lines of script in the layout mark each block as it comes into view, and CSS plays the
-  animation. With a mouse, a light follows the pointer along the edge of a tile and under it,
-  and the tile leans a little towards it: about a degree where it holds something to press, so
-  that a chip or a call stays under the pointer, and not at all while one of its cards is open;
-  the flagship and the CV, each a link as a whole, also rise a little, and the flagship's three
-  slabs come apart, as in the guided tour. The tiles of the experience page catch the light,
-  lean and stand up the same way. On the home page the aurora behind leans away from the
-  pointer; it never moves on its own. Without script, or for anyone who asks for less motion,
-  everything is simply there and still, but for the light under the pointer. At rest nothing is
-  in 3D: Safari paints a box in 3D over the sticky header, so the plate is 3D only while the
-  entrance plays, and a tile only while it stands up or leans, which it does only while its top
-  is below the header, standing flat at once as the page scrolls. A block on its way is nearly
-  transparent, never fully: Safari on iPhone drops the click of a tap during which a link or a
-  button turns visible from opacity 0, so a tap on a chip while the next blocks arrive would
-  only close the open card. On a touch screen the lights behind the page fade before the top
+- **The film, in the opening of the home page.** The home page opens on one screen, pinned
+  while the page scrolls through four screens' worth, played in three moments: the name, which
+  fades and goes back, then the four figures, which rise and count up, then the film, hidden
+  until there. A bar of light fills like the gauge of a restart while a clock counts to
+  03:12:00, then splits in two lines of light that part like a curtain on the film, which opens
+  to the largest 16:9 the screen holds, nothing of it cut, and plays, muted, in a loop, with a
+  button to pause it and one to turn the sound on (WCAG 2.2.2). The scene follows the scroll
+  with a slight lag, like a camera, drawn on animation frames only while it moves; the figures
+  count on timers. The video is asked for only once the visitor scrolls, never on the first
+  load; its files are served from `public/film/` ([`src/film.ts`](src/film.ts)), its subtitles
+  in both languages beside it, the French ones those of the film, the English ones their
+  translation. Where motion is not welcome, or the screen is too short to hold the name whole
+  (a phone on its side), nothing is pinned: the film is a still in the page with a button that
+  plays it, with its sound and the browser's controls. Without script there is no film, which
+  needs one to load, and everything else is there.
+- **Motion that hides nothing.** Below the opening, blocks rise into view as the page scrolls,
+  and what they hold follows in order, as on a product page. A few lines of script in the
+  layout mark each block as it comes into view, and CSS plays the animation. Without script, or
+  for anyone who asks for less motion, everything is simply there and still. Nothing moves
+  forever: the invitation to scroll fills its line twice, then stays. A block on its way is
+  nearly transparent, never fully: Safari on iPhone drops the click of a tap during which a link
+  or a button turns visible from opacity 0, so a tap on a chip while the next blocks arrive
+  would only close the open card. On a touch screen the light of the page fades before the top
   and bottom edges, where Safari floats its bars and tints them with the page's colour; the
-  sticky header draws its glass on a bar inside it, not on itself, for the same reason. From
+  sticky header draws its bar on an element inside it, not on itself, for the same reason. From
   page to page, the page fades into the next while the header stays put (cross-document view
   transitions, CSS only).
 - **Tools that explain themselves.** Every tool on the site is a chip: a click, a tap, or on
@@ -103,11 +100,11 @@ and the education, each block a tile, as on the home page.
   stays open behind them. The arrow on the button already says it is another site, and screen
   readers hear that it opens a new tab. Links within the site open where they are.
 - **A page that prints well.** Printed, or saved as a PDF, the experience page fits on three
-  A4 pages. On paper the same tokens turn light: black text, the signal colours darkened, no sky
-  and no glow. A chip reads as its name, every story shows, the header gives the site's address
+  A4 pages. On paper the same tokens turn light: black text, the signal colours darkened, no
+  light, no grain and no film. A chip reads as its name, every story shows, the header gives the site's address
   and the contact its addresses. Every page prints in the same light, and the screen does not
   change.
-- **A one-page CV to download.** A sheet of A4 of its own, in the site's fonts and colours, laid
+- **A one-page CV to download.** A sheet of A4 of its own, in the site's font and colours, laid
   out like a magazine page: the name and the pitch, four figures, the experience beside the
   project, the skills and the education, and a QR code to the site. Its words are the experience
   page's, condensed ([`src/cv.ts`](src/cv.ts)); it is drawn by a print-only page per language,
@@ -115,7 +112,7 @@ and the education, each block a tile, as on the home page.
   of the sitemap and of search engines. [`scripts/cv-pdf.mjs`](scripts/cv-pdf.mjs) prints it with
   Chrome from the served build, at `/cv/olivier-guandalini-cv-en.pdf` and `-fr.pdf`, in CI and
   before each deployment, linked from the experience page and from the contact section of every
-  page. It must be exactly one page, with the site's fonts embedded and no other, its links only
+  page. It must be exactly one page, with Inter embedded and no other font, its links only
   to the site, LinkedIn and GitHub, and none of the names the `CV_FORBIDDEN` secret lists: the
   repository never holds an employer's name. The files are built, not committed: `npm run dev`
   links to a CV it does not have.
@@ -130,15 +127,15 @@ and the education, each block a tile, as on the home page.
   and GitHub, so that a search for the name can tie them to the site. As everywhere on the
   site, no employer: no `worksFor`, no affiliation. Google Search Console and Bing Webmaster
   Tools verify the domain by a DNS record, so nothing of theirs lives in this repository.
-- **Fonts served by the site itself.** Bricolage Grotesque for headings, with its optical size
-  axis, Manrope for text, and Geist Mono for the terminal transcripts of the tour and the labels
-  of its drawing come from their Fontsource packages through Astro's font settings: Latin subset
-  only, Bricolage and Manrope preloaded on every page and Geist Mono at night, with fallback
-  faces resized to each font's metrics so the text does not move when it arrives. No request
-  leaves the site.
-- **Logos for both lights.** A brand mark carries two colours, deepened to a contrast of 3:1 on
-  the pale page and lightened to 3:1 on the night ([`src/logos.ts`](src/logos.ts)): a chip picks
-  the one of its hour, and the drawings that are always at night take the night's at build time.
+- **Fonts served by the site itself.** The two faces of the film: Inter for every sentence and
+  heading, and Fira Code for the small labels in capitals, the clock, the terminal transcripts
+  of the tour and the labels of its drawing. They come from their Fontsource packages through
+  Astro's font settings, Latin subset only, both preloaded, with fallback faces resized to each
+  font's metrics so the text does not move when it arrives. No request leaves the site.
+- **Logos in black and white.** On screen a brand mark in one colour is drawn white, and one
+  in several turns grey, as the film is black and white. Each still carries its own colour,
+  deepened to a contrast of 3:1 on white ([`src/logos.ts`](src/logos.ts)), which it takes back
+  on paper; the tour's drawing takes its night colour at build time.
 - **Deployed on every merge.** GitHub Actions builds the site and publishes it to GitHub Pages
   with a short-lived OIDC token issued for the run. No key or token is stored anywhere.
 
@@ -172,12 +169,12 @@ Every pull request runs them, and a failure blocks the merge:
 | Types | `npm run check` (`astro check`) |
 | Dead links, internal and external, and anchors within a page | linkinator, crawling the built site; LinkedIn is skipped, as it answers anything but a browser with HTTP 999 |
 | The guided tour, used as a reader uses it | [`scripts/check-tour.mjs`](scripts/check-tour.mjs) in Chrome, on a wide screen and on a phone: its buttons and chapters, clicked; the end of the page; on a phone, each step's drawing framed whole, no word of it under 8 px |
-| The tool cards, used as a reader uses them | [`scripts/check-cards.mjs`](scripts/check-cards.mjs) with Playwright, in Chrome and in WebKit (the engine of Safari), on a wide screen and on a phone: each chip has its card, which opens inside the screen, at the bottom of a phone's and no taller than its words, and closes; on a phone, a tap elsewhere closes it with the page left where it is, and so does scrolling on, fading it out first, though a slight move does not; with a card open, a chip further down or beside it opens its own; no chip or link waits fully transparent; a closing card goes at once where the browser cannot keep it above the page; a chip is pressed once the home page's entrance is over and its block has landed |
+| The tool cards, used as a reader uses them | [`scripts/check-cards.mjs`](scripts/check-cards.mjs) with Playwright, in Chrome and in WebKit (the engine of Safari), on a wide screen and on a phone: each chip has its card, which opens inside the screen, at the bottom of a phone's and no taller than its words, and closes; on a phone, a tap elsewhere closes it with the page left where it is, and so does scrolling on, fading it out first, though a slight move does not; with a card open, a chip further down or beside it opens its own; no chip or link waits fully transparent; a closing card goes at once where the browser cannot keep it above the page |
 | What search engines read | [`scripts/check-seo.mjs`](scripts/check-seo.mjs), reading the build: `robots.txt` names a sitemap of this build; the sitemap lists every indexable page, each with both languages, and nothing else; each such page has a title, a description, a canonical address pointing at itself and its `hreflang` links; the 404 asks not to be indexed and stays out; the structured data parses, the home pages describe Olivier with his LinkedIn and GitHub, and it has no `worksFor`, `affiliation`, `employee` or `memberOf` key, under any prefix |
 | The CV, as a PDF | [`scripts/cv-pdf.mjs`](scripts/cv-pdf.mjs) in Chrome, from the served build, before the dead-link check: one PDF per language, exactly one A4 page, the site's fonts embedded and no other, links only to the site, LinkedIn and GitHub, none of the names in the `CV_FORBIDDEN` secret, no bookmark reading its title twice; and the experience page printed on three A4 pages at most |
 | Links to other sites | [`scripts/check-new-tab.mjs`](scripts/check-new-tab.mjs), reading the built pages: every link to another site opens in a new tab, with `rel="noopener"`, and says so to screen readers; no link within the site does |
 | The experience page: its solved problems folded on a phone, and the page at rest | [`scripts/check-experience.mjs`](scripts/check-experience.mjs) with Playwright, in Chrome and in WebKit, on a wide screen and on a phone: on a phone, each problem folded, unfolded whole by a tap, lit as it comes into view, folded again by a second tap; every story beside its title on a wide screen, and on paper; saved as a PDF in Chrome, three A4 pages at most; in Chrome, screen readers get the stories and skip a folded one; no entrance of its own: the title, its words, the CV and the four figures there and still from the first moment, with all they hold, the first figures above the fold of an iPhone, no tile fully transparent, nothing in 3D once still (Safari would paint it over the sticky header), no figure past its tile from 320 to 1000 px at 100 % and 125 % text; for a reader who asks for less motion nothing moves and everything is there, and so without script (in Chrome) |
-| The entrance and the effects of the home page | [`scripts/check-motion.mjs`](scripts/check-motion.mjs) with Playwright, in Chrome and in WebKit, on a wide screen, a tablet upright and on its side, a phone upright and on its side, and a 320 px phone, in both languages: on a first visit the entrance holds every animation of it on its first frame while it waits, starts within 1.5 s, the plate lying back below 1000 px, and is over within 3 s; it leaves the page at rest, with no entrance class and no 3D anywhere, every figure at the value of the HTML after counting up; while it plays, no link or button is at opacity 0, a press on one lands in a tile, never on the plate or the page under it, nothing moves in the layout, the glow under the plate never brightens again, and nothing reaches past the sides of the screen, then or as the page scrolls on, even on the tablet on its side, where the turned plate has the least room; a reload, the other language, a link to a section or from another page shows the page at rest at once; never with less motion; with its animations frozen and animation frames stubbed out, or fonts that never come, it still ends at rest, never having played; a page opened behind another tab waits, paused, and plays once shown; with a mouse, a plain tile leans under the pointer and stands flat once it leaves, nothing that can be pressed moves by 3 px, a tile whose card is open stands straight, the two link tiles rise with a shadow that eases, the slabs come apart, a tile never leans with its top under the header and stands flat at once as the page scrolls, a tile below the first screen stands up and leans only once up; the sky leans away from the pointer, never moves on its own, and is not drawn at night |
+| The opening of the home page | [`scripts/check-motion.mjs`](scripts/check-motion.mjs) with Playwright, in Chrome and in WebKit, on a wide screen, a tablet upright and on its side, a phone upright and on its side, and a 320 px phone, in both languages: at the top the opening is pinned, the name whole, cut neither by the screen nor by the header, the figures and the film out of sight and the video not asked for; a third down, the figures are in, each at the value of the HTML after counting up; nine tenths down, the film fills the screen at the largest 16:9, nothing cut, the video asked for (WebM, then MP4), the header out of the way and the film's pause and sound buttons on the screen and named; past the opening the header is back; "Watch the film" takes the page to the film, open; a screen too short to hold the name (a phone on its side) rests, with the film as a still and a button that plays it, as it does for anyone who asks for less motion; without script there is no film and nothing hidden; nothing reaches past the sides, here or on the other pages, and nothing on the home page runs forever |
 | Performance, accessibility, best practices, SEO | Lighthouse CI on every page, in both languages, 90 or more on each |
 
 Actions are pinned by commit, and Dependabot raises the pull requests that move them. The tour
@@ -209,19 +206,20 @@ src/
 ├── links.ts              # every address the site links to
 ├── cv.ts                 # the one-page CV's words, and the names of its PDFs
 ├── structured.ts         # the JSON-LD of the home page: who the site is about
+├── film.ts               # where the film's files are served from
+├── assets/film/          # stills from the film: its first and last shots, the console
 ├── layouts/Base.astro    # metadata, fonts, language links, header and footer
 ├── components/
-│   ├── Home.astro        # the home page: a grid of tiles, then strengths, career and projects
-│   ├── Tile.astro        # a tile of frosted glass, the block of the home and experience pages
-│   ├── Slabs.astro       # the flagship project's three layers
+│   ├── Home.astro        # the home page: the opening and its film, then projects, strengths, career
+│   ├── Tile.astro        # a panel, the block of the home and experience pages
 │   ├── ProjectCard.astro # one project, with its stack, its tour and its code
 │   ├── Experience.astro  # the experience page, shared by both languages
 │   ├── ToolChip.astro    # a tool's chip, with the card it opens
 │   ├── ToolCard.astro    # that card: a popover, a sheet at the bottom of a phone
 │   ├── Tour.astro        # the guided tour, and the one script of the site
 │   ├── TourScene.astro   # the drawing of the tour
-│   ├── SiteHeader.astro  # name, contact link, EN/FR switch
-│   ├── SiteFooter.astro  # the contact section, on every page
+│   ├── SiteHeader.astro  # name, pages, EN/FR switch, the clock of Paris
+│   ├── SiteFooter.astro  # the contact section on the film's last shot, on every page
 │   ├── Button.astro      # a link styled as a button, primary or ghost
 │   ├── Chip.astro        # a short label: a technology with its logo, a status
 │   ├── Terminal.astro    # a transcript, coloured as a terminal shows it
@@ -241,13 +239,14 @@ scripts/
 ├── check-tour.mjs        # the guided tour, clicked through in Chrome
 ├── check-cards.mjs       # the tool cards, in Chrome and WebKit
 ├── check-experience.mjs  # the experience page: folded and unfolded, and at rest, in Chrome and WebKit
-├── check-motion.mjs      # the home page's entrance and effects, in Chrome and WebKit
+├── check-motion.mjs      # the opening of the home page and its film, in Chrome and WebKit
 ├── check-new-tab.mjs     # links to other sites open in a new tab, read from the build
 ├── check-seo.mjs         # robots.txt, sitemap, metadata and structured data, read from the build
 ├── cv-pdf.mjs            # the CV, one PDF per language, printed from its print-only page
 ├── og-images.mjs         # the pictures of link previews
 └── lib/cdp.mjs           # a minimal Chrome DevTools client
 public/og/                # the pictures, one per page and language
+public/film/              # the film's subtitles, in both languages, and its video files
 .github/workflows/
 ├── ci.yml                # the checks above
 └── deploy.yml            # build, then publish to GitHub Pages
