@@ -1,9 +1,13 @@
 ---
 // The bottom of every page, and its contact section: the header's "Contact"
-// link lands here, whatever the page. Its links to the pages are the way
-// around on a phone, where the header has no room for them.
+// link lands here, whatever the page. It is the film's last shot, the
+// corridor of the server room, with the words over it as the film sets its
+// last title. Its links to the pages are the way around on a phone, where
+// the header has no room for them.
 import { getRelativeLocaleUrl } from 'astro:i18n';
+import { Image } from 'astro:assets';
 import Button from './Button.astro';
+import corridor from '../assets/film/fin.jpg';
 import { links } from '../links';
 import { cvFile, cvPath } from '../cv';
 import { ui, type Lang } from '../i18n';
@@ -18,17 +22,21 @@ const year = new Date().getFullYear();
 ---
 
 <footer class="foot" id="contact" aria-labelledby="contact-title">
-  <div class="wrap">
+  <div class="end">
+    <Image class="shot" src={corridor} alt="" widths={[960, 1440, 1920]} sizes="100vw" loading="lazy" />
     <div class="reach reveal">
       <h2 id="contact-title" class="eyebrow">{t.contact}</h2>
       <p class="talk">{t.talk}</p>
       <p class="text">{t.contactText}</p>
+      <span class="rule" aria-hidden="true"></span>
       <ul class="cluster">
         <li><Button href={links.linkedin}>LinkedIn</Button></li>
         <li><Button href={links.github} variant="ghost">GitHub</Button></li>
         <li class="cv"><Button href={cvPath(lang)} variant="ghost" download={cvFile(lang)}>{t.cv.short}</Button></li>
       </ul>
     </div>
+  </div>
+  <div class="wrap base">
     <nav class="pages" aria-label={t.pages}>
       <a href={`${getRelativeLocaleUrl(lang)}#projects`}>{t.projects}</a>
       <a href={getRelativeLocaleUrl(lang, 'experience/')}>{t.experience.nav}</a>
@@ -47,61 +55,94 @@ const year = new Date().getFullYear();
 <style>
   .foot {
     margin-top: var(--space-9);
-    padding-block: 0 var(--space-6);
-    scroll-margin-top: var(--space-5);
+    scroll-margin-top: 0;
   }
 
-  /* The contact, as one large tile washed with the aurora's colours. */
-  .reach {
+  /* The film's last shot, darkened at its middle and faded into the page at
+     both ends, and the words over it, centred, as its last title. */
+  .end {
+    position: relative;
     display: grid;
+    place-items: center;
+    min-height: min(88vh, 900px);
+    overflow: hidden;
+    text-align: center;
+  }
+
+  .shot {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .end::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+      radial-gradient(ellipse at 50% 50%, rgb(5 5 6 / 0.55), rgb(5 5 6 / 0.85) 70%),
+      linear-gradient(180deg, var(--bg), transparent 25%, transparent 75%, var(--bg));
+  }
+
+  .reach {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    justify-items: center;
     gap: var(--space-4);
-    justify-items: start;
-    padding: clamp(var(--space-6), 5vw, 56px);
-    border: 1px solid color-mix(in srgb, var(--surface) 85%, transparent);
-    border-radius: var(--radius-xl);
-    background: linear-gradient(
-      130deg,
-      color-mix(in srgb, var(--violet) 28%, var(--surface)),
-      color-mix(in srgb, var(--sky-blue) 24%, var(--surface)) 60%,
-      color-mix(in srgb, var(--sky-pink) 20%, var(--surface))
-    );
-    box-shadow: var(--shadow-panel);
-  }
-
-  :global(.night) .reach {
-    border-color: var(--line-soft);
-  }
-
-  .eyebrow {
-    line-height: 1.6;
+    padding: var(--space-7) var(--gutter);
   }
 
   .talk {
-    font: 800 clamp(2.75rem, 1.4rem + 5vw, 5.25rem) / 0.95 var(--font-display);
-    letter-spacing: -0.045em;
+    margin-top: var(--space-2);
+    font: 300 clamp(3.5rem, 2rem + 5.4vw, 7rem) / 1 var(--font-display);
+    letter-spacing: -0.025em;
   }
 
   .text {
     max-width: 30em;
-    color: var(--ink-2);
-    font-size: var(--text-l);
-    line-height: 1.5;
+    color: var(--ink);
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.45;
     text-wrap: balance;
   }
 
+  .rule {
+    width: 60px;
+    height: 1.5px;
+    margin: var(--space-5) 0;
+    background: var(--line);
+  }
+
   .reach .cluster {
-    margin-top: var(--space-3);
+    justify-content: center;
+    gap: var(--space-3);
+  }
+
+  .base {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-6);
+    padding-block: var(--space-6) var(--space-7);
+    border-top: 1px solid var(--line-faint);
+    font: 400 0.78rem/1.6 var(--font-mono);
+    letter-spacing: 0.04em;
+    color: var(--muted);
   }
 
   .pages {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-5);
-    margin-top: var(--space-8);
-    font-size: var(--text-s);
   }
 
-  .pages a {
+  .pages a,
+  .meta a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -111,14 +152,8 @@ const year = new Date().getFullYear();
   .meta {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
-    margin-top: var(--space-4);
-    color: var(--muted);
-    font-size: var(--text-s);
-  }
-
-  .meta a {
-    color: var(--ink-2);
+    align-items: center;
+    gap: 0 var(--space-5);
   }
 
   /* On paper, the contact only: where to write, with the addresses, and not
@@ -134,12 +169,23 @@ const year = new Date().getFullYear();
       break-inside: avoid;
     }
 
+    .end {
+      display: block;
+      min-height: 0;
+      text-align: left;
+    }
+
+    .end::before,
+    .shot,
+    .rule,
+    .base {
+      display: none;
+    }
+
     .reach {
+      justify-items: start;
       gap: var(--space-2);
       padding: 0;
-      border: 0;
-      background: none;
-      box-shadow: none;
     }
 
     .talk {
@@ -151,9 +197,8 @@ const year = new Date().getFullYear();
       font-size: var(--text-l);
     }
 
-    .pages,
-    .meta {
-      display: none;
+    .reach .cluster {
+      justify-content: start;
     }
   }
 </style>
