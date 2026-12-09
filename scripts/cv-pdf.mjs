@@ -95,14 +95,14 @@ try {
     // fallback font for a glyph the site's fonts lack, which another
     // computer may not have.
     const fonts = [...new Set([...raw.matchAll(/\/FontName\s*\/(?:[A-Z]{6}\+)?([A-Za-z-]+)/g)].map(([, f]) => f))];
-    const strange = fonts.filter((f) => !/^(BricolageGrotesque|Manrope)\b/.test(f));
+    const strange = fonts.filter((f) => !/^Inter\b/.test(f));
     const uris = [...raw.matchAll(/\/URI\s*\(((?:\\.|[^\\)])*)\)/g)].map(([, u]) => u.replace(/\\(.)/g, '$1'));
     const stray = uris.filter((u) => !allowed.test(u));
     const named = forbidden.filter((n) => text.includes(n));
     const twice = bookmarks(pdf).filter(doubled);
     say(sheets === 1, `${file}: ${sheets} A4 page${sheets === 1 ? '' : 's'}, exactly one, ${Math.round(pdf.length / 1024)} KB`);
     say(
-      strange.length === 0 && fonts.some((f) => /Bricolage/.test(f)) && fonts.some((f) => /Manrope/.test(f)),
+      strange.length === 0 && fonts.some((f) => /^Inter\b/.test(f)),
       `${file}: the site's fonts embedded, and no other (${fonts.join(', ') || 'none'})`,
     );
     say(uris.length >= 5 && stray.length === 0, `${file}: ${uris.length} links, all to the site, LinkedIn or GitHub${stray.length ? ` (not: ${stray.join(', ')})` : ''}`);

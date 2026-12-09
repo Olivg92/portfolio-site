@@ -27,24 +27,23 @@ export default defineConfig({
       filter: (page) => !/^\/(404|(fr\/)?cv\/print)/.test(new URL(page).pathname),
     }),
   ],
-  // Bricolage Grotesque for headings, Manrope for text, Geist Mono for the
-  // terminal transcripts of the guided tour, served by this site rather than
-  // by a font CDN. The files come from the Fontsource packages, Latin subset
-  // only: it covers English and French. Bricolage comes with its optical size
-  // axis, which draws large headings tighter than small ones. Astro adds the
-  // preload links, and fallback faces sized like each font so the text does
-  // not jump when it arrives.
+  // The two faces of the film on the home page, served by this site rather
+  // than by a font CDN: Inter for every sentence and heading, Fira Code for
+  // the small labels in capitals, the clock and the terminal transcripts.
+  // The files come from the Fontsource packages, Latin subset only: it covers
+  // English and French. Astro adds the preload links, and fallback faces
+  // sized like each font so the text does not jump when it arrives.
   fonts: [
     {
       provider: fontProviders.local(),
-      name: 'Bricolage Grotesque',
-      cssVariable: '--font-bricolage',
+      name: 'Inter',
+      cssVariable: '--font-inter',
       fallbacks: ['system-ui', 'sans-serif'],
       options: {
         variants: [
           {
-            src: ['@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-opsz-normal.woff2'],
-            weight: '200 800',
+            src: ['@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'],
+            weight: '100 900',
             style: 'normal',
           },
         ],
@@ -52,29 +51,14 @@ export default defineConfig({
     },
     {
       provider: fontProviders.local(),
-      name: 'Manrope',
-      cssVariable: '--font-manrope',
-      fallbacks: ['system-ui', 'sans-serif'],
-      options: {
-        variants: [
-          {
-            src: ['@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2'],
-            weight: '200 800',
-            style: 'normal',
-          },
-        ],
-      },
-    },
-    {
-      provider: fontProviders.local(),
-      name: 'Geist Mono',
-      cssVariable: '--font-geist-mono',
+      name: 'Fira Code',
+      cssVariable: '--font-fira-code',
       fallbacks: ['ui-monospace', 'monospace'],
       options: {
         variants: [
           {
-            src: ['@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2'],
-            weight: '100 900',
+            src: ['@fontsource-variable/fira-code/files/fira-code-latin-wght-normal.woff2'],
+            weight: '300 700',
             style: 'normal',
           },
         ],
