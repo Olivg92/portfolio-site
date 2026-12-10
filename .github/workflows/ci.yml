@@ -192,14 +192,17 @@ jobs:
       # The opening of the home page, in the same two browsers, on six screen
       # sizes and in both languages: pinned at the top with the name whole,
       # the figures counting up to the values of the HTML, then the film
-      # opening to the largest 16:9 the screen holds, its video asked for
-      # only once the visitor scrolls, its pause and sound buttons on the
-      # screen; at rest, with a still of the film, where the screen is too
-      # short or the reader asks for less motion; no film and nothing hidden
-      # without script; nothing past the sides of the screen. --ipc=host
-      # gives the browsers the shared memory Playwright asks for in a
-      # container.
-      - name: Opening of the home page, in Chrome and in WebKit
+      # opening to the largest 16:9 the screen holds, its video (the 1440p
+      # or the 1080p, in the page's language) asked for only once the
+      # visitor scrolls, without its sound, its pause and sound buttons on
+      # the screen and working; at rest, with a still of the film, where the
+      # screen is too short or the reader asks for less motion, and the
+      # film's last shot, a link to its file, without script; nothing past the sides of the
+      # screen. Then its chapters: each arrival played once, their words
+      # never hidden, nothing armed without script or with less motion.
+      # --ipc=host gives the browsers the shared memory Playwright asks for
+      # in a container.
+      - name: Opening and chapters of the home page, in Chrome and in WebKit
         run: >-
           docker run --rm --network host --ipc=host -u "$(id -u):$(id -g)" -e HOME=/tmp
           -v "$PWD:/app" -w /app "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble"
