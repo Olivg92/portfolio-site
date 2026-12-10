@@ -31,7 +31,7 @@ export type MetricId = 'servers' | 'cluster' | 'java' | 'apprentices';
 
 type Experience = {
   lede: Text;
-  metrics: { id: MetricId; value: Text; label: Text }[];
+  metrics: { id: MetricId; cap: Text; value: Text; label: Text }[];
   problems: Problem[];
   /** The rest of the work, in a line each; `ongoing` marks what is under way. */
   also: { ongoing: boolean; text: Text }[];
@@ -50,10 +50,10 @@ export const experience: Experience = {
   // The home page shows servers, cluster and apprentices as its figures; their
   // spoken forms are in i18n.ts home.numbers: change both together.
   metrics: [
-    { id: 'servers', value: t('400+', '400+'), label: t('on-prem Linux servers, configured by Ansible', 'serveurs Linux on-prem, configurés par Ansible') },
-    { id: 'cluster', value: t('~15 min', '~15 min'), label: t('to create a Kubernetes cluster', 'pour créer un cluster Kubernetes') },
-    { id: 'java', value: t('16', '16'), label: t('projects on one Ansible role for Java', 'projets sur un même rôle Ansible pour Java') },
-    { id: 'apprentices', value: t('2', '2'), label: t('apprentices trained up to full autonomy', "alternants formés jusqu'à l'autonomie") },
+    { id: 'servers', cap: t('Production', 'Production'), value: t('400+', '400+'), label: t('on-prem Linux servers, configured by Ansible', 'serveurs Linux on-prem, configurés par Ansible') },
+    { id: 'cluster', cap: t('Automation', 'Automatisation'), value: t('~15 min', '~15 min'), label: t('to create a Kubernetes cluster', 'pour créer un cluster Kubernetes') },
+    { id: 'java', cap: t('Ansible', 'Ansible'), value: t('16', '16'), label: t('projects on one Ansible role for Java', 'projets sur un même rôle Ansible pour Java') },
+    { id: 'apprentices', cap: t('Mentoring', 'Transmission'), value: t('2', '2'), label: t('apprentices trained up to full autonomy', "alternants formés jusqu'à l'autonomie") },
   ],
 
   problems: [

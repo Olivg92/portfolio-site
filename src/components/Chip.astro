@@ -4,6 +4,10 @@
 // shows its logo; a status shows a dot, and a live dot pulses, for what is
 // running.
 //
+// A tool is written as a word (`word`), as the film's captions write them:
+// no pill and no logo on screen, the words of its row in the monospace with a
+// dot between two (.words in global.css).
+//
 // With a `tip`, the chip says what it names: it becomes a button that opens
 // its card (ToolCard) on a click, a tap or the keyboard, through the Popover
 // API, and on hover where the browser supports interest invokers. No script.
@@ -20,9 +24,11 @@ interface Props extends HTMLAttributes<'span'> {
   live?: boolean;
   /** What the chip names, shown on a card. */
   tip?: Tip | undefined;
+  /** A word in a row of words, not a pill. */
+  word?: boolean;
 }
 
-const { tone = 'neutral', logo, dot = false, live = false, tip, class: className, ...rest } = Astro.props;
+const { tone = 'neutral', logo, dot = false, live = false, tip, word = false, class: className, ...rest } = Astro.props;
 // Attributes the type definitions do not know yet.
 const invoker = tip && { popovertarget: tip.id, popovertargetaction: 'show' as const, interestfor: tip.id };
 ---
@@ -30,8 +36,8 @@ const invoker = tip && { popovertarget: tip.id, popovertargetaction: 'show' as c
 {
   tip ? (
     <>
-      <button type="button" class:list={['chip', className]} data-tone={tone} style={`anchor-name: --${tip.id}`} {...invoker}>
-        {logo && <Logo name={logo} size={15} />}
+      <button type="button" class:list={['chip', { word }, className]} data-tone={tone} style={`anchor-name: --${tip.id}`} {...invoker}>
+        {logo && !word && <Logo name={logo} size={15} />}
         <slot />
       </button>
       <ToolCard {...tip} logo={logo} />
@@ -171,5 +177,36 @@ const invoker = tip && { popovertarget: tip.id, popovertargetaction: 'show' as c
     border-color: var(--ink);
     background: color-mix(in srgb, var(--ink) 10%, transparent);
     color: var(--ink);
+  }
+
+  /* A word: the type of its row, underlined with dots so that it reads as
+     something to press, and lit under the pointer or while its card is open.
+     At least 24 px tall, the smallest target a finger is given. */
+  /* 25 px, so that a word is still a 24 px target (WCAG 2.5.8) while its
+     block waits to rise into view, at 96 % of its size. */
+  button.chip.word {
+    min-height: 25px;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-decoration: underline 1px dotted color-mix(in srgb, currentColor 50%, transparent);
+    text-underline-offset: 0.35em;
+  }
+
+  button.chip.word:is(:hover, :focus-visible, :interest-source),
+  button.chip.word:has(+ :global(.tool-card:popover-open)) {
+    background: none;
+    color: var(--ink);
+    text-decoration-color: currentColor;
+  }
+
+  @media print {
+    button.chip.word {
+      text-decoration: none;
+    }
   }
 </style>

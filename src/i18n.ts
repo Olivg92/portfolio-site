@@ -18,13 +18,11 @@ type Strings = {
   projects: string;
   contact: string;
   pages: string;
-  seeProjects: string;
   projectsTitle: string;
   projectsLede: string;
   status: { finished: string; building: string };
   stack: string;
   here: string;
-  toolsHint: string;
   readCode: string;
   contactText: string;
   /** The large words of the contact section. */
@@ -33,12 +31,14 @@ type Strings = {
   /** Read by screen readers after a link to another site. */
   newTab: string;
   builtWith: string;
-  /** What the clock of the header is, on hover. */
-  clock: string;
   takeTour: string;
   /** The CV as a PDF: the button on the experience page, in the footer, and
    *  the shorter call of the home page (`cta`), which fits beside LinkedIn. */
-  cv: { download: string; short: string; cta: string };
+  cv: { download: string; short: string; cta: string; mini: string };
+  /** The film's diagram over the contact, drawn in lines: what it shows,
+   *  read by screen readers (wide and upright), its caption, and its words
+   *  that change with the language. */
+  schema: { label: string; labelTall: string; legend: string; replicas: string; visitors: string };
   /** The job title search engines read in the structured data of the home page. */
   jobTitle: string;
   previewAlt: { home: string; tour: string; experience: string };
@@ -51,23 +51,23 @@ type Strings = {
      *  and the words under it. The figures themselves come from
      *  experience.ts (and the demo's from Home.astro): change both together. */
     numbers: Record<NumberId, { cap: string; spoken: string; caption: string }>;
-    /** The film « La salle », in the opening of the page: the button that
-     *  goes to it, its label, what scrolling does, its controls, and what it
-     *  shows, for screen readers. */
+    /** The still behind the name on the first screen, as the film « La
+     *  salle » ends: what it shows, and the name of the list of tools. */
+    hero: { alt: string; tools: string };
+    /** The film, played over the page on a press of its button: the
+     *  button (shorter on a phone), its name, the button that closes it,
+     *  and what it shows, for screen readers. */
     film: {
       watch: string;
+      watchShort: string;
       label: string;
       title: string;
-      /** What the counter over the film counts. */
-      count: string;
-      cue: string;
-      pause: string;
-      play: string;
-      sound: string;
-      soundOn: string;
-      next: string;
+      close: string;
       about: string;
     };
+    /** The flagship's three facts under its terminal: a figure each, read
+     *  in the transcripts of the guided tour, and its words. */
+    proof: { value: string; text: string }[];
     numbersTitle: string;
     strengths: { eyebrow: string; title: string; items: Record<StrengthId, { title: string; text: string }> };
     /** `more` is told how many problems the experience page solves, so the
@@ -84,7 +84,6 @@ type Strings = {
     solvedEyebrow: string;
     solvedTitle: string;
     solvedLede: string;
-    toolsHint: string;
     problem: string;
     did: string;
     result: string;
@@ -98,8 +97,6 @@ type Strings = {
     pathTitle: string;
     educationTitle: string;
     languages: string;
-    nextTitle: string;
-    nextText: string;
   };
   tour: {
     title: string;
@@ -133,22 +130,26 @@ export const ui: Record<Lang, Strings> = {
     projects: 'Projects',
     contact: 'Contact',
     pages: 'Site pages',
-    seeProjects: 'See the projects',
     projectsTitle: 'Two projects, built end to end on my own time',
     projectsLede: 'Each one finished before the next: anyone can run it in minutes, the decisions are written down, and every change is checked.',
     status: { finished: 'Finished', building: 'In progress' },
     stack: 'Built with',
     here: 'Here',
-    toolsHint: 'Hover or tap a tool to see what it is, and what it does here.',
     readCode: 'Read the code on GitHub',
     contactText: 'Write to me on LinkedIn. My code is on GitHub.',
     talk: 'Let’s talk.',
     source: 'Source of this site',
     newTab: '(opens in a new tab)',
     builtWith: 'Built with Astro, hosted on GitHub Pages',
-    clock: 'The time in Paris',
     takeTour: 'Take the guided tour',
-    cv: { download: 'Download my CV (PDF)', short: 'My CV (PDF)', cta: 'Download my CV' },
+    cv: { download: 'Download my CV (PDF)', short: 'My CV (PDF)', cta: 'Download my CV', mini: 'My CV' },
+    schema: {
+      label: 'The diagram the film ends on: the code leaves the laptop, Terraform builds on AWS, Argo CD deploys 12 copies on Kubernetes, Vault keeps the secrets, the visitors come in.',
+      labelTall: 'The diagram the film ends on, upright: from the code to the visitors.',
+      legend: 'From code to production: everything is automated.',
+      replicas: '12 copies',
+      visitors: 'Visitors',
+    },
     jobTitle: 'DevOps and SRE engineer',
     previewAlt: {
       home: 'Olivier Guandalini, DevOps and SRE engineer in the Paris area: the first screen of his home page, in black and white, with what he does in one sentence, his film, his CV and his tools',
@@ -169,20 +170,24 @@ export const ui: Record<Lang, Strings> = {
         mentor: { cap: 'Mentoring', spoken: '2', caption: 'apprentices trained up to full autonomy' },
         clone: { cap: 'Demo', spoken: '4 minutes 33 seconds', caption: 'to start my demo platform from scratch, every check green' },
       },
+      hero: {
+        alt: 'A still from the film « La salle »: the aisle of the server room, out of focus. On the ceiling, a line of lamps.',
+        tools: 'Tools',
+      },
       film: {
         watch: 'Watch the film · 1 min',
+        watchShort: 'The film · 1 min',
         label: 'The film',
         title: 'In one line',
-        count: 'Servers',
-        cue: 'Scroll · follow the line',
-        pause: 'Pause the film',
-        play: 'Play the film',
-        sound: 'Turn the sound on',
-        soundOn: 'Sound on',
-        next: 'Continue',
+        close: 'Close the film',
         about:
           'A one-minute film in black and white. At night, at a desk: a laptop types terraform apply, and a line of light leaves the screen. It follows the cable, runs across the floor into the server room and lights everything there: the network, 12 servers, the vault, 12 copies of the app, the visitors. One copy fails; Kubernetes restarts it on its own. Seen from above, the room becomes a diagram, and the line underlines the name.',
       },
+      proof: [
+        { value: '28', text: 'AWS resources created by Terraform, then all destroyed' },
+        { value: '14', text: 'checks of the repository on every pull request' },
+        { value: '18', text: 'steps in the guided tour, from git clone to make down' },
+      ],
       numbersTitle: 'In numbers',
       strengths: {
         eyebrow: 'Strengths',
@@ -223,7 +228,6 @@ export const ui: Record<Lang, Strings> = {
       solvedEyebrow: 'At work',
       solvedTitle: 'Problems solved',
       solvedLede: 'Each time: the problem, what I did, and what it changed.',
-      toolsHint: 'Hover or tap a tool to see what it is.',
       problem: 'The problem',
       did: 'What I did',
       result: 'The result',
@@ -237,9 +241,6 @@ export const ui: Record<Lang, Strings> = {
       pathTitle: 'Path',
       educationTitle: 'Education',
       languages: 'Languages',
-      nextTitle: 'And on my own time',
-      nextText:
-        'The public projects on this site take the same subjects end to end, on AWS and on a laptop: cloned in minutes, documented, checked on every change.',
     },
     tour: {
       title: 'platform-eks-gitops, command by command · Olivier Guandalini',
@@ -272,22 +273,26 @@ export const ui: Record<Lang, Strings> = {
     projects: 'Projets',
     contact: 'Contact',
     pages: 'Pages du site',
-    seeProjects: 'Voir les projets',
     projectsTitle: 'Deux projets, construits de bout en bout sur mon temps libre',
     projectsLede: "Chacun terminé avant le suivant\u00a0: n'importe qui peut le lancer en quelques minutes, les décisions sont écrites, et chaque changement est vérifié.",
     status: { finished: 'Terminé', building: 'En cours' },
     stack: 'Construit avec',
     here: 'Ici',
-    toolsHint: "Survolez ou touchez un outil pour voir ce que c'est, et ce qu'il fait ici.",
     readCode: 'Lire le code sur GitHub',
     contactText: 'Écrivez-moi sur LinkedIn. Mon code est sur GitHub.',
     talk: 'Parlons-en.',
     source: 'Code source de ce site',
     newTab: "(s'ouvre dans un nouvel onglet)",
     builtWith: 'Construit avec Astro, hébergé sur GitHub Pages',
-    clock: "L'heure à Paris",
     takeTour: 'Faire la visite guidée',
-    cv: { download: 'Télécharger mon CV (PDF)', short: 'Mon CV (PDF)', cta: 'Télécharger mon CV' },
+    cv: { download: 'Télécharger mon CV (PDF)', short: 'Mon CV (PDF)', cta: 'Télécharger mon CV', mini: 'Mon CV' },
+    schema: {
+      label: 'Le schéma sur lequel finit le film\u00a0: le code part du portable, Terraform construit sur AWS, Argo CD déploie 12 copies sur Kubernetes, Vault garde les secrets, les visiteurs arrivent.',
+      labelTall: 'Le schéma sur lequel finit le film, debout\u00a0: du code aux visiteurs.',
+      legend: 'Du code à la production\u00a0: tout est automatisé.',
+      replicas: '12 copies',
+      visitors: 'Visiteurs',
+    },
     jobTitle: 'Ingénieur DevOps et SRE',
     previewAlt: {
       home: "Olivier Guandalini, ingénieur DevOps et SRE en région parisienne\u00a0: le premier écran de sa page d'accueil, en noir et blanc, avec ce qu'il fait en une phrase, son film, son CV et ses outils",
@@ -311,20 +316,24 @@ export const ui: Record<Lang, Strings> = {
         mentor: { cap: 'Transmission', spoken: '2', caption: "alternants formés jusqu'à l'autonomie" },
         clone: { cap: 'Démo', spoken: '4 minutes 33 secondes', caption: 'pour lancer ma plateforme de démo depuis zéro, tout au vert' },
       },
+      hero: {
+        alt: "Image du film « La salle »\u00a0: l'allée de la salle des serveurs, floue. Au plafond, une ligne de lampes.",
+        tools: 'Outils',
+      },
       film: {
         watch: 'Voir le film · 1 min',
+        watchShort: 'Le film · 1 min',
         label: 'Le film',
         title: "D'un seul trait",
-        count: 'Serveurs',
-        cue: 'Faire défiler · suivez le trait',
-        pause: 'Mettre le film en pause',
-        play: 'Lire le film',
-        sound: 'Activer le son',
-        soundOn: 'Son activé',
-        next: 'Continuer',
+        close: 'Fermer le film',
         about:
           "Un film d'une minute en noir et blanc. La nuit, à un bureau\u00a0: un portable tape terraform apply, et un trait de lumière sort de l'écran. Il suit le câble, file au sol jusqu'à la salle des serveurs et y allume tout\u00a0: le réseau, 12 serveurs, le coffre, 12 copies de l'appli, les visiteurs. Une copie tombe\u00a0; Kubernetes la relance tout seul. Vu d'en haut, la salle devient un schéma, et le trait souligne le nom.",
       },
+      proof: [
+        { value: '28', text: 'ressources AWS créées par Terraform, puis toutes détruites' },
+        { value: '14', text: 'contrôles du dépôt à chaque pull request' },
+        { value: '18', text: 'étapes dans la visite guidée, de git clone à make down' },
+      ],
       numbersTitle: 'En chiffres',
       strengths: {
         eyebrow: 'Points forts',
@@ -365,7 +374,6 @@ export const ui: Record<Lang, Strings> = {
       solvedEyebrow: 'Au travail',
       solvedTitle: 'Problèmes résolus',
       solvedLede: "Chaque fois\u00a0: le problème, ce que j'ai fait, et ce que ça a changé.",
-      toolsHint: "Survolez ou touchez un outil pour voir ce que c'est.",
       problem: 'Le problème',
       did: "Ce que j'ai fait",
       result: 'Le résultat',
@@ -379,9 +387,6 @@ export const ui: Record<Lang, Strings> = {
       pathTitle: 'Parcours',
       educationTitle: 'Formation',
       languages: 'Langues',
-      nextTitle: 'Et sur mon temps libre',
-      nextText:
-        "Les projets publics de ce site reprennent ces sujets de bout en bout, sur AWS et sur un portable\u00a0: clonés en quelques minutes, documentés, vérifiés à chaque changement.",
     },
     tour: {
       title: 'platform-eks-gitops, commande par commande · Olivier Guandalini',

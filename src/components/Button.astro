@@ -32,17 +32,18 @@ const address = elsewhere ? { 'data-address': href.replace(/^https?:\/\/(www\.)?
 </a>
 
 <style>
-  /* As the film's last title: words in Inter, medium, and a pill edged with
-     a thin line; the one action a section leads to is lit, white on black. */
+  /* As the button of the laptop in the film: a rectangle with soft corners,
+     words in Inter, medium; the one action a section leads to is lit, white
+     on black, the others edged with a thin line. */
   .btn {
     display: inline-flex;
     align-items: center;
     gap: var(--space-3);
-    min-height: 46px;
-    padding: 0 var(--space-5);
+    min-height: 48px;
+    padding: 0 20px;
     border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-    font: 500 0.9375rem/1 var(--font-ui);
+    border-radius: 9px;
+    font: 500 0.96875rem/1 var(--font-ui);
     letter-spacing: -0.005em;
     text-decoration: none;
     white-space: nowrap;
@@ -63,7 +64,7 @@ const address = elsewhere ? { 'data-address': href.replace(/^https?:\/\/(www\.)?
   }
 
   .ghost {
-    border-color: var(--line-soft);
+    border-color: #ffffff55;
     background: transparent;
     color: var(--ink);
   }

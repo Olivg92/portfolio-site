@@ -366,39 +366,173 @@ code {
   }
 }
 
-/* The film's line of light, thin and white: it comes in from the left edge of
-   the screen and stops under a title on a point of light, as it underlines
-   the name at the end of the film. With motion welcome, it draws itself as
-   its title comes into view; on paper, it is not there. */
-.traced {
-  position: relative;
-  width: fit-content;
-  padding-bottom: 0.3em;
+/* The thread: the film's line of light, thin and white, which runs down the
+   margin of the home page and of the experience page and links their
+   sections, then turns to underline « Let's talk. », as it underlines the
+   name at the end of the film. Each block draws its own length of it
+   (`.threaded::before`), from its top to its bottom, so that the lengths
+   meet whatever the height of each; a section's label branches off it on a
+   point of light (`.branch`). Positions are taken in the box of a `.wrap`,
+   whose margin holds the thread at half its width (`--rail`). Where the
+   browser can tie an animation to the scroll and motion is welcome, each
+   length draws itself down as its block comes into view; elsewhere it is
+   simply there. On paper, it is not. */
+:root {
+  --w: 2px;
+  --rail: calc(var(--gutter) / 2 - var(--w) / 2);
+  --glow: 0 0 5px #ffffffcc, 0 0 16px #ffffff66;
+  --glow-soft: 0 0 4px #ffffff99, 0 0 12px #ffffff40;
 }
 
-.traced::after {
+@media (max-width: 700px) {
+  :root {
+    --w: 1.5px;
+  }
+}
+
+.threaded {
+  position: relative;
+}
+
+.threaded::before {
   content: '';
   position: absolute;
-  right: -6px;
-  bottom: -5px;
-  width: 100vw;
-  height: 10px;
+  top: var(--thread-top, 0);
+  bottom: var(--thread-bottom, 0);
+  left: var(--rail);
+  width: var(--w);
+  background: #fff;
+  box-shadow: var(--glow-soft);
   pointer-events: none;
-  background:
-    radial-gradient(circle closest-side, #fff 45%, rgb(255 255 255 / 0)) right center / 10px 10px no-repeat,
-    linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.5) 35%, #fff) left center / calc(100% - 5px) 1.5px no-repeat;
-  filter: drop-shadow(0 0 5px rgb(255 255 255 / 0.75));
-  clip-path: inset(-12px -12px -12px 0);
-  transition: clip-path 1.6s var(--ease-reveal) 0.2s;
 }
 
-.reveal-on .reveal:not(.is-in) .traced::after,
-.reveal-on .traced.reveal:not(.is-in)::after {
-  clip-path: inset(-12px 100% -12px 0);
+.branch {
+  position: relative;
+}
+
+.branch::before,
+.branch::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  pointer-events: none;
+}
+
+.branch::before {
+  left: calc(var(--rail) - var(--gutter));
+  width: calc(var(--gutter) - var(--rail) - 14px);
+  height: var(--w);
+  margin-top: calc(var(--w) / -2);
+  background: #fff;
+  box-shadow: var(--glow-soft);
+}
+
+.branch::after {
+  left: -18px;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px 2px #ffffffd0;
+}
+
+@media (max-width: 700px) {
+  .branch::before {
+    width: calc(var(--gutter) - var(--rail) - 9px);
+  }
+
+  .branch::after {
+    left: -12px;
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .threaded::before {
+      transform-origin: 50% 0;
+      animation: thread-down linear both;
+    }
+
+    /* The timeline in a rule of its own, which wins: in the same rule, the
+       minifier folds it into the `animation` shorthand, which cannot hold
+       one, and the browser then drops the whole declaration. */
+    html .threaded::before {
+      animation-timeline: view();
+      animation-range: entry 0% cover 55%;
+    }
+  }
+}
+
+@keyframes thread-down {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* A server's light, the one colour of the page, as in the film: red for the
+   failure, blue for the restart, white for what works. */
+.led {
+  display: inline-block;
+  width: 18px;
+  height: 3px;
+  margin-right: 10px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 8px #fff;
+  vertical-align: middle;
+}
+
+.led.red {
+  background: var(--red-light);
+  box-shadow: 0 0 10px var(--red-light);
+}
+
+.led.blue {
+  background: var(--blue-light);
+  box-shadow: 0 0 10px var(--blue-light);
+}
+
+/* Words in a row, as the film's captions write its tools: the monospace, a
+   dot between two. */
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 400 0.8125rem/1.7 var(--font-mono);
+  letter-spacing: 0.01em;
+  color: var(--muted);
+}
+
+.words > li {
+  display: inline-flex;
+  align-items: center;
+}
+
+.words > li:not(:last-child)::after {
+  content: '·' / '';
+  margin: 0 0.7em;
+  color: #ffffff70;
 }
 
 @media print {
-  .traced::after {
+  .threaded::before,
+  .branch::before,
+  .branch::after {
     display: none;
+  }
+
+  .led {
+    box-shadow: none;
+  }
+
+  .words {
+    color: var(--ink-2);
   }
 }

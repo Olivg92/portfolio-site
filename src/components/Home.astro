@@ -1,34 +1,38 @@
 ---
-// The home page, in both languages, in the soul of the film « La salle »: a
-// server room at night, in black and white. It opens on one pinned screen
-// that the scroll plays in three moments: the name, then the figures, which
-// count up, then the film, hidden until there. A bar of light fills like the
-// gauge of a restart while a clock counts to 03:12:00, then splits in two
-// lines that part like a curtain, and the film opens to the largest 16:9 the
-// screen holds, nothing of it cut. Then the projects, the strengths, the
-// career, and the contact (SiteFooter.astro), on the last shot of the film.
+// The home page, in both languages: « The thread ». Its first screen is the
+// end of the film « La salle »: the aisle of the server room, out of focus,
+// and over it, as real text, the name, the role, the five tools, then the
+// film and the CV. The name comes into focus as the page opens, the rest
+// rises, and a line of light is born on the floor under the buttons. That
+// line carries the four figures, then runs down the margin of the whole page
+// (global.css, `.threaded`): each section branches off it, and it turns at the
+// end to underline « Let's talk. » (SiteFooter.astro).
 //
-// Without script, the page is simply there, without the film, which needs
-// one to load. For anyone who asks for less motion, nothing is pinned: the
-// film is a still in the page, with a button that plays it, with its sound
-// and its controls. The video is asked for only once the visitor scrolls
-// towards it, so the first load does not carry it.
+// Then the seven problems solved at work, before the projects: the flagship
+// with the real output of its terminal, the site itself in one line. Then the
+// strengths and the career. Tools are words, each opening its card.
+//
+// No script draws anything: the entrance is CSS, played once, and for
+// anyone who asks for less motion everything is in place at once. The one
+// script plays the film over the page, on a press of « Watch the film »: the
+// video is not asked for before. Without script, that button is not there.
 import { getRelativeLocaleUrl } from 'astro:i18n';
 import { getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Button from './Button.astro';
 import Icon from './Icon.astro';
-import ProjectCard from './ProjectCard.astro';
 import ToolChip from './ToolChip.astro';
 import { experience, type MetricId } from '../experience';
 import { projects } from '../projects';
 import { cvFile, cvPath } from '../cv';
 import { film } from '../film';
+import { links } from '../links';
 import { jsonLd, profilePage } from '../structured';
 import { ui, type Lang, type NumberId, type StrengthId } from '../i18n';
 import type { ToolName } from '../tools';
-import desk from '../assets/film/bureau.jpg';
-import above from '../assets/film/dessus.jpg';
+import aisle from '../assets/film/allee.jpg';
+import aisleTall from '../assets/film/allee-tel.jpg';
+import verify from '../tour/transcripts/local-verify.txt?raw';
 
 interface Props {
   lang: Lang;
@@ -36,23 +40,26 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = ui[lang];
+const f = t.home.film;
 const school = experience.education[0];
+const [flagship, site] = projects;
 
-// The film's first shot, the laptop on the desk at night, shown until the
-// video plays, and in its place for anyone who asks for less motion.
-const poster = await getImage({ src: desk, width: 1920, format: 'webp', quality: 72 });
+// The still behind the name, light because it is blurred: the wide frame
+// from 701 px, an upright crop of it on a phone, each in AVIF then WebP.
+const set = (src: ImageMetadata, widths: number[], format: 'avif' | 'webp') =>
+  getImage({ src, widths, format, quality: format === 'avif' ? 55 : 70 }).then((image) => image.srcSet.attribute);
+const [wideAvif, wideWebp, tallAvif, tallWebp, fallback] = await Promise.all([
+  set(aisle, [960, 1440, 1920], 'avif'),
+  set(aisle, [960, 1440, 1920], 'webp'),
+  set(aisleTall, [390, 760], 'avif'),
+  set(aisleTall, [390, 760], 'webp'),
+  getImage({ src: aisle, width: 1440, format: 'webp', quality: 70 }),
+]);
+// The same still waits in the player until the film starts.
+const poster = await getImage({ src: aisle, width: 1920, format: 'webp', quality: 70 });
 
 // The tools of the film's last title, in its order.
 const tools = ['Terraform', 'AWS', 'Kubernetes', 'Vault', 'Argo CD'];
-
-// Each strength, and the tools behind it. Reliability names no tool in its
-// words, so its row lists the four.
-const strengths: { id: StrengthId; tools: ToolName[] }[] = [
-  { id: 'reliability', tools: ['prometheus', 'grafana', 'datadog', 'elk'] },
-  { id: 'automation', tools: ['ansible', 'terraform', 'argo'] },
-  { id: 'platforms', tools: ['rke2', 'rancher', 'eks'] },
-  { id: 'mentoring', tools: [] },
-];
 
 // A figure as the experience page states it, read by its id: a figure the
 // page no longer has fails the build rather than leaving a blank.
@@ -66,37 +73,63 @@ const figure = (id: MetricId) => {
 // platform-eks-gitops README says; its spoken form is i18n home.numbers.clone.
 const demo = '4 min 33 s';
 
-// A figure cut into the parts it is drawn with: digits (`.value`, which may
-// count up), a unit (`.unit`, smaller), a space, or a sign such as ~ or +.
-// The space before a unit goes, so that the unit sits against its digits:
-// "~15 min" reads ~15min. On a figure that counts up, its digits carry the
-// value to count to.
-type Part = { kind: 'value' | 'unit' | 'space' | 'sign'; text: string; count?: string | undefined };
-const parts = (value: string, counts = false): Part[] =>
-  (value.replace(/\s+(?=\p{L})/gu, '').match(/\d+|\p{L}+|\s+|[^\d\p{L}\s]+/gu) ?? []).map((text) => {
-    if (/^\d/.test(text)) return { kind: 'value', text, count: counts ? text : undefined };
-    if (/^\p{L}/u.test(text)) return { kind: 'unit', text };
-    if (/^\s/.test(text)) return { kind: 'space', text: ' ' };
-    return { kind: 'sign', text };
-  });
+// A figure cut into what it is drawn with: digits, a sign (~ or +), lighter,
+// and a unit, smaller. The space before a unit goes, so that the unit sits
+// against its digits; a screen reader hears the figure's spoken form.
+type Part = { kind: 'value' | 'sign' | 'unit' | 'space'; text: string };
+const parts = (value: string): Part[] =>
+  (value.replace(/\s+(?=\p{L})/gu, '').match(/\d+|\p{L}+|\s+|[^\d\p{L}\s]+/gu) ?? []).map((text) => ({
+    kind: /^\d/.test(text) ? 'value' : /^\p{L}/u.test(text) ? 'unit' : /^\s/.test(text) ? 'space' : 'sign',
+    text,
+  }));
 
 const numbers = t.home.numbers;
 const figures: { id: NumberId; parts: Part[] }[] = [
-  { id: 'servers', parts: parts(figure('servers'), true) },
-  { id: 'cluster', parts: parts(figure('cluster'), true) },
+  { id: 'servers', parts: parts(figure('servers')) },
+  { id: 'cluster', parts: parts(figure('cluster')) },
   { id: 'clone', parts: parts(demo) },
-  { id: 'mentor', parts: parts(figure('apprentices'), true) },
+  { id: 'mentor', parts: parts(figure('apprentices')) },
 ];
 
-// The link from the career to the experience page, as long as a sentence:
-// its last word is held to its arrow, so that when it wraps, the arrow
-// follows that word rather than sit alone on a line.
+// Each strength, and the tools behind it. Reliability names no tool in its
+// words, so its row lists the four.
+const strengths: { id: StrengthId; tools: ToolName[] }[] = [
+  { id: 'reliability', tools: ['prometheus', 'grafana', 'datadog', 'elk'] },
+  { id: 'automation', tools: ['ansible', 'terraform', 'argo'] },
+  { id: 'platforms', tools: ['rke2', 'rancher', 'eks'] },
+  { id: 'mentoring', tools: [] },
+];
+
+// Words between backticks are code.
+const inline = (text: string) => text.split('`');
+const index = (i: number) => String(i + 1).padStart(2, '0');
+
+// The flagship's proof: the real output of `make local-verify`, as the guided
+// tour shows it, its columns closed up to fit beside the words. Each check
+// is its verdict, its name and what it found; on a phone, what it found goes.
+const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const transcript = verify.trimEnd().split('\n');
+const check = /^\s+(ok|FAIL)\s+(.+?)\s{2,}(.+)$/;
+const widest = Math.max(...transcript.map((line) => check.exec(line)?.[2]?.length ?? 0));
+const proof = transcript
+  .map((line) => {
+    const found = check.exec(line);
+    if (found) {
+      const [, verdict, name, what] = found;
+      return `<span class="l">  <b>${verdict}</b>    ${escape(name!.padEnd(widest + 2))}<span class="d">${escape(what!)}</span></span>`;
+    }
+    return `<span class="l">${line.startsWith('$') ? `<b>${escape(line)}</b>` : escape(line)}</span>`;
+  })
+  .join('\n');
+
+// The link to the experience page, as long as a sentence: its last word is
+// held to its arrow, so that when it wraps, the arrow follows that word.
 const more = t.home.career.more(experience.problems.length);
 const lastWord = more.lastIndexOf(' ') + 1;
-const f = t.home.film;
+const experiencePage = getRelativeLocaleUrl(lang, 'experience/');
 ---
 
-<Base lang={lang} title={t.title} description={t.description}>
+<Base lang={lang} title={t.title} description={t.description} thread>
   <script
     is:inline
     slot="head"
@@ -104,149 +137,64 @@ const f = t.home.film;
     set:html={jsonLd(profilePage(lang, new URL(getRelativeLocaleUrl(lang), Astro.site), Astro.site!))}
   />
   <script is:inline slot="head">
-    // Before the first frame: with script the film is there (`film`), and
-    // where motion is welcome and the screen is tall enough to hold the name
-    // whole, the opening is pinned and played by the scroll (`motion`); on
-    // paper, neither. The opening's script follows the same query as it
-    // changes (a phone turned on its side).
+    // With script, the film can play: its button shows.
     document.documentElement.classList.add('film');
-    if (matchMedia('screen and (prefers-reduced-motion: no-preference) and (min-height: 520px)').matches) document.documentElement.classList.add('motion');
   </script>
 
-  <section id="opening" class="opening" aria-labelledby="name">
-    <div class="stage">
-      <div class="wrap who" id="who">
-        <p class="eyebrow">{t.jobTitle} · {t.home.facts.place}</p>
-        <h1 id="name">Olivier Guandalini</h1>
-        <p class="pitch">{t.home.pitch}</p>
-        <div class="row">
-          <div class="cluster ctas">
-            <Button href="#film" class="watch" plain><span class="play" aria-hidden="true"></span>{f.watch}</Button>
-            <Button href={cvPath(lang)} variant="ghost" download={cvFile(lang)}>{t.cv.cta}</Button>
-          </div>
-          <p class="tools">
-            {
-              tools.map((name) => <span>{name}</span>)
-            }
-          </p>
-        </div>
-      </div>
-
-      <div class="band" id="band">
-        <div class="wrap">
-          <h2 class="eyebrow" id="numbers-title">{t.home.numbersTitle}</h2>
-          <ul class="figs" aria-labelledby="numbers-title">
-            {
-              figures.map(({ id, parts }) => (
-                <li>
-                  <p class="eyebrow">{numbers[id].cap}</p>
-                  <p class="v">
-                    <span aria-hidden="true">
-                      {parts.map((part) =>
-                        part.kind === 'space' ? ' ' : <span class={part.kind} data-count={part.count}>{part.text}</span>,
-                      )}
-                    </span>
-                    <span class="visually-hidden">{numbers[id].spoken}</span>
-                  </p>
-                  <p class="caption">{numbers[id].caption}</p>
-                </li>
-              ))
-            }
-          </ul>
-        </div>
-      </div>
-
-      <div class="peek" id="peek" aria-hidden="true">
-        <span class="eyebrow">{f.label}<span class="wide"> · {f.title}</span> · 1 min</span>
-        <span class="readout" id="readout"><small>{f.count}</small> <b>00</b> / 12</span>
-      </div>
-      <div class="bar-track" id="bar" aria-hidden="true"><i></i></div>
-
-      <figure class="screen" id="film" aria-labelledby="film-title">
-        <video
-          id="film-video"
-          muted
-          loop
-          playsinline
-          preload="none"
-          poster={poster.src}
-          data-mp4={film.mp4}
-          data-webm={film.webm}
-          data-start={film.start}
-          aria-describedby="film-about"
-        >
-          <track kind="subtitles" srclang={lang} label={lang === 'en' ? 'English' : 'Français'} src={film.subtitles(lang)} default={lang === 'en'} />
-        </video>
-        <span class="vignette" aria-hidden="true"></span>
-        <button type="button" class="big-play" id="film-play" aria-label={f.play}>
+  <section class="hero" aria-labelledby="name">
+    <picture>
+      <source media="(max-width: 700px)" type="image/avif" srcset={tallAvif} sizes="100vw" />
+      <source media="(max-width: 700px)" type="image/webp" srcset={tallWebp} sizes="100vw" />
+      <source type="image/avif" srcset={wideAvif} sizes="100vw" />
+      <source type="image/webp" srcset={wideWebp} sizes="100vw" />
+      <img class="still" src={fallback.src} alt={t.home.hero.alt} fetchpriority="high" decoding="async" />
+    </picture>
+    <div class="hero-text">
+      <h1 id="name">Olivier Guandalini</h1>
+      <p class="role">{t.jobTitle}</p>
+      <p class="place eyebrow">{t.home.facts.place}</p>
+      <span class="rule" aria-hidden="true"></span>
+      <ul class="title-tools" aria-label={t.home.hero.tools}>
+        {tools.map((name) => <li>{name}</li>)}
+      </ul>
+      <p class="pitch">{t.home.pitch}</p>
+      <p class="cta">
+        <a class="btn primary watch" href="#film">
           <span class="play" aria-hidden="true"></span>
-        </button>
-        <figcaption>
-          <span id="film-title" class="visually-hidden">{f.label} · {f.title}</span>
-          <span id="film-about" class="visually-hidden">{f.about}</span>
-        </figcaption>
-      </figure>
-
-      <div class="ctrl" id="film-ctrl">
-        <button type="button" class="round" id="film-pause" aria-label={f.pause} data-pause={f.pause} data-play={f.play}>
-          <span class="glyph" aria-hidden="true"></span>
-        </button>
-        <button type="button" id="film-sound" aria-pressed="false" data-off={f.sound} data-on={f.soundOn}>
-          <span aria-hidden="true">♪</span>
-          <span class="label">{f.sound}</span>
-        </button>
-      </div>
-      <a class="next eyebrow" id="film-next" href="#projects">{f.next} ↓</a>
-      <div class="cue" id="cue" aria-hidden="true"><span class="eyebrow">{f.cue}</span><i></i></div>
-      <div class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+          <span class="long">{f.watch}</span><span class="short">{f.watchShort}</span>
+        </a>
+        <Button href={cvPath(lang)} variant="ghost" download={cvFile(lang)}>
+          <span class="long">{t.cv.cta}</span><span class="short">{t.cv.mini}</span>
+        </Button>
+      </p>
+      <span class="axis" aria-hidden="true"></span>
     </div>
   </section>
-  <script is:inline>
-    // The opening, played by the scroll: q runs from 0 to 1 as the page
-    // scrolls through it, and the scene follows q with a slight lag, as a
-    // camera would (a time constant of 160 ms), drawn on animation frames
-    // only while it moves. Positions are measured on the stage, which is the
-    // screen's height (100svh), so that the film fills it exactly. Where
-    // motion is not welcome, or the screen too short, the opening rests
-    // (no `motion`), and the film is a still with a button that plays it.
-    (() => {
-      const root = document.documentElement;
-      const $ = (id) => document.getElementById(id);
-      const opening = $('opening');
-      const stage = opening.querySelector('.stage');
-      const who = $('who');
-      const band = $('band');
-      const screen = $('film');
-      const video = $('film-video');
-      const peek = $('peek');
-      const readout = $('readout').querySelector('b');
-      const bar = $('bar');
-      const gauge = bar.firstElementChild;
-      const ctrl = $('film-ctrl');
-      const next = $('film-next');
-      const cue = $('cue');
-      const pause = $('film-pause');
-      const sound = $('film-sound');
-      const big = $('film-play');
-      const dots = [...opening.querySelectorAll('.dots i')];
-      const items = [...band.querySelectorAll('.figs > li')];
-      const query = matchMedia('screen and (prefers-reduced-motion: no-preference) and (min-height: 520px)');
-      const pinned = () => root.classList.contains('motion');
-      const clamp = (v) => Math.min(1, Math.max(0, v));
-      const seg = (v, a, b) => clamp((v - a) / (b - a));
-      const ease = (v) => ((v = clamp(v)), v < 0.5 ? 4 * v * v * v : 1 - (-2 * v + 2) ** 3 / 2);
-      const phone = () => innerWidth < 760;
-      // What holds a link or a button never goes fully transparent, but to a
-      // thousandth, as everywhere on the site: Safari on iPhone drops the
-      // click of a tap on one that turns visible from 0.
-      const faint = (v) => String(Math.max(0.001, v));
 
-      // The video: its sources are added the first time it is needed, the
-      // WebM first for the browsers that read it.
+  <dialog class="player" id="film" aria-labelledby="film-title" aria-describedby="film-about">
+    <h2 id="film-title" class="visually-hidden">{f.label} · {f.title}</h2>
+    <p id="film-about" class="visually-hidden">{f.about}</p>
+    <video id="film-video" controls playsinline preload="none" poster={poster.src} data-mp4={film.mp4} data-webm={film.webm}>
+      <track kind="subtitles" srclang={lang} label={lang === 'en' ? 'English' : 'Français'} src={film.subtitles(lang)} default={lang === 'en'} />
+    </video>
+    <form method="dialog">
+      <button class="close" type="submit" aria-label={f.close}><span aria-hidden="true"></span></button>
+    </form>
+  </dialog>
+  <script is:inline>
+    // The film, over the page: on a press of its button, its sources are
+    // added (the WebM first, for the browsers that read it), and it plays
+    // from the start with its sound and the browser's own controls. Escape,
+    // the close button or a press beside the picture closes it, and it
+    // pauses.
+    (() => {
+      const player = document.getElementById('film');
+      const video = document.getElementById('film-video');
       let loaded = false;
       const load = () => {
         if (loaded) return;
         loaded = true;
+        const track = video.querySelector('track');
         for (const [src, type] of [
           [video.dataset.webm, 'video/webm'],
           [video.dataset.mp4, 'video/mp4'],
@@ -254,285 +202,187 @@ const f = t.home.film;
           const source = document.createElement('source');
           source.src = src;
           source.type = type;
-          video.prepend(source);
+          video.insertBefore(source, track);
         }
         video.preload = 'auto';
         video.load();
       };
-
-      // Its controls in the opening: pause or play, and the sound. A visitor
-      // who pauses it keeps it paused; the scroll only pauses it out of
-      // sight, to resume.
-      let held = false;
-      const label = () => {
-        pause.setAttribute('aria-label', video.paused ? pause.dataset.play : pause.dataset.pause);
-        ctrl.classList.toggle('paused', video.paused);
-      };
-      video.addEventListener('play', label);
-      video.addEventListener('pause', label);
-      label();
-      pause.addEventListener('click', () => {
-        held = !video.paused;
-        if (held) video.pause();
-        else video.play().catch(() => {});
-      });
-      sound.addEventListener('click', () => {
-        video.muted = !video.muted;
-        sound.setAttribute('aria-pressed', String(!video.muted));
-        sound.querySelector('.label').textContent = video.muted ? sound.dataset.off : sound.dataset.on;
-        if (video.paused) {
-          held = false;
-          video.play().catch(() => {});
-        }
-      });
-
-      // At rest, the button on the still: pressed, the film plays from the
-      // start, with its sound and the browser's own controls.
-      big.addEventListener('click', () => {
-        load();
-        big.hidden = true;
-        video.controls = true;
-        video.muted = false;
-        video.currentTime = 0;
-        video.play().catch(() => {});
-      });
-
-      // The figures count up once, as they come in: timers, never animation
-      // frames alone (WebKit may hold those back), each figure's width held
-      // while it counts.
-      let counted = false;
-      const count = () => {
-        counted = true;
-        const list = [...band.querySelectorAll('.value[data-count]')];
-        const widths = list.map((el) => getComputedStyle(el).width);
-        list.forEach((el, i) => {
-          el.style.minWidth = widths[i];
-          el.textContent = '0';
-        });
-        const from = performance.now();
-        const ticker = setInterval(() => {
-          const k = ease(Math.min(1, (performance.now() - from) / 1100));
-          for (const el of list) el.textContent = String(Math.round(Number(el.dataset.count) * k));
-          if (k < 1) return;
-          clearInterval(ticker);
-          for (const el of list) el.style.removeProperty('min-width');
-        }, 16);
-      };
-
-      let started = false;
-      const draw = (q) => {
-        if (!pinned()) return;
-        const W = stage.clientWidth;
-        const H = stage.clientHeight;
-        // 1. The name fades and goes back.
-        const a = ease(seg(q, 0.02, 0.2));
-        who.style.opacity = faint(1 - a);
-        who.style.transform = a ? `translateY(${-60 * a}px) scale(${1 - 0.06 * a})` : '';
-        who.style.filter = a > 0.001 ? `blur(${8 * a}px)` : '';
-        who.style.visibility = a > 0.99 ? 'hidden' : '';
-        cue.style.opacity = String(1 - seg(q, 0, 0.05));
-        // 2. The figures rise, one after the other, then go.
-        const bIn = ease(seg(q, 0.12, 0.28));
-        const bOut = ease(seg(q, 0.42, 0.52));
-        const blur = (1 - bIn) * 6 + bOut * 8;
-        band.style.opacity = String(bIn * (1 - bOut));
-        band.style.transform = `translateY(${(1 - bIn) * 60 - bOut * 60}px)`;
-        band.style.filter = blur > 0.01 ? `blur(${blur}px)` : '';
-        band.style.visibility = bIn === 0 || bOut === 1 ? 'hidden' : 'visible';
-        items.forEach((item, i) => {
-          const k = ease(seg(q, 0.12 + i * 0.03, 0.24 + i * 0.03));
-          item.style.opacity = String(k);
-          item.style.transform = `translateY(${(1 - k) * 36}px)`;
-        });
-        if (bIn > 0 && !counted) count();
-        // 3. The film, hidden until now: its line of light comes in from the
-        //    left edge of the screen, as it leaves the laptop in the film,
-        //    and runs across while the counter lights the 12 servers; then it
-        //    splits in two lines that part like a curtain on the film.
-        if (q > 0.01) load();
-        const style = getComputedStyle(who);
-        const inner = who.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-        let cw = Math.min(inner, W - 40);
-        let ch = (cw * 9) / 16;
-        if (!phone() && ch > H * 0.66) {
-          ch = H * 0.66;
-          cw = (ch * 16) / 9;
-        }
-        const lit = ease(seg(q, 0.44, 0.5));
-        const fill = seg(q, 0.47, 0.6);
-        const slit = ease(seg(q, 0.6, 0.7));
-        const open = ease(seg(q, 0.73, 0.85));
-        const cx = (W - cw) / 2;
-        const cy = H / 2;
-        Object.assign(bar.style, { left: '0px', top: `${cy - 1}px`, width: `${cx + cw}px`, opacity: String(lit * (1 - seg(slit, 0, 0.35))) });
-        gauge.style.transform = `scaleX(${fill})`;
-        Object.assign(peek.style, {
-          left: `${cx}px`,
-          width: `${cw}px`,
-          top: `${cy - 1 - (34 + (ch / 2) * slit)}px`,
-          opacity: String(lit * (1 - seg(open, 0, 0.4))),
-          transform: `translateY(${(1 - lit) * 14}px)`,
-        });
-        readout.textContent = String(Math.round(12 * seg(fill, 0.2, 1))).padStart(2, '0');
-        // The curtain, then the whole screen: the largest 16:9 it holds,
-        // nothing of the film cut (black bars, if any, are the page's black).
-        let x = cx;
-        let w = cw;
-        let h = 2 + (ch - 2) * slit;
-        let y = cy - h / 2;
-        const fw = W / H < 16 / 9 ? W : (H * 16) / 9;
-        const fh = (fw * 9) / 16;
-        x += ((W - fw) / 2 - x) * open;
-        y += ((H - fh) / 2 - y) * open;
-        w += (fw - w) * open;
-        h += (fh - h) * open;
-        Object.assign(screen.style, {
-          left: `${x}px`,
-          top: `${y}px`,
-          width: `${w}px`,
-          height: `${h}px`,
-          borderRadius: `${4 * (1 - open)}px`,
-          visibility: slit > 0 ? 'visible' : 'hidden',
-        });
-        screen.style.setProperty('--edge', String(slit > 0 ? 1 - seg(slit, 0.55, 1) : 0));
-        screen.style.setProperty('--vig', String(1 - open * 0.6));
-        // The film opens past its fade from black, and stops out of sight.
-        const box = opening.getBoundingClientRect();
-        const seen = slit > 0 && box.bottom > 0;
-        if (slit > 0 && !started) {
-          started = true;
-          video.currentTime = Number(video.dataset.start);
-        }
-        if (slit === 0) started = false;
-        if (seen && !held && video.paused) video.play().catch(() => {});
-        if (!seen && !video.paused) video.pause();
-        // Its buttons: in the film on a computer, under it on a phone once
-        // it is open.
-        const below = phone() && open > 0.5;
-        ctrl.style.left = `${x + (phone() ? 12 : 24)}px`;
-        ctrl.style.top = below ? `${y + h + 18}px` : `${y + h - (phone() ? 52 : 66)}px`;
-        ctrl.style.opacity = faint(seg(slit, 0.85, 1));
-        ctrl.style.visibility = slit > 0.85 ? 'visible' : 'hidden';
-        next.style.right = `${W - x - w + (phone() ? 12 : 24)}px`;
-        next.style.top = below ? `${y + h + 30}px` : `${y + h - 50}px`;
-        next.style.opacity = faint(seg(open, 0.95, 1) * (1 - seg(q, 0.97, 1)));
-        next.style.visibility = open > 0.95 && q < 0.995 ? 'visible' : 'hidden';
-        // The header steps aside while the film fills the screen.
-        root.classList.toggle('on-film', open > 0.5 && box.bottom > 80);
-        const step = q < 0.16 ? 0 : q < 0.44 ? 1 : 2;
-        dots.forEach((dot, i) => dot.classList.toggle('on', i === step));
-      };
-
-      const target = () => {
-        const box = opening.getBoundingClientRect();
-        return clamp(-box.top / (box.height - stage.clientHeight));
-      };
-      let shown = target();
-      let running = false;
-      let before = 0;
-      const tick = (now) => {
-        const goal = target();
-        const dt = Math.min(1000, now - before);
-        before = now;
-        const gap = goal - shown;
-        const move = gap * (1 - Math.exp(-dt / 160));
-        const least = Math.min(Math.abs(gap), 0.00012 * dt);
-        shown = Math.abs(move) < least ? shown + Math.sign(gap) * least : shown + move;
-        if (Math.abs(goal - shown) < 0.0004) shown = goal;
-        draw(shown);
-        running = pinned() && shown !== goal;
-        if (running) requestAnimationFrame(tick);
-      };
-      const wake = () => {
-        if (running || !pinned()) return;
-        running = true;
-        requestAnimationFrame((now) => {
-          before = now - 16;
-          tick(now);
-        });
-      };
-      addEventListener('scroll', wake, { passive: true });
-      addEventListener('resize', () => draw((shown = target())));
-
-      // The screen turns, or the visitor's wish for motion changes: the
-      // opening pins or rests, and what the scene had set goes.
-      const settle = () => {
-        big.hidden = pinned() || video.controls;
-        if (!pinned()) return;
-        if (!video.paused && video.controls) video.pause();
-        video.controls = false;
-      };
-      query.addEventListener('change', () => {
-        root.classList.toggle('motion', query.matches);
-        root.classList.remove('on-film');
-        for (const el of [who, band, screen, peek, bar, gauge, ctrl, next, cue, ...items]) el.removeAttribute('style');
-        settle();
-        if (!pinned() && !video.paused && !video.controls) video.pause();
-        draw((shown = target()));
-      });
-      settle();
-
-      // "Watch the film" scrolls, pinned, to where the film is open.
       for (const link of document.querySelectorAll('a[href="#film"]')) {
         link.addEventListener('click', (event) => {
-          if (!pinned()) return;
           event.preventDefault();
-          const span = opening.offsetHeight - stage.clientHeight;
-          scrollTo({ top: opening.getBoundingClientRect().top + scrollY + span * 0.9, behavior: 'smooth' });
+          load();
+          player.showModal();
+          video.currentTime = 0;
+          video.muted = false;
+          video.play().catch(() => {});
         });
       }
-      draw(shown);
+      player.addEventListener('close', () => video.pause());
+      player.addEventListener('click', (event) => {
+        if (event.target === player) player.close();
+      });
     })();
   </script>
 
-  <section id="projects" class="section projects wrap" aria-labelledby="projects-title">
-    <div class="head reveal">
-      <p class="eyebrow">{t.projects}</p>
-      <h2 id="projects-title" class="traced">{t.projectsTitle}</h2>
-      <p class="lede">{t.projectsLede}</p>
-      <p class="hint">{t.toolsHint}</p>
-    </div>
-    <div class="project-grid">
-      {projects.map((project, i) => <ProjectCard project={project} lang={lang} n={i} picture={i === 0 ? above : undefined} />)}
-    </div>
+  <section class="figures wrap threaded" aria-labelledby="numbers-title">
+    <span class="descent" aria-hidden="true"></span><span class="joint" aria-hidden="true"></span><span class="elbow" aria-hidden="true"
+    ></span><span class="bar" aria-hidden="true"></span>
+    <h2 class="visually-hidden" id="numbers-title">{t.home.numbersTitle}</h2>
+    <ul class="figs">
+      {
+        figures.map(({ id, parts }) => (
+          <li>
+            <p class="eyebrow">{numbers[id].cap}</p>
+            <p class="value">
+              <span aria-hidden="true">
+                {parts.map((part) => (part.kind === 'space' ? ' ' : <span class={part.kind}>{part.text}</span>))}
+              </span>
+              <span class="visually-hidden">{numbers[id].spoken}</span>
+            </p>
+            <p class="caption">{numbers[id].caption}</p>
+          </li>
+        ))
+      }
+    </ul>
   </section>
 
-  <section id="strengths" class="section strengths wrap" aria-labelledby="strengths-title">
-    <div class="head reveal">
-      <p class="eyebrow">{t.home.strengths.eyebrow}</p>
-      <h2 id="strengths-title" class="traced">{t.home.strengths.title}</h2>
+  <section id="work" class="sec wrap threaded" aria-labelledby="work-title">
+    <div class="head">
+      <div>
+        <p class="eyebrow branch">{t.experience.solvedEyebrow}</p>
+        <h2 id="work-title">{t.experience.solvedTitle}</h2>
+      </div>
+      <p class="lede">{t.experience.solvedLede}</p>
     </div>
-    <div class="four">
+    <ol class="index">
+      {
+        experience.problems.map((problem, i) => (
+          <li>
+            <a href={`${experiencePage}#${problem.id}`}>
+              <span class="n" aria-hidden="true">
+                {index(i)}
+              </span>
+              <span class="t">{problem.title[lang]}</span>
+              <span class="r">{inline(problem.result[lang]).map((part, k) => (k % 2 ? <code>{part}</code> : part))}</span>
+              <span class="go" aria-hidden="true">
+                <Icon name="arrow-right" />
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="more">
+      <a class="go-link" href={experiencePage}>{more.slice(0, lastWord)}<span class="tail">{more.slice(lastWord)}<Icon name="arrow-right" /></span></a>
+    </p>
+  </section>
+
+  <section id="projects" class="sec wrap threaded" aria-labelledby="projects-title">
+    <div class="head">
+      <div>
+        <p class="eyebrow branch">{t.projects}</p>
+        <h2 id="projects-title">{t.projectsTitle}</h2>
+      </div>
+      <p class="lede">{t.projectsLede}</p>
+    </div>
+    <article class="project" aria-labelledby="project-1">
+      <div class="words-side">
+        <p class="eyebrow status"><span class="led" aria-hidden="true"></span>01 · {t.status[flagship!.status]}</p>
+        <h3 id="project-1">{flagship!.name}</h3>
+        <p class="pitch-line">{flagship!.pitch[lang]}</p>
+        <p class="summary">{flagship!.summary[lang]}</p>
+        <ul class="words" aria-label={t.stack}>
+          {
+            flagship!.stack.map((name) => (
+              <li>
+                <ToolChip name={name} context={flagship!.name} lang={lang} here={flagship!.here?.[name]} />
+              </li>
+            ))
+          }
+        </ul>
+        <p class="actions">
+          <Button href={getRelativeLocaleUrl(lang, flagship!.tour)}>{t.takeTour}<Icon name="arrow-right" /></Button>
+          <Button href={flagship!.code!} variant="ghost">{t.readCode}</Button>
+        </p>
+      </div>
+      <div class="proof">
+        <figure class="terminal">
+          <figcaption class="term-bar"><span aria-hidden="true"></span>{flagship!.name} — terminal</figcaption>
+          <pre set:html={proof} />
+        </figure>
+        <ul class="facts">
+          {
+            t.home.proof.map((fact) => (
+              <li>
+                <b>{fact.value}</b>
+                <span>{fact.text}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </article>
+    <article class="project second" aria-labelledby="project-2">
+      <p class="eyebrow status"><span class="led" aria-hidden="true"></span>02 · {t.status[site!.status]}</p>
+      <h3 id="project-2">{site!.name}</h3>
+      <div>
+        <p class="pitch-line">{site!.pitch[lang]}</p>
+        <ul class="words" aria-label={t.stack}>
+          {
+            site!.stack.map((name) => (
+              <li>
+                <ToolChip name={name} context={site!.name} lang={lang} here={site!.here?.[name]} />
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <a class="go-link" href={site!.code ?? links.source} target="_blank" rel="noopener"
+        >{t.readCode}<span class="visually-hidden">{t.newTab}</span><Icon name="arrow-up-right" /></a
+      >
+    </article>
+  </section>
+
+  <section id="strengths" class="sec wrap threaded" aria-labelledby="strengths-title">
+    <div class="head">
+      <div>
+        <p class="eyebrow branch">{t.home.strengths.eyebrow}</p>
+        <h2 id="strengths-title">{t.home.strengths.title}</h2>
+      </div>
+    </div>
+    <ol class="strengths">
       {
         strengths.map(({ id, tools }, i) => (
-          <article class="strength reveal" style={`--n: ${i}`} aria-labelledby={`strength-${id}`}>
-            <p class="eyebrow" aria-hidden="true">
-              {String(i + 1).padStart(2, '0')}
+          <li>
+            <p class="n" aria-hidden="true">
+              {index(i)}
             </p>
-            <h3 id={`strength-${id}`}>{t.home.strengths.items[id].title}</h3>
+            <h3>{t.home.strengths.items[id].title}</h3>
             <p>{t.home.strengths.items[id].text}</p>
             {tools.length > 0 && (
-              <ul class="cluster cascade">
-                {tools.map((name, k) => (
-                  <li style={`--i: ${k}`}>
+              <ul class="words" aria-label={t.stack}>
+                {tools.map((name) => (
+                  <li>
                     <ToolChip name={name} context={`strength-${id}`} lang={lang} />
                   </li>
                 ))}
               </ul>
             )}
-          </article>
+          </li>
         ))
       }
-    </div>
+    </ol>
   </section>
 
-  <section id="career" class="section career wrap" aria-labelledby="career-title">
-    <div class="head reveal">
-      <p class="eyebrow">{t.home.career.eyebrow}</p>
-      <h2 id="career-title" class="traced">{t.home.career.title}</h2>
+  <section id="career" class="sec wrap threaded" aria-labelledby="career-title">
+    <div class="head">
+      <div>
+        <p class="eyebrow branch">{t.home.career.eyebrow}</p>
+        <h2 id="career-title">{t.home.career.title}</h2>
+      </div>
     </div>
-    <div class="path">
-      <ol class="steps reveal">
+    <div class="two">
+      <ol class="steps">
         {
           experience.path.map(({ when, role, where }) => (
             <li>
@@ -545,64 +395,171 @@ const f = t.home.film;
           ))
         }
       </ol>
-      <aside class="school reveal" aria-labelledby="school-title">
+      <aside class="school" aria-labelledby="school-title">
         <p class="eyebrow">{t.experience.educationTitle}</p>
-        <h3 id="school-title">{school.degree[lang]}</h3>
-        <p class="when">{school.when[lang]}</p>
-        <a class="go" href={getRelativeLocaleUrl(lang, 'experience/')}
-          >{more.slice(0, lastWord)}<span class="tail">{more.slice(lastWord)}<Icon name="arrow-right" /></span></a
-        >
+        <h3 id="school-title">{school!.degree[lang]}</h3>
+        <p class="when">{school!.when[lang]}</p>
+        <p class="more">
+          <a class="go-link" href={experiencePage}>{more.slice(0, lastWord)}<span class="tail">{more.slice(lastWord)}<Icon name="arrow-right" /></span></a>
+        </p>
       </aside>
     </div>
   </section>
 </Base>
 
 <style>
-  /* The opening, at rest: the way it reads without script, on paper, and for
-     anyone who asks for less motion. The name, the figures, then the film as
-     a still in the page. The header is drawn over the top of the stage. */
-  .opening {
+  /* ------------------------------------------------------------ the first screen
+     The header is drawn over its top. On a wide screen the still fills the
+     screen but for room enough to show the figures under it, never taller
+     than 16:9, so that its foot, where the name sits, is always the foot of
+     the frame. Everything stands on the axis of the aisle: the lamps of the
+     ceiling, the name on the dark door at the end, then the line born on the
+     floor. The words of the pitch sit at the bottom left, as a caption of
+     the film, the region at the bottom right. */
+  .hero {
+    --edge: max(var(--gutter), (100% - var(--page)) / 2);
     position: relative;
     margin-top: -69px;
+    height: calc(100svh - 118px);
+    min-height: 600px;
+    max-height: 56.25vw;
+    overflow: hidden;
+    background: #000;
   }
 
-  .stage {
-    position: relative;
+  picture {
+    display: contents;
   }
 
-  .who {
-    padding-top: calc(69px + clamp(64px, 12vh, 140px));
+  .still {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 100%;
+  }
+
+  /* Veils over the still, which is never retouched: dark at the foot, where
+     it meets the page, behind the words, and under the header. */
+  .hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(0deg, var(--bg) 0, #05050600 6.25vw),
+      linear-gradient(0deg, #050506b8 0, #05050600 40%),
+      radial-gradient(52% 40% at 50% 66%, #050506a8 0, #05050600 100%),
+      linear-gradient(180deg, #050506b0 0, #05050600 18%);
+  }
+
+  .hero-text {
+    position: absolute;
+    z-index: 2;
+    inset: max(96px, 100% - 31.7vw) 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
   }
 
   h1 {
-    margin: var(--space-5) 0 var(--space-5);
-    font-size: clamp(3rem, 1.5rem + 5.6vw, 6.5rem);
+    margin: 0;
+    font-size: min(6.6vw, 140px);
     font-weight: 300;
     line-height: 1;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+    text-shadow: 0 2px 30px #000000b0;
+  }
+
+  .role {
+    margin-top: 16px;
+    font-size: 1.5625rem;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.005em;
+  }
+
+  .place {
+    position: absolute;
+    right: var(--edge);
+    bottom: 44px;
+  }
+
+  .rule {
+    flex: none;
+    width: 44px;
+    height: 1px;
+    margin: 24px 0;
+    background: #ffffff66;
+  }
+
+  /* The film's last title: its tools in small capitals, spaced, a dot
+     between two. */
+  .title-tools {
+    margin: 0 -0.24em 0 0;
+    padding: 0;
+    list-style: none;
+    font: 400 0.78125rem/1.6 var(--font-mono);
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+
+  .title-tools li {
+    display: inline;
+    white-space: nowrap;
+  }
+
+  .title-tools li:not(:last-child)::after {
+    content: '·' / '';
+    margin: 0 1.1em;
+    color: var(--muted);
   }
 
   .pitch {
-    max-width: 22em;
-    font-size: clamp(1.25rem, 1rem + 1vw, 1.7rem);
-    font-weight: 500;
-    line-height: 1.25;
-    letter-spacing: -0.02em;
+    position: absolute;
+    left: var(--edge);
+    bottom: 40px;
+    width: min(340px, 50% - var(--edge) - 230px);
+    color: var(--ink-2);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    text-align: left;
   }
 
-  .row {
+  .cta {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 36px;
+  }
+
+  /* The film's button: white, as the one action of the screen, with a play
+     sign. It needs the script that plays the film, so without one it is not
+     there. */
+  .watch {
+    display: inline-flex;
     align-items: center;
-    gap: var(--space-5) var(--space-7);
-    margin-top: var(--space-6);
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 20px;
+    border: 1px solid var(--ink);
+    border-radius: 9px;
+    background: var(--ink);
+    color: var(--bg);
+    font: 500 0.96875rem/1 var(--font-ui);
+    letter-spacing: -0.005em;
+    text-decoration: none;
+    white-space: nowrap;
   }
 
-  .ctas {
-    gap: var(--space-3);
+  :global(html:not(.film)) .watch {
+    display: none;
   }
 
-  /* The play sign, a triangle drawn in the button's ink. */
   .play {
     width: 0;
     height: 0;
@@ -610,710 +567,1111 @@ const f = t.home.film;
     border-block: 5.5px solid transparent;
   }
 
-  /* The film's last title: its tools, in the monospace, a dot between
-     two. Each dot is drawn before its tool, in the gap; the line starts
-     a gap to the left and is clipped there, so a tool that opens a line
-     loses its dot. */
-  .tools {
-    display: flex;
-    flex-wrap: wrap;
-    margin-inline-start: -1.6em;
-    clip-path: inset(-0.5em -0.5em -0.5em 1.6em);
-    font: 400 0.875rem/1.6 var(--font-mono);
-    letter-spacing: 0.06em;
-    color: var(--ink-2);
+  .short {
+    display: none;
   }
 
-  .tools span {
-    position: relative;
-    padding-inline-start: 1.6em;
-    white-space: nowrap;
+  /* The line, born on the floor under the buttons, down to the figures. */
+  .axis {
+    flex: 1;
+    width: var(--w);
+    margin-top: 28px;
+    background: linear-gradient(180deg, #fff0 0, #fff 56px);
+    filter: drop-shadow(0 0 5px #ffffffcc);
   }
 
-  .tools span::before {
-    content: '·' / '';
+  /* The entrance: the still is there, and the name too, still out of focus,
+     as the room. In 0.9 s it comes into focus; the role, then the tools
+     rise; at 2.4 s the buttons have come and the line is born on the floor,
+     down to the figures. Opacity, movement and blur only, played once; the
+     name reads from the first frame. */
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .still {
+      transform-origin: 50% 55%;
+      animation: back 2.4s cubic-bezier(0.16, 0.8, 0.3, 1) both;
+    }
+
+    h1 {
+      animation: focus 1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    }
+
+    .role,
+    .place {
+      animation: rise 0.8s 0.45s both;
+    }
+
+    .rule,
+    .title-tools {
+      animation: rise 0.8s 0.8s both;
+    }
+
+    .pitch,
+    .cta {
+      animation: rise 0.8s 1.1s both;
+    }
+
+    .axis {
+      transform-origin: 50% 0;
+      animation: draw 0.9s 1.5s cubic-bezier(0.6, 0, 0.3, 1) both;
+    }
+
+    .descent {
+      transform-origin: 50% 0;
+      animation: draw 0.2s 2.35s linear both;
+    }
+
+    .joint {
+      animation: rise 0.3s 2.5s both;
+    }
+  }
+
+  @keyframes back {
+    from {
+      transform: scale(1.05);
+    }
+  }
+
+  @keyframes focus {
+    from {
+      opacity: 0.55;
+      filter: blur(6px);
+    }
+  }
+
+  /* From a thousandth, never from 0: Safari on iPhone drops the tap on a
+     button that turns visible from fully transparent. */
+  @keyframes rise {
+    from {
+      opacity: 0.001;
+      transform: translateY(8px);
+    }
+  }
+
+  @keyframes draw {
+    from {
+      transform: scaleY(0);
+    }
+  }
+
+  /* ------------------------------------------------------------ the film */
+  .player {
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: #000;
+    color: var(--ink);
+  }
+
+  .player[open] {
+    display: grid;
+    place-items: center;
+  }
+
+  .player::backdrop {
+    background: #000;
+  }
+
+  .player video {
+    display: block;
+    width: min(100vw, 177.78dvh);
+    aspect-ratio: 16 / 9;
+    background: #000;
+  }
+
+  .close {
     position: absolute;
-    left: 0.5em;
-    color: var(--muted);
+    top: 16px;
+    right: 16px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: #000000a0;
+    box-shadow: inset 0 0 0 1px #ffffff66;
+    cursor: pointer;
   }
 
-  /* The figures: the report of the night, between two lines. */
-  .band {
-    padding-block: var(--space-8) 0;
+  .close span,
+  .close span::after {
+    width: 18px;
+    height: 1.5px;
+    background: #fff;
+    transform: rotate(45deg);
   }
 
-  .band h2 {
-    margin-bottom: var(--space-4);
-    font-size: var(--label);
-    letter-spacing: var(--label-track);
+  .close span::after {
+    content: '';
+    display: block;
+    transform: rotate(90deg);
+  }
+
+  /* ------------------------------------------------------------ the figures
+     They hang from the line, as the 12 copies hang from the AWS bar in the
+     film's diagram: the line comes down from the axis, meets the bar, which
+     turns at the left into the margin, where the thread runs on. */
+  .figures {
+    --thread-top: 56px;
+    padding-top: 42px;
+  }
+
+  .descent,
+  .bar {
+    position: absolute;
+    background: #fff;
+    box-shadow: var(--glow);
+  }
+
+  .descent {
+    top: 0;
+    left: calc(50% - var(--w) / 2);
+    width: var(--w);
+    height: 42px;
+  }
+
+  .joint {
+    position: absolute;
+    top: 39px;
+    left: calc(50% - 4px);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 10px 2px #fff;
+  }
+
+  .bar {
+    top: 42px;
+    left: calc(var(--rail) + 14px);
+    right: calc(var(--gutter) + (100% - 2 * var(--gutter)) / 8);
+    height: var(--w);
+  }
+
+  .elbow {
+    position: absolute;
+    top: 42px;
+    left: var(--rail);
+    width: 16px;
+    height: 16px;
+    border: var(--w) solid #fff;
+    border-right: 0;
+    border-bottom: 0;
+    border-top-left-radius: 14px;
+    filter: drop-shadow(0 0 5px #ffffffcc);
   }
 
   .figs {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(4, 1fr);
     margin: 0;
     padding: 0;
     list-style: none;
-    border-block: 1px solid var(--line-faint);
   }
 
   .figs > li {
-    padding: var(--space-6) var(--space-5) 36px;
-    border-left: 1px solid var(--line-faint);
+    position: relative;
+    padding: 44px 16px 0;
+    text-align: center;
   }
 
-  .figs > li:first-child {
-    padding-left: 0;
-    border-left: 0;
+  .figs > li::before,
+  .figs > li::after {
+    content: '';
+    position: absolute;
+    background: #fff;
   }
 
-  .v {
-    margin: 18px 0 12px;
-    font-size: clamp(2.5rem, 1.6rem + 2.6vw, 3.75rem);
+  .figs > li::before {
+    top: 0;
+    left: calc(50% - var(--w) / 2);
+    width: var(--w);
+    height: 26px;
+    box-shadow: var(--glow);
+  }
+
+  .figs > li::after {
+    top: -3px;
+    left: calc(50% - 4px);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    box-shadow: 0 0 10px 2px #fff;
+  }
+
+  .value {
+    margin: 14px 0 12px;
+    font-size: clamp(2.875rem, 1.2rem + 3.6vw, 4.25rem);
     font-weight: 300;
     line-height: 1;
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.045em;
     white-space: nowrap;
   }
 
-  .v .value {
-    display: inline-block;
+  .value .sign {
+    color: var(--ink-2);
+    font-weight: 200;
   }
 
-  .v .unit {
-    margin-left: 4px;
+  .value .unit {
+    margin: 0 0.35em 0 0.2em;
     color: var(--ink-2);
-    font-size: 0.42em;
+    font-size: 0.32em;
     font-weight: 400;
-    letter-spacing: 0;
+    letter-spacing: -0.01em;
   }
 
-  .v .sign {
-    color: var(--ink-2);
+  .value .unit:last-child {
+    margin-right: 0;
   }
 
   .caption {
-    max-width: 17em;
+    max-width: 230px;
+    margin: 0 auto;
     color: var(--ink-2);
-    font-size: var(--text-s);
+    font-size: 0.96875rem;
+    line-height: 1.45;
   }
 
-  @media (max-width: 759px) {
-    .figs {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .figs > li:nth-child(odd) {
-      padding-left: 0;
-      border-left: 0;
-    }
-
-    .figs > li:nth-child(n + 3) {
-      border-top: 1px solid var(--line-faint);
-    }
-  }
-
-  /* The film, at rest: only with script (it needs one to load), a still of
-     its first shot with a button that plays it. */
-  .screen {
-    display: none;
-    position: relative;
-    max-width: var(--page);
-    margin: var(--space-8) auto 0;
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
-    border-radius: var(--radius-m);
-    background: #000;
-  }
-
-  :global(html.film) .screen {
-    display: block;
-  }
-
-  .screen video {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    background: #000;
-  }
-
-  .screen video::cue {
-    font-family: var(--font-ui);
-    font-size: 0.9em;
-    background: rgb(0 0 0 / 0.6);
-  }
-
-  .vignette {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(0deg, rgb(0 0 0 / 0.55), transparent 22%);
-    opacity: var(--vig, 0);
-  }
-
-  .big-play {
-    position: absolute;
-    inset: 0;
-    margin: auto;
-    width: 84px;
-    height: 84px;
-    display: grid;
-    place-items: center;
-    padding: 0 0 0 5px;
-    border: 1px solid var(--line-soft);
-    border-radius: 50%;
-    background: rgb(5 5 6 / 0.6);
-    color: var(--ink);
-    cursor: pointer;
-    backdrop-filter: blur(8px);
-  }
-
-  .big-play .play {
-    border-left-width: 18px;
-    border-block-width: 11px;
-  }
-
-  .big-play:hover {
-    border-color: var(--ink);
-  }
-
-  .big-play[hidden] {
-    display: none;
-  }
-
-  /* The curtain: two lines of light at the edges of the film as it opens. */
-  .screen::before,
-  .screen::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    z-index: 2;
-    height: 2px;
-    background: var(--ink);
-    box-shadow:
-      0 0 16px var(--ink),
-      0 0 40px rgb(255 255 255 / 0.5);
-    opacity: var(--edge, 0);
-    pointer-events: none;
-  }
-
-  .screen::before {
-    top: 0;
-  }
-
-  .screen::after {
-    bottom: 0;
-  }
-
-  .peek,
-  .bar-track,
-  .ctrl,
-  .next,
-  .cue,
-  .dots,
-  .watch {
-    display: none;
-  }
-
-  :global(html.film) .watch {
-    display: inline-flex;
-  }
-
-  /* The film's buttons: round pills over the film, as the film's own labels
-     sit over its picture. */
-  .ctrl {
-    position: absolute;
-    z-index: 4;
-    gap: 10px;
-    align-items: center;
-  }
-
-  .ctrl button {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    height: 44px;
-    min-width: 44px;
-    padding: 0 16px;
-    border: 1px solid var(--line-soft);
-    border-radius: var(--radius-pill);
-    background: rgb(5 5 6 / 0.55);
-    color: var(--ink);
-    font: 500 0.875rem var(--font-ui);
-    cursor: pointer;
-    backdrop-filter: blur(8px);
-  }
-
-  .ctrl .round {
-    justify-content: center;
-    padding: 0;
-  }
-
-  .ctrl button:hover {
-    border-color: var(--ink-2);
-  }
-
-  .ctrl button[aria-pressed='true'] {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--bg);
-  }
-
-  /* Pause, two bars; paused, the play sign. */
-  .glyph {
-    width: 10px;
-    height: 12px;
-    border-inline: 3px solid currentColor;
-  }
-
-  .ctrl.paused .glyph {
-    width: 0;
-    height: 0;
-    border-inline: 0;
-    border-left: 10px solid currentColor;
-    border-block: 6px solid transparent;
-  }
-
-  .readout {
-    font: 400 0.9375rem var(--font-mono);
-    letter-spacing: 0.04em;
-    color: var(--ink);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .readout small {
-    margin-right: 0.6em;
-    font-size: 0.75rem;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-
-  .readout b {
-    font-weight: 500;
-  }
-
-  /* The opening, pinned: the stage holds the screen while the page scrolls
-     through four screens' worth, and the script plays its three moments. */
-  @media screen {
-    :global(html.motion) .opening {
-      height: 430vh;
-    }
-
-    :global(html.motion) .stage {
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      height: 100svh;
-      overflow: hidden;
-    }
-
-    :global(html.motion) .who {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding-top: 40px;
-      padding-bottom: 4vh;
-      transform-origin: 20% 40%;
-    }
-
-    :global(html.motion) .band {
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 46%;
-      translate: 0 -50%;
-      padding: 0;
-      opacity: 0;
-      visibility: hidden;
-    }
-
-    :global(html.motion) .figs > li {
-      opacity: 0;
-    }
-
-    :global(html.motion) .screen {
-      position: absolute;
-      inset: 0;
-      z-index: 3;
-      margin: 0;
-      max-width: none;
-      aspect-ratio: auto;
-      border-radius: 0;
-      visibility: hidden;
-      box-shadow: 0 0 60px rgb(255 255 255 / calc(var(--edge, 0) * 0.25));
-    }
-
-    :global(html.motion) .peek {
-      display: flex;
-      position: absolute;
-      z-index: 4;
-      justify-content: space-between;
-      align-items: baseline;
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    :global(html.motion) .bar-track {
-      display: block;
-      position: absolute;
-      z-index: 4;
-      height: 2px;
-      background: var(--line-faint);
-      opacity: 0;
-    }
-
-    .bar-track i {
-      position: absolute;
-      inset: 0;
-      background: var(--ink);
-      transform-origin: 0 50%;
-      transform: scaleX(0);
-      box-shadow:
-        0 0 14px rgb(255 255 255 / 0.9),
-        0 0 40px rgb(255 255 255 / 0.35);
-    }
-
-    :global(html.motion) .ctrl {
-      display: flex;
-      visibility: hidden;
-    }
-
-    :global(html.motion) .next {
-      display: block;
-      position: absolute;
-      z-index: 4;
-      padding: var(--space-3) 0;
-      color: var(--ink);
-      text-decoration: none;
-      opacity: var(--reveal-faint);
-      visibility: hidden;
-    }
-
-    /* At the bottom of the first screen: an invitation to scroll, a line
-       of light that fills twice, then stays. */
-    :global(html.motion) .cue {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      position: absolute;
-      left: max(var(--gutter), calc((100% - var(--page)) / 2));
-      bottom: 34px;
-      z-index: 5;
-    }
-
-    .cue i {
-      position: relative;
-      width: 64px;
-      height: 1.5px;
-      overflow: hidden;
-      background: var(--line-faint);
-    }
-
-    .cue i::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: var(--ink);
-      box-shadow: 0 0 8px var(--ink);
-      transform-origin: 0 50%;
-      animation: cue 2.4s cubic-bezier(0.65, 0, 0.35, 1) 2;
-    }
-
-    :global(html.motion) .dots {
-      display: grid;
-      gap: 12px;
-      position: absolute;
-      right: clamp(12px, 2vw, 28px);
-      top: 50%;
-      translate: 0 -50%;
-      z-index: 5;
-    }
-
-    .dots i {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--line-soft);
-      transition:
-        background 0.3s,
-        box-shadow 0.3s;
-    }
-
-    .dots i.on {
-      background: var(--ink);
-      box-shadow: 0 0 8px rgb(255 255 255 / 0.8);
-    }
-
-    @media (max-width: 759px) {
-      :global(html.motion) .who {
-        justify-content: flex-start;
-        padding-top: 120px;
-      }
-
-      :global(html.motion) .band {
-        top: 42%;
-      }
-
-      :global(html.motion) .cue {
-        bottom: 26px;
-      }
-
-      :global(html.motion) .dots,
-      .peek .wide {
-        display: none;
-      }
-
-      .ctrl button {
-        height: 44px;
-        padding: 0 14px;
-        font-size: 0.8125rem;
-      }
-    }
-
-    /* A short phone (an iPhone SE, 568 px high, less its bars): the name,
-       its buttons and its tools need the whole screen, so they draw closer
-       and the invitation to scroll, which only decorates, gives way. */
-    @media (max-width: 759px) and (max-height: 700px) {
-      :global(html.motion) .who {
-        padding-top: 88px;
-      }
-
-      :global(html.motion) .who h1 {
-        margin-block: var(--space-4);
-        font-size: 2.5rem;
-      }
-
-      :global(html.motion) .who .pitch {
-        font-size: 1.125rem;
-      }
-
-      :global(html.motion) .who .row {
-        gap: var(--space-4);
-        margin-top: var(--space-5);
-      }
-
-      :global(html.motion) .cue {
-        display: none;
-      }
-    }
-  }
-
-  @keyframes cue {
-    0% {
-      transform: scaleX(0);
-    }
-    60% {
-      transform: scaleX(1);
-      opacity: 1;
-    }
-    100% {
-      transform: scaleX(1);
-      opacity: 0.6;
-    }
-  }
-
-  /* The sections below the opening: a label in capitals, a title, and the
-     panels, set on lines rather than on boxes. */
-  .section {
-    padding-block: clamp(80px, 10vw, 150px) 0;
-    scroll-margin-top: 69px;
-  }
-
-  .projects {
-    padding-top: clamp(96px, 12vw, 180px);
+  /* ------------------------------------------------------------ the sections
+     Light titles, as in a magazine: a branch of the thread to each label,
+     and fine lines between the rows rather than boxes. */
+  .sec {
+    padding-top: 150px;
+    overflow-x: clip;
   }
 
   .head {
     display: grid;
-    gap: var(--space-4);
-    max-width: 48rem;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 64px;
+    align-items: end;
   }
 
-  .head h2 {
-    max-width: 18em;
+  .head .eyebrow {
+    margin-bottom: 30px;
   }
 
-  .projects .hint {
-    color: var(--muted);
-    font-size: var(--text-s);
+  h2 {
+    max-width: 13.5em;
+    font-size: clamp(2.375rem, 1.2rem + 3.6vw, 3.875rem);
+    font-weight: 300;
+    line-height: 1.02;
+    letter-spacing: -0.042em;
   }
 
-  .project-grid {
-    display: grid;
-    gap: 20px;
-    margin-top: var(--space-8);
-  }
-
-  @media (min-width: 900px) {
-    .project-grid {
-      grid-template-columns: 1.6fr 1fr;
-    }
-  }
-
-  /* What I bring: four columns between lines, numbered as the film counts. */
-  .four {
-    display: grid;
-    margin-top: var(--space-8);
-    border-top: 1px solid var(--line-faint);
-  }
-
-  .strength {
-    display: grid;
-    align-content: start;
-    gap: var(--space-3);
-    padding: var(--space-6) 0;
-    border-bottom: 1px solid var(--line-faint);
-  }
-
-  .strength h3 {
-    font-size: 1.375rem;
-    letter-spacing: -0.02em;
-  }
-
-  .strength > p:not(.eyebrow) {
+  .lede {
+    max-width: 30em;
+    padding-bottom: 8px;
     color: var(--ink-2);
-    font-size: 0.9375rem;
+    font-size: 1.25rem;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
   }
 
-  .strength .cluster {
-    margin-top: var(--space-2);
+  .more {
+    margin-top: 40px;
   }
 
-  @media (min-width: 640px) {
-    .four {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: var(--space-6);
-    }
-  }
-
-  @media (min-width: 1100px) {
-    .four {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      column-gap: 0;
-    }
-
-    .strength {
-      padding: var(--space-6) 26px 0;
-      border-bottom: 0;
-      border-left: 1px solid var(--line-faint);
-    }
-
-    .strength:first-child {
-      padding-left: 0;
-      border-left: 0;
-    }
-  }
-
-  /* The career: a list between lines, the school beside it. */
-  .path {
-    display: grid;
-    gap: var(--space-7);
-    margin-top: var(--space-8);
-  }
-
-  @media (min-width: 900px) {
-    .path {
-      grid-template-columns: 1.7fr 1fr;
-      gap: 56px;
-    }
-  }
-
-  .steps {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    border-top: 1px solid var(--line-faint);
-  }
-
-  .steps li {
-    display: grid;
-    gap: var(--space-2) var(--space-5);
-    padding: var(--space-5) 0;
-    border-bottom: 1px solid var(--line-faint);
-  }
-
-  @media (min-width: 560px) {
-    .steps li {
-      grid-template-columns: 150px 1fr;
-    }
-  }
-
-  .when {
-    padding-top: 4px;
-    color: var(--muted);
-    font: 400 0.8125rem var(--font-mono);
-    letter-spacing: 0.04em;
-  }
-
-  .steps h3,
-  .school h3 {
-    font-size: 1.125rem;
-    letter-spacing: -0.015em;
-  }
-
-  .where {
-    color: var(--ink-2);
-    font-size: 0.9375rem;
-  }
-
-  .school {
-    display: grid;
-    align-content: start;
-    gap: var(--space-2);
-    padding-top: var(--space-5);
-    border-top: 1px solid var(--line-faint);
-  }
-
-  .school h3 {
-    margin-top: var(--space-2);
-  }
-
-  .go {
-    justify-self: start;
-    margin-top: var(--space-5);
-    padding-bottom: 4px;
-    border-bottom: 1px solid var(--line-soft);
+  /* A link as long as a sentence wraps as one: underlined, its last word
+     held to its arrow. */
+  .go-link {
     color: var(--ink);
     font-weight: 500;
-    text-decoration: none;
+    line-height: 1.7;
+    text-decoration: underline 1px #ffffff66;
+    text-underline-offset: 7px;
   }
 
-  .go:hover {
-    border-bottom-color: var(--ink);
+  .go-link:hover {
+    text-decoration-color: var(--ink);
+  }
+
+  .go-link :global(.icon) {
+    margin-left: 8px;
+    vertical-align: -0.1em;
   }
 
   .tail {
     white-space: nowrap;
   }
 
-  .go :global(.icon) {
-    margin-left: var(--space-2);
-    vertical-align: -0.15em;
+  /* The seven problems: a line each, its title and what it changed. Under
+     the pointer, the line under the row becomes the thread: it is drawn from
+     the margin to the right, onto a point of light. */
+  .index {
+    margin: 68px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line-soft);
   }
 
-  /* On paper: the name, the figures and the sections, never the film. */
+  .index a {
+    position: relative;
+    display: grid;
+    grid-template-columns: 56px minmax(0, 5fr) minmax(0, 6fr) 28px;
+    column-gap: 32px;
+    align-items: baseline;
+    padding: 27px 0 29px;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .index .n {
+    color: var(--muted);
+    font: 400 0.8125rem/1 var(--font-mono);
+    letter-spacing: 0.08em;
+  }
+
+  .index .t {
+    font-size: 1.8125rem;
+    line-height: 1.15;
+    letter-spacing: -0.028em;
+  }
+
+  .index .r {
+    color: var(--ink-2);
+    font-size: 1.03125rem;
+    line-height: 1.5;
+    transition: color 0.3s ease;
+  }
+
+  .index .go {
+    align-self: start;
+    padding-top: 9px;
+    color: var(--muted);
+    transition:
+      color 0.3s ease,
+      transform 0.3s ease;
+  }
+
+  .index .go :global(.icon) {
+    width: 18px;
+    height: 18px;
+  }
+
+  .index a::after,
+  .index a::before {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .index a::after {
+    left: calc(var(--rail) - var(--gutter));
+    right: 0;
+    bottom: -1px;
+    height: var(--w);
+    background: #fff;
+    box-shadow: var(--glow);
+    clip-path: inset(-12px 100% -12px 0);
+    transition:
+      clip-path 0.6s cubic-bezier(0.6, 0, 0.3, 1),
+      opacity 0.2s ease;
+  }
+
+  .index a::before {
+    z-index: 1;
+    right: -4px;
+    bottom: -4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 12px 3px #fff;
+    transition: opacity 0.2s ease 0.45s;
+  }
+
+  .index a:is(:hover, :focus-visible) {
+    border-bottom-color: transparent;
+  }
+
+  .index a:is(:hover, :focus-visible)::after {
+    opacity: 1;
+    clip-path: inset(-12px 0 -12px 0);
+  }
+
+  .index a:is(:hover, :focus-visible)::before {
+    opacity: 1;
+  }
+
+  .index a:is(:hover, :focus-visible) .r,
+  .index a:is(:hover, :focus-visible) .go {
+    color: var(--ink);
+  }
+
+  .index a:is(:hover, :focus-visible) .go {
+    transform: translateX(6px);
+  }
+
+  /* The flagship: the words at the left, the proof at the right, the real
+     output of its terminal and three figures. */
+  .project {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 72px;
+    align-items: start;
+    margin-top: 80px;
+  }
+
+  .status {
+    color: var(--ink-2);
+  }
+
+  .project h3 {
+    margin: 22px 0;
+    font-size: clamp(2.125rem, 1.4rem + 1.6vw, 2.75rem);
+    font-weight: 300;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+  }
+
+  .pitch-line {
+    font-size: 1.3125rem;
+    line-height: 1.4;
+    letter-spacing: -0.012em;
+  }
+
+  .summary {
+    margin: 18px 0 22px;
+    color: var(--ink-2);
+    font-size: 1.03125rem;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 32px;
+  }
+
+  .proof {
+    position: relative;
+  }
+
+  .proof::before {
+    content: '';
+    position: absolute;
+    inset: -140px -80px auto -60px;
+    height: 420px;
+    background: radial-gradient(50% 50% at 62% 50%, #ffffff17, #ffffff00 70%);
+    pointer-events: none;
+  }
+
+  .terminal {
+    position: relative;
+    margin: 0;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #000;
+    box-shadow:
+      inset 0 0 0 1px #ffffff2e,
+      0 50px 90px -50px #000;
+  }
+
+  .term-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    box-shadow: 0 1px 0 #ffffff1c;
+    color: var(--muted);
+    font: 400 0.75rem/1 var(--font-mono);
+    letter-spacing: 0.08em;
+  }
+
+  .term-bar span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 8px #fff;
+  }
+
+  .terminal pre {
+    margin: 0;
+    padding: 20px 22px 24px;
+    overflow: hidden;
+    color: #b9b9b9;
+    font: 400 0.8125rem/1.8 var(--font-mono);
+    white-space: pre;
+  }
+
+  /* The lines are written as HTML (set:html), out of reach of scoped styles. */
+  .terminal :global(b) {
+    color: #fff;
+    font-weight: 500;
+  }
+
+  .terminal :global(.d) {
+    color: #8f8f8f;
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+    margin: 30px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .facts li {
+    padding-top: 16px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .facts b {
+    display: block;
+    font-size: clamp(2.125rem, 1.4rem + 1.6vw, 2.75rem);
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+
+  .facts span {
+    display: block;
+    margin-top: 10px;
+    color: var(--ink-2);
+    font-size: 0.90625rem;
+    line-height: 1.45;
+  }
+
+  /* The site itself, in one line. */
+  .project.second {
+    grid-template-columns: 170px minmax(0, 3fr) minmax(0, 5fr) auto;
+    gap: 32px;
+    align-items: baseline;
+    margin-top: 88px;
+    padding: 30px 0;
+    border-block: 1px solid var(--line-soft);
+  }
+
+  .second h3 {
+    margin: 0;
+    font-size: 1.8125rem;
+    font-weight: 400;
+    letter-spacing: -0.028em;
+  }
+
+  .second .pitch-line {
+    margin-bottom: 8px;
+    color: var(--ink-2);
+    font-size: 1.03125rem;
+  }
+
+  /* The strengths. */
+  .strengths {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 40px;
+    margin: 68px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .strengths > li {
+    padding-top: 22px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .n {
+    color: var(--muted);
+    font: 400 0.8125rem/1.4 var(--font-mono);
+    letter-spacing: 0.08em;
+  }
+
+  .strengths h3 {
+    margin: 40px 0 12px;
+    font-size: 1.5625rem;
+    font-weight: 400;
+    letter-spacing: -0.025em;
+  }
+
+  .strengths p:not(.n) {
+    margin-bottom: 18px;
+    color: var(--ink-2);
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+
+  /* The career, and the education beside it. */
+  .two {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 64px;
+    margin-top: 68px;
+  }
+
+  .steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .steps > li {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 24px;
+    padding: 26px 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .when {
+    padding-top: 5px;
+    color: var(--muted);
+    font: 400 0.8125rem/1.5 var(--font-mono);
+    letter-spacing: 0.06em;
+  }
+
+  .steps h3,
+  .school h3 {
+    font-size: 1.375rem;
+    font-weight: 400;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+
+  .where {
+    margin-top: 6px;
+    color: var(--ink-2);
+    font-size: 1rem;
+  }
+
+  .school {
+    padding-top: 26px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .school h3 {
+    margin: 22px 0 6px;
+  }
+
+  /* ------------------------------------------------------------ narrower
+     Under 1200 px the words of the first screen no longer fit beside its
+     buttons: everything stands on the axis, one under the other. */
+  @media (max-width: 1199px) {
+    .hero {
+      height: max(calc(100svh - 96px), 660px);
+      max-height: none;
+      min-height: 0;
+    }
+
+    .hero::after {
+      background:
+        linear-gradient(0deg, var(--bg) 0, #05050600 12%),
+        linear-gradient(0deg, #050506d0 0, #050506b0 30%, #05050600 62%),
+        linear-gradient(180deg, #050506b0 0, #05050600 16%);
+    }
+
+    .hero-text {
+      inset: calc(44% - 23px) 0 0;
+      padding: 0 var(--gutter);
+    }
+
+    h1 {
+      font-size: min(7vw, 84px);
+    }
+
+    .role {
+      margin-top: 12px;
+      font-size: clamp(1.125rem, 0.9rem + 0.8vw, 1.375rem);
+    }
+
+    .place {
+      position: static;
+      margin-top: 8px;
+    }
+
+    .rule {
+      margin: 18px 0;
+    }
+
+    .pitch {
+      position: static;
+      width: auto;
+      max-width: 30em;
+      margin-top: 18px;
+      text-align: center;
+      text-wrap: balance;
+    }
+
+    .cta {
+      margin-top: 22px;
+    }
+
+    .axis {
+      margin-top: 18px;
+      background: linear-gradient(180deg, #fff0 0, #fff 30px);
+    }
+
+    .strengths {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 900px) {
+    .project {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 44px;
+    }
+
+    .project.second {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .second .go-link {
+      justify-self: start;
+      margin-top: 8px;
+    }
+  }
+
+  /* ------------------------------------------------------------ phone
+     The still is the upright crop, the whole first screen holds the name on
+     one line, as in the film, then the role, the region, the tools, the
+     pitch and the two buttons side by side, with short words. */
+  @media (max-width: 700px) {
+    /* At least 640 px, so that on an iPhone with Safari's bars shown
+       (393 x 659) the two buttons stay whole on the first screen. */
+    .hero {
+      height: max(calc(100svh - 84px), 640px);
+    }
+
+    .hero-text {
+      top: calc(49.5% - 23px);
+    }
+
+    h1 {
+      font-size: min(11.4vw, 46px);
+      line-height: 1.05;
+      letter-spacing: -0.035em;
+    }
+
+    .place {
+      font-size: 0.6875rem;
+    }
+
+    .title-tools {
+      margin-right: -0.2em;
+      font-size: 0.6875rem;
+      line-height: 19px;
+      letter-spacing: 0.2em;
+    }
+
+    .title-tools li:nth-child(3)::after {
+      content: none;
+    }
+
+    .title-tools li:nth-child(4)::before {
+      content: '\A';
+      white-space: pre;
+    }
+
+    .pitch {
+      max-width: 310px;
+      font-size: 0.96875rem;
+      line-height: 1.45;
+    }
+
+    .cta {
+      flex-wrap: nowrap;
+      width: 100%;
+      max-width: 400px;
+      gap: 10px;
+    }
+
+    .cta > :global(*) {
+      flex: 1 1 0;
+      justify-content: center;
+      min-height: 50px;
+      padding: 0 8px;
+      gap: 8px;
+    }
+
+    .long {
+      display: none;
+    }
+
+    .short {
+      display: inline;
+    }
+
+    .figures {
+      --thread-top: 70px;
+      padding-top: 56px;
+    }
+
+    .descent {
+      height: 56px;
+    }
+
+    .joint {
+      top: 53.5px;
+      left: calc(50% - 3.5px);
+      width: 7px;
+      height: 7px;
+    }
+
+    .elbow {
+      top: 56px;
+      width: 13px;
+      height: 14px;
+      border-top-left-radius: 12px;
+    }
+
+    .bar {
+      top: 56px;
+      left: calc(var(--rail) + 12px);
+      right: calc(var(--gutter) + (100% - 2 * var(--gutter)) / 4);
+    }
+
+    .figs {
+      grid-template-columns: 1fr 1fr;
+      gap: 30px 0;
+    }
+
+    .figs > li {
+      padding: 34px 8px 0;
+    }
+
+    .figs > li:nth-child(n + 3) {
+      padding-top: 26px;
+      border-top: 1px solid var(--line-soft);
+    }
+
+    .figs > li:nth-child(n + 3)::before,
+    .figs > li:nth-child(n + 3)::after {
+      display: none;
+    }
+
+    .value .unit {
+      font-size: 0.35em;
+    }
+
+    .caption {
+      font-size: 0.90625rem;
+    }
+
+    .sec {
+      padding-top: 104px;
+    }
+
+    .head {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    .head .eyebrow {
+      margin-bottom: 20px;
+    }
+
+    .lede {
+      font-size: 1.09375rem;
+    }
+
+    .index {
+      margin-top: 40px;
+    }
+
+    .index a {
+      grid-template-columns: 1fr 22px;
+      column-gap: 12px;
+      row-gap: 6px;
+      padding: 20px 0 22px;
+    }
+
+    .index .n {
+      grid-column: 1 / -1;
+      font-size: 0.75rem;
+    }
+
+    .index .t {
+      font-size: 1.375rem;
+    }
+
+    .index .r {
+      grid-column: 1;
+      font-size: 0.9375rem;
+    }
+
+    .index .go {
+      grid-row: 2;
+      grid-column: 2;
+      padding-top: 4px;
+    }
+
+    .index a::after,
+    .index a::before {
+      display: none;
+    }
+
+    .index a:is(:hover, :focus-visible) {
+      border-bottom-color: var(--line-soft);
+    }
+
+    .project {
+      margin-top: 48px;
+    }
+
+    .pitch-line {
+      font-size: 1.15625rem;
+    }
+
+    .actions > :global(*) {
+      flex: 1 1 100%;
+      justify-content: center;
+      min-height: 52px;
+    }
+
+    .terminal pre {
+      padding: 16px 16px 18px;
+      font-size: 0.71875rem;
+    }
+
+    .terminal :global(.d) {
+      display: none;
+    }
+
+    .facts {
+      gap: 16px;
+    }
+
+    .facts span {
+      font-size: 0.8125rem;
+    }
+
+    .project.second {
+      margin-top: 56px;
+      padding: 24px 0 28px;
+    }
+
+    .second h3 {
+      font-size: 1.5rem;
+    }
+
+    .strengths {
+      grid-template-columns: 1fr;
+      gap: 0;
+      margin-top: 40px;
+    }
+
+    .strengths > li {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      padding: 18px 0 14px;
+    }
+
+    .strengths > li > * {
+      grid-column: 2;
+    }
+
+    .strengths .n {
+      grid-row: 1;
+      grid-column: 1;
+      padding-top: 7px;
+    }
+
+    .strengths h3 {
+      margin: 0 0 8px;
+      font-size: 1.375rem;
+    }
+
+    .two {
+      grid-template-columns: 1fr;
+      gap: 40px;
+      margin-top: 40px;
+    }
+
+    .steps > li {
+      grid-template-columns: 1fr;
+      gap: 2px;
+      padding: 20px 0;
+    }
+  }
+
+  /* A screen too short for the axis of the aisle (a phone on its side):
+     the words start under the header, so that the name, the role and the
+     tools stay on the first screen. */
+  @media (max-height: 520px) and (orientation: landscape) {
+    .hero-text {
+      top: 84px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .index a::after,
+    .index a::before,
+    .index .r,
+    .index .go {
+      transition: none;
+    }
+  }
+
+  /* ------------------------------------------------------------ paper
+     The page as words: no still, no line, no film; the name, the role and
+     the tools at the top, the pitch under them. */
   @media print {
-    .opening {
-      margin-top: 0;
+    .hero {
+      height: auto;
+      min-height: 0;
+      max-height: none;
+      margin: 0;
+      background: none;
     }
 
-    .who {
-      padding-top: 0;
+    .still,
+    .hero::after,
+    .axis,
+    .rule,
+    .cta,
+    .player,
+    .descent,
+    .joint,
+    .elbow,
+    .bar,
+    .figs > li::before,
+    .figs > li::after,
+    .index .go,
+    .proof::before,
+    .actions {
+      display: none;
     }
 
-    .screen,
-    .ctas {
-      display: none !important;
+    .hero-text {
+      position: static;
+      align-items: flex-start;
+      text-align: left;
     }
 
-    .section {
-      padding-top: var(--space-7);
+    h1 {
+      font-size: 2.5rem;
+      text-shadow: none;
+    }
+
+    .place,
+    .pitch {
+      position: static;
+      width: auto;
+      margin-top: var(--space-3);
+    }
+
+    .figures,
+    .sec {
+      padding-top: var(--space-6);
+    }
+
+    .terminal {
+      box-shadow: inset 0 0 0 1px var(--line);
+      background: none;
     }
   }
 </style>

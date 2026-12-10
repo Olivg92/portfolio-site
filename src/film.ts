@@ -1,10 +1,14 @@
 // The film « D'un seul trait » (one minute, black and white: the story of the
-// neon film told in the picture of « La salle »), played in the opening
-// of the home page: where its files are served from, under public/film/.
-// The page asks for the video only once the visitor scrolls towards it, so
-// its address is a data attribute, never a src the first load would fetch.
-// Its words are burned into the picture, in French; the subtitles say the
-// same, and the English ones translate them.
+// neon film told in the picture of « La salle »), played over the home page
+// when the visitor presses « Watch the film »: where its files are served
+// from, under public/film/. The page asks for the video only on that press,
+// so its addresses are data attributes, never a src the first load would
+// fetch. Its words are burned into the picture, in French; the subtitles say
+// the same, and the English ones translate them.
+//
+// The video files are not in git until their weight is agreed: put the web
+// renders at public/film/trait-1080.mp4 and .webm to serve them locally
+// (.gitignore keeps them out).
 import type { Lang } from './i18n';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');

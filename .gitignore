@@ -25,3 +25,8 @@ npm-debug.log*
 # repository; its entry only keeps a stray copy from being committed.
 CLAUDE.local.md
 PLAN.md
+
+# The film's video files, until their weight is agreed (src/film.ts): served
+# locally from here, never committed.
+public/film/*.mp4
+public/film/*.webm

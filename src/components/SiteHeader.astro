@@ -1,11 +1,12 @@
 ---
 // The top of every page: the name, which leads home, the way to the
 // projects, to the experience and to the contact links, the switch to the
-// same page in the other language, and a clock in the monospace, as in the
-// top right corner of the film: the time in Paris, to the second. It stays
-// at the top of the screen as the page scrolls, except in the guided tour,
-// whose drawing holds the top there.
+// same page in the other language, and LinkedIn, the way to reach me, from
+// the first screen on. It stays at the top of the screen as the page
+// scrolls, except in the guided tour, whose drawing holds the top there.
 import { getRelativeLocaleUrl } from 'astro:i18n';
+import Icon from './Icon.astro';
+import { links } from '../links';
 import { languages, ui, type Lang } from '../i18n';
 
 interface Props {
@@ -14,16 +15,18 @@ interface Props {
   path: string;
   /** Whether the header stays at the top of the screen. */
   sticky?: boolean;
+  /** Drawn over the film's still at the top of the home page: clear there. */
+  over?: boolean;
 }
 
-const { lang, path, sticky = true } = Astro.props;
+const { lang, path, sticky = true, over = false } = Astro.props;
 const t = ui[lang];
 const codes = Object.keys(languages) as Lang[];
 // Printed beside the name, for a reader holding the page: where the site is.
 const address = new URL(getRelativeLocaleUrl(lang), Astro.site).href.replace(/^https?:\/\//, '');
 ---
 
-<header class:list={['top', { sticky }]}>
+<header class:list={['top', { sticky, over }]}>
   <div class="bar">
     <div class="wrap in" data-address={address}>
       <a class="brand" href={getRelativeLocaleUrl(lang)}>Olivier Guandalini</a>
@@ -56,27 +59,13 @@ const address = new URL(getRelativeLocaleUrl(lang), Astro.site).href.replace(/^h
           ))
         }
       </nav>
-      <span class="clock" data-clock title={t.clock} aria-hidden="true" hidden></span>
+      <a class="in-link" href={links.linkedin} target="_blank" rel="noopener">
+        LinkedIn<span class="visually-hidden">{t.newTab}</span>
+        <Icon name="arrow-up-right" />
+      </a>
     </div>
   </div>
 </header>
-<script is:inline>
-  // The clock: the time in Paris, set on the second. Without script it is
-  // simply not there; it is a picture of the film, not information, so
-  // screen readers skip it. For anyone who asks for less motion it shows
-  // the minutes only, and changes once a minute.
-  for (const clock of document.querySelectorAll('[data-clock]')) {
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const time = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', ...(still ? {} : { second: '2-digit' }) });
-    const step = still ? 60000 : 1000;
-    const tick = () => {
-      clock.textContent = time.format(new Date());
-      setTimeout(tick, step - (Date.now() % step) + 5);
-    };
-    clock.hidden = false;
-    tick();
-  }
-</script>
 
 <style>
   /* The bar is drawn on an element inside the header, never on the header
@@ -103,10 +92,32 @@ const address = new URL(getRelativeLocaleUrl(lang), Astro.site).href.replace(/^h
     transition: opacity 0.4s ease;
   }
 
-  /* While the film fills the screen, the header steps aside (Home.astro). */
-  :global(html.on-film) .bar {
-    opacity: 0;
-    pointer-events: none;
+  /* On the home page, the bar is clear over the film's still at the top,
+     as the film has no bar; it darkens over the first 240 px of scroll.
+     Where the browser cannot tie this to the scroll, or for anyone who asks
+     for less motion, it is dark at once. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      .over .bar {
+        animation: bar-in linear both;
+      }
+
+      /* The timeline in a rule of its own, which wins: in the same rule,
+         the minifier folds it into the `animation` shorthand, which cannot
+         hold one, and the browser then drops the whole declaration. */
+      .top.over .bar {
+        animation-timeline: scroll(root);
+        animation-range: 0 240px;
+      }
+    }
+  }
+
+  @keyframes bar-in {
+    from {
+      border-bottom-color: transparent;
+      background-color: transparent;
+      backdrop-filter: blur(0);
+    }
   }
 
   .in {
@@ -189,22 +200,32 @@ const address = new URL(getRelativeLocaleUrl(lang), Astro.site).href.replace(/^h
     color: var(--muted);
   }
 
-  .clock {
-    font-family: var(--font-mono);
-    font-size: 0.9375rem;
-    letter-spacing: 0.04em;
-    font-variant-numeric: tabular-nums;
+  /* LinkedIn, edged with a thin line, as a ghost button, smaller. */
+  .in-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px #ffffff55;
     color: var(--ink);
-    min-width: 8ch;
-    text-align: right;
+    font-size: var(--text-s);
+    font-weight: 500;
+    text-decoration: none;
   }
 
-  @media (max-width: 359px) {
-    .in {
-      gap: var(--space-3);
-    }
+  .in-link :global(.icon) {
+    width: 12px;
+    height: 12px;
+  }
 
-    .clock {
+  .in-link:hover {
+    box-shadow: inset 0 0 0 1px var(--ink-2);
+  }
+
+  @media (max-width: 759px) {
+    .in-link {
       display: none;
     }
   }
@@ -228,7 +249,7 @@ const address = new URL(getRelativeLocaleUrl(lang), Astro.site).href.replace(/^h
 
     .links,
     .langs,
-    .clock {
+    .in-link {
       display: none;
     }
 

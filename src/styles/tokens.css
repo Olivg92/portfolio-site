@@ -94,9 +94,12 @@
   --shadow-lift: 0 0 0 1px #ffffff30;
 }
 
-@media (max-width: 479px) {
+/* On screen, the margins are wide enough to hold the thread of the home
+   and experience pages (global.css): 80 px on a wide screen, 28 px on a
+   phone. Paper keeps its own. */
+@media screen {
   :root {
-    --gutter: 16px;
+    --gutter: clamp(28px, 5.56vw, 80px);
   }
 }
 

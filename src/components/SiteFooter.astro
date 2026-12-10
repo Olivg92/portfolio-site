@@ -1,39 +1,149 @@
 ---
 // The bottom of every page, and its contact section: the header's "Contact"
-// link lands here, whatever the page. It is the film's last shot: the server
-// room seen from above, become a diagram, with the words where the film writes
-// the name, underlined by its line of light. Its links to the pages are the way around on a phone, where
-// the header has no room for them.
+// link lands here, whatever the page. It is the film's last shot, drawn in
+// lines rather than shown: the server room seen from above, become a diagram
+// (upright on a phone), then « Let's talk. » in large. On the pages the
+// thread runs down (`thread`), it comes into the diagram's « Code » box, then
+// turns at the very end to underline those words. Its links to the pages are
+// the way around on a phone, where the header has no room for them.
 import { getRelativeLocaleUrl } from 'astro:i18n';
-import { Image } from 'astro:assets';
 import Button from './Button.astro';
-import diagram from '../assets/film/schema.jpg';
 import { links } from '../links';
 import { cvFile, cvPath } from '../cv';
 import { ui, type Lang } from '../i18n';
 
 interface Props {
   lang: Lang;
+  /** The page's thread runs down to here, and ends under « Let's talk. ». */
+  thread?: boolean;
 }
 
-const { lang } = Astro.props;
+const { lang, thread = false } = Astro.props;
 const t = ui[lang];
+const s = t.schema;
 const year = new Date().getFullYear();
+
+// The diagram as the film draws it: the vault, the code, Terraform and
+// Argo CD from it to AWS, the 12 copies hanging from AWS above and below,
+// and the visitors coming in at the right.
+const columns = [311, 458, 605, 751, 898, 1045];
+const rows = [164, 218, 272, 326, 380, 434];
 ---
 
 <footer class="foot" id="contact" aria-labelledby="contact-title">
-  <div class="end">
-    <Image class="shot" src={diagram} alt="" widths={[960, 1440, 1920]} sizes="100vw" loading="lazy" />
-    <div class="reach reveal">
-      <h2 id="contact-title" class="eyebrow">{t.contact}</h2>
-      <p class="talk traced">{t.talk}</p>
-      <p class="text">{t.contactText}</p>
-      <ul class="cluster">
-        <li><Button href={links.linkedin}>LinkedIn</Button></li>
-        <li><Button href={links.github} variant="ghost">GitHub</Button></li>
-        <li class="cv"><Button href={cvPath(lang)} variant="ghost" download={cvFile(lang)}>{t.cv.short}</Button></li>
-      </ul>
+  <div class:list={['contact wrap', { threaded: thread }]}>
+    <h2 id="contact-title" class:list={['eyebrow', { branch: thread }]}>{t.contact}</h2>
+    <div class="plan">
+      <div class="wide">
+        <svg class="schema" viewBox="0 0 1280 352" role="img" aria-label={s.label}>
+          <defs>
+            <filter id="glow-wide" x="-10%" y="-30%" width="120%" height="160%">
+              <feGaussianBlur stdDeviation="3.2" result="b"></feGaussianBlur>
+              <feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
+            </filter>
+          </defs>
+          <g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" filter="url(#glow-wide)">
+            <rect x="24" y="52" width="52" height="52" fill="#ffffff0d"></rect>
+            <path d="M50 104V152"></path>
+            <rect x="0" y="152" width="120" height="80" fill="#ffffff08"></rect>
+            <path d="M120 172H264M120 212H264"></path>
+            <rect x="264" y="148" width="880" height="88" rx="16" fill="#ffffff07"></rect>
+            {
+              columns.map((x) => (
+                <>
+                  <rect x={x} y="44" width="52" height="76" fill="#ffffff12" />
+                  <rect x={x} y="264" width="52" height="76" fill="#ffffff12" />
+                  <path d={`M${x + 26} 120V148M${x + 26} 236V264`} />
+                </>
+              ))
+            }
+            <path d="M1144 192H1280"></path>
+          </g>
+          <g fill="#fff">
+            <circle cx="50" cy="152" r="3.4"></circle>
+            <circle cx="264" cy="172" r="3.4"></circle>
+            <circle cx="264" cy="212" r="3.4"></circle>
+            <circle cx="1144" cy="192" r="3.4"></circle>
+            {
+              columns.map((x) => (
+                <>
+                  <circle cx={x + 26} cy="148" r="3.4" />
+                  <circle cx={x + 26} cy="236" r="3.4" />
+                </>
+              ))
+            }
+            {[1176, 1202, 1228, 1254].map((x) => <circle cx={x} cy="192" r="3.4" />)}
+          </g>
+          <text x="24" y="38" font-size="19">Vault</text>
+          <text x="60" y="199" font-size="20" text-anchor="middle">Code</text>
+          <text x="192" y="160" font-size="17" text-anchor="middle">Terraform</text>
+          <text x="192" y="236" font-size="17" text-anchor="middle">Argo CD</text>
+          <text x="704" y="200" font-size="24" text-anchor="middle">AWS</text>
+          <text x="704" y="26" font-size="19" text-anchor="middle">Kubernetes · {s.replicas}</text>
+          <text x="1160" y="174" font-size="19">{s.visitors}</text>
+        </svg>
+      </div>
+      <div class="tall">
+        <svg class="schema" viewBox="0 0 327 560" role="img" aria-label={s.labelTall}>
+          <defs>
+            <filter id="glow-tall" x="-20%" y="-10%" width="140%" height="120%">
+              <feGaussianBlur stdDeviation="2.6" result="b"></feGaussianBlur>
+              <feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
+            </filter>
+          </defs>
+          <g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" filter="url(#glow-tall)">
+            <rect x="20" y="40" width="44" height="44" fill="#ffffff14"></rect>
+            <path d="M64 62H104"></path>
+            <rect x="104" y="30" width="120" height="60" fill="#ffffff10"></rect>
+            <path d="M136 90V154M192 90V154"></path>
+            <rect x="120" y="154" width="88" height="326" rx="14" fill="#ffffff0c"></rect>
+            {
+              rows.map((y) => (
+                <>
+                  <rect x="24" y={y} width="58" height="36" fill="#ffffff12" />
+                  <rect x="246" y={y} width="58" height="36" fill="#ffffff12" />
+                  <path d={`M82 ${y + 18}H120M208 ${y + 18}H246`} />
+                </>
+              ))
+            }
+            <path d="M164 480V548"></path>
+          </g>
+          <g fill="#fff">
+            <circle cx="104" cy="62" r="3"></circle>
+            <circle cx="136" cy="154" r="3"></circle>
+            <circle cx="192" cy="154" r="3"></circle>
+            <circle cx="164" cy="480" r="3"></circle>
+            {
+              rows.map((y) => (
+                <>
+                  <circle cx="120" cy={y + 18} r="3" />
+                  <circle cx="208" cy={y + 18} r="3" />
+                </>
+              ))
+            }
+            {[498, 514, 530].map((y) => <circle cx="164" cy={y} r="3" />)}
+          </g>
+          <text x="20" y="28" font-size="15">Vault</text>
+          <text x="164" y="66" font-size="17" text-anchor="middle">Code</text>
+          <text x="128" y="128" font-size="14" text-anchor="end">Terraform</text>
+          <text x="200" y="128" font-size="14">Argo CD</text>
+          <text x="164" y="322" font-size="18" text-anchor="middle">AWS</text>
+          <text x="24" y="504" font-size="14">Kubernetes</text>
+          <text x="304" y="504" font-size="14" text-anchor="end">{s.replicas}</text>
+          <text x="178" y="536" font-size="15">{s.visitors}</text>
+        </svg>
+      </div>
+      <p class="legend">{s.legend}</p>
     </div>
+    <p class="talk">{t.talk}</p>
+  </div>
+  <div class="wrap reach">
+    <p class="text">{t.contactText}</p>
+    <ul class="cluster">
+      <li><Button href={links.linkedin}>LinkedIn</Button></li>
+      <li><Button href={links.github} variant="ghost">GitHub</Button></li>
+      <li class="cv"><Button href={cvPath(lang)} variant="ghost" download={cvFile(lang)}>{t.cv.short}</Button></li>
+    </ul>
   </div>
   <div class="wrap base">
     <nav class="pages" aria-label={t.pages}>
@@ -53,80 +163,149 @@ const year = new Date().getFullYear();
 
 <style>
   .foot {
-    margin-top: var(--space-9);
     scroll-margin-top: 0;
   }
 
-  /* The film's last shot, the diagram at the top, faded into the page at both
-     ends and dark at the bottom, and the words there, at the left, where the
-     film writes the name. */
-  .end {
+  /* No margin above: on the pages it runs down, the thread goes on from
+     the last section into this one without a gap. */
+  .contact {
+    --thread-bottom: 20px;
+    padding-top: 150px;
+  }
+
+  .plan {
     position: relative;
-    display: grid;
-    align-items: end;
-    min-height: min(92vh, 960px);
-    overflow: hidden;
+    margin-top: 56px;
   }
 
-  .shot {
-    position: absolute;
-    inset: 0;
+  .tall {
+    display: none;
+  }
+
+  .wide,
+  .tall {
+    position: relative;
+  }
+
+  .schema {
+    display: block;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 12%;
+    height: auto;
+    overflow: visible;
   }
 
-  .end::before {
+  .schema text {
+    fill: #f4f4f4;
+    font-family: var(--font-ui);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  /* The thread comes into the diagram's « Code » box, from the margin. */
+  .threaded .wide::before {
     content: '';
     position: absolute;
-    inset: 0;
+    top: 54.5%;
+    left: calc(var(--rail) - var(--gutter));
+    width: calc(var(--gutter) - var(--rail));
+    height: var(--w);
+    margin-top: -1px;
+    background: #fff;
+    box-shadow: var(--glow);
+  }
+
+  .legend {
+    margin-top: 40px;
+    color: var(--ink-2);
+    font-size: 1.25rem;
+    letter-spacing: -0.01em;
+  }
+
+  /* « Let's talk. », in large, the last words of the page, underlined by a
+     line of light onto a point. Where the thread runs down, the line is the
+     thread itself: it turns at the foot of the margin and comes under the
+     words. */
+  .talk {
+    position: relative;
+    width: fit-content;
+    margin: 110px 0 0 -0.05em;
+    padding-bottom: 20px;
+    font-size: clamp(3.875rem, 0.6rem + 10.4vw, 9.25rem);
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.055em;
+  }
+
+  .talk::after,
+  .talk::before {
+    content: '';
+    position: absolute;
+    background: #fff;
+  }
+
+  .talk::after {
+    left: 0.05em;
+    right: -40px;
+    bottom: 4px;
+    height: var(--w);
+    box-shadow: var(--glow);
+  }
+
+  .talk::before {
     z-index: 1;
-    background:
-      linear-gradient(180deg, var(--bg), rgb(5 5 6 / 0) 18%),
-      linear-gradient(0deg, var(--bg) 0, rgb(5 5 6 / 0.9) 42%, rgb(5 5 6 / 0.15) 78%);
+    right: -44px;
+    bottom: 1px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    box-shadow: 0 0 14px 4px #fff;
+  }
+
+  .threaded .talk::after {
+    left: calc(var(--rail) + 16px - var(--gutter) + 0.05em);
+  }
+
+  .threaded::after {
+    content: '';
+    position: absolute;
+    left: var(--rail);
+    bottom: 4px;
+    width: 16px;
+    height: 16px;
+    border: var(--w) solid #fff;
+    border-top: 0;
+    border-right: 0;
+    border-bottom-left-radius: 14px;
+    filter: drop-shadow(0 0 5px #ffffffcc);
   }
 
   .reach {
-    position: relative;
-    z-index: 2;
-    display: grid;
-    justify-items: start;
-    gap: var(--space-4);
-    width: 100%;
-    max-width: calc(var(--page) + 2 * var(--gutter));
-    margin-inline: auto;
-    padding: var(--space-8) var(--gutter) var(--space-8);
-  }
-
-  .talk {
-    margin-top: var(--space-2);
-    font: 300 clamp(3.5rem, 2rem + 5.4vw, 7rem) / 1 var(--font-display);
-    letter-spacing: -0.025em;
+    padding-top: 54px;
   }
 
   .text {
     max-width: 30em;
-    color: var(--ink);
     font-size: 1.25rem;
-    font-weight: 500;
-    line-height: 1.45;
-    text-wrap: balance;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
   }
 
   .reach .cluster {
-    gap: var(--space-3);
-    margin-top: var(--space-4);
+    gap: 12px;
+    margin-top: 32px;
   }
 
   .base {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
+    align-items: baseline;
     gap: var(--space-2) var(--space-6);
-    padding-block: var(--space-6) var(--space-7);
+    margin-top: 120px;
+    padding-block: 28px 44px;
     border-top: 1px solid var(--line-faint);
-    font: 400 0.78rem/1.6 var(--font-mono);
+    background-clip: content-box;
+    font: 400 0.75rem/1.6 var(--font-mono);
     letter-spacing: 0.04em;
     color: var(--muted);
   }
@@ -134,7 +313,9 @@ const year = new Date().getFullYear();
   .pages {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
+    gap: var(--space-2) 28px;
+    font: 400 0.90625rem/1.6 var(--font-ui);
+    letter-spacing: 0;
   }
 
   .pages a,
@@ -152,68 +333,99 @@ const year = new Date().getFullYear();
     gap: 0 var(--space-5);
   }
 
-  /* On a phone, the diagram whole, across the top, and the words under it. */
-  @media screen and (max-width: 759px) {
-    .end {
-      min-height: 0;
-      padding-top: calc(56.25vw - 48px);
+  /* On a phone, the diagram stands upright, and the buttons go two by two. */
+  @media screen and (max-width: 700px) {
+    .contact {
+      padding-top: 104px;
     }
 
-    .shot {
-      bottom: auto;
-      height: auto;
-      aspect-ratio: 16 / 9;
+    .wide {
+      display: none;
     }
 
-    .end::before {
-      background:
-        linear-gradient(180deg, var(--bg), rgb(5 5 6 / 0) 12%),
-        linear-gradient(0deg, var(--bg) 0, rgb(5 5 6 / 0.92) 55%, rgb(5 5 6 / 0.1) 85%);
+    .tall {
+      display: block;
+      max-width: 400px;
+    }
+
+    .threaded .tall::before {
+      content: '';
+      position: absolute;
+      top: 11%;
+      left: calc(var(--rail) - var(--gutter));
+      width: calc(var(--gutter) - var(--rail) + 20px);
+      height: var(--w);
+      background: #fff;
+      box-shadow: var(--glow);
+    }
+
+    .legend {
+      margin-top: 28px;
+      font-size: 1.09375rem;
+    }
+
+    .talk {
+      margin-top: 64px;
+    }
+
+    .talk::after {
+      right: -18px;
+    }
+
+    .talk::before {
+      right: -21px;
+    }
+
+    .reach {
+      padding-top: 40px;
+    }
+
+    .reach .cluster > li {
+      flex: 1 1 40%;
+    }
+
+    .reach .cluster :global(.btn) {
+      justify-content: center;
+      width: 100%;
+      min-height: 52px;
+    }
+
+    .base {
+      flex-direction: column;
+      gap: 18px;
+      margin-top: 72px;
+    }
+
+    .meta {
+      line-height: 1.9;
     }
   }
 
   /* On paper, the contact only: where to write, with the addresses, and not
      the CV, which the paper already is. */
   @media print {
-    .cv {
+    .contact {
+      padding-top: var(--space-7);
+    }
+
+    .plan,
+    .talk,
+    .cv,
+    .base,
+    .threaded::after {
       display: none;
     }
 
     .foot {
-      margin-top: var(--space-7);
-      padding-block: var(--space-5) 0;
       break-inside: avoid;
     }
 
-    .end {
-      display: block;
-      min-height: 0;
-      text-align: left;
-    }
-
-    .end::before,
-    .shot,
-    .base {
-      display: none;
-    }
-
     .reach {
-      justify-items: start;
-      gap: var(--space-2);
-      padding: 0;
-    }
-
-    .talk {
-      display: none;
+      padding-top: var(--space-2);
     }
 
     .text {
-      color: var(--ink);
       font-size: var(--text-l);
-    }
-
-    .reach .cluster {
-      justify-content: start;
     }
   }
 </style>
