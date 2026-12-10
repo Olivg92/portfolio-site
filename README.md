@@ -8,10 +8,14 @@ shows.
 The site has the soul of « D'un seul trait », a one-minute film in black and white: at night,
 a laptop types `terraform apply`, and one line of white light leaves its screen, runs into a
 server room and lights the whole platform, until, seen from above, the room is a diagram and
-the line underlines the name. The same line runs through the site: it comes in from the left
-edge of the screen and underlines each title on a point of light. The home page opens on the
-name, the role and a plain sentence, then the figures, then the film itself; then the two
-projects, the strengths, the career, and the contact on the film's last shot, the diagram. The guided tour of platform-eks-gitops walks through the project command by
+the line underlines the name. The site is « The thread »: its first screen is the end of the
+film « La salle », the aisle of the server room out of focus, with the name, the role and the
+tools over it as the film's last title, then the film and the CV. Under the buttons a line of
+light is born on the floor; it carries the four figures, then runs down the margin of the
+whole page, each section branching off it, and turns at the end to underline « Let's talk. »
+under the film's diagram, drawn in lines. Between them: the seven problems solved at work, the
+two projects (the flagship with the real output of its terminal), the strengths and the
+career. The guided tour of platform-eks-gitops walks through the project command by
 command. The experience page tells what I do at work as problems solved, then the tools, the path
 and the education.
 
@@ -29,13 +33,14 @@ and the education.
   panels edged with a faint line rather than glass, every text colour at 7:1 or more. Two
   accents only, used sparingly, as in the film: the red of a replica that fails and the blue of
   Kubernetes bringing it back; white is what works, as the light bar of a server. On the
-  experience page each solved problem tells its story in those three: the problem in red, what
-  I did in blue, the result in white. Every logo is white or grey on screen, in its own colours
+  experience page each solved problem gives its title and its result first, in white, then
+  the problem under a red light and what I did under a blue one. Every logo is white or grey on screen, in its own colours
   on paper. The guided tour's drawing keeps its signal colours, where each one carries a
   meaning (GitOps, traffic, secrets, alerts). The header is a dark bar with the name, the
-  pages, EN / FR and a clock in the monospace, the time in Paris, as in the corner of the film;
-  it stays at the top of the screen, except in the tour, whose drawing holds the top there, and
-  steps aside while the film fills the screen.
+  pages, EN / FR and LinkedIn; it stays at the top of the screen, except in the tour, whose
+  drawing holds the top there. On the home page it is clear over the film's still, and darkens
+  as the page scrolls (where the browser ties that to the scroll). Tools are words, each with a
+  dotted underline that opens its card: no pills, no logos.
 - **Drawings computed at build time.** The logos in
   [`src/logos.ts`](src/logos.ts) come from Simple Icons, the AWS Architecture Icons and the
   External Secrets repository, inline so that they cost no request.
@@ -61,27 +66,29 @@ and the education.
   line at the foot of the card, growing and fading in, and folds back the same way: a native
   `<details>`, no script. A wide screen shows every story beside its title, as before, and so
   does paper. The page has no entrance of its own: its first screen is there at once.
-- **The film, in the opening of the home page.** The home page opens on one screen, pinned
-  while the page scrolls through four screens' worth, played in three moments: the name, which
-  fades and goes back, then the four figures, which rise and count up, then the film, hidden
-  until there. Its line of light comes in from the left edge of the screen, as it leaves the
-  laptop in the film, and runs across while a counter lights the 12 servers, then splits in two
-  lines of light that part like a curtain on the film, which opens
-  to the largest 16:9 the screen holds, nothing of it cut, and plays, muted, in a loop, with a
-  button to pause it and one to turn the sound on (WCAG 2.2.2). The scene follows the scroll
-  with a slight lag, like a camera, drawn on animation frames only while it moves; the figures
-  count on timers. The video is asked for only once the visitor scrolls, never on the first
-  load; its files are served from `public/film/` ([`src/film.ts`](src/film.ts)), its subtitles
-  in both languages beside it, the French ones those of the film, the English ones their
-  translation. Where motion is not welcome, or the screen is too short to hold the name whole
-  (a phone on its side), nothing is pinned: the film is a still in the page with a button that
-  plays it, with its sound and the browser's controls. Without script there is no film, which
-  needs one to load, and everything else is there.
-- **Motion that hides nothing.** Below the opening, blocks rise into view as the page scrolls,
+- **The first screen, and the film on demand.** The home page opens on the end of the film « La
+  salle »: its still, out of focus ([`src/assets/film/allee.jpg`](src/assets/film/allee.jpg),
+  an upright crop on a phone), and over it, as real text, the name, the role, the five tools in
+  small capitals, then « Watch the film » and the CV; the sentence at the bottom left, as a
+  caption, the region at the bottom right. Its entrance is CSS only and plays once, in 2.4 s:
+  the name comes into focus, the role and the tools rise, then the buttons, and a line of light
+  is born on the floor under them, down to the figures. For anyone who asks for less motion,
+  everything is in place at once. Nothing holds the scroll. The film plays over the page, in a
+  `<dialog>` with the browser's own controls and its sound, only on a press of « Watch the
+  film »: the video is not asked for before. Its files are served from `public/film/`
+  ([`src/film.ts`](src/film.ts)), its subtitles in both languages beside it. Without script
+  the button is not there, and everything else is.
+- **The thread.** A line of white light runs down the margin of the home and experience pages
+  ([`src/styles/global.css`](src/styles/global.css), `.threaded`): each block draws its own
+  length of it, a section's label branches off it on a point of light, the figures hang from
+  it, and it ends under « Let's talk. » in the contact. Where the browser ties an animation to
+  the scroll and motion is welcome, each length draws itself down as it comes into view. On
+  paper it is not there.
+- **Motion that hides nothing.** Below the first screen, blocks rise into view as the page scrolls,
   and what they hold follows in order, as on a product page. A few lines of script in the
   layout mark each block as it comes into view, and CSS plays the animation. Without script, or
   for anyone who asks for less motion, everything is simply there and still. Nothing moves
-  forever: the invitation to scroll fills its line twice, then stays. A block on its way is
+  forever. A block on its way is
   nearly transparent, never fully: Safari on iPhone drops the click of a tap during which a link
   or a button turns visible from opacity 0, so a tap on a chip while the next blocks arrive
   would only close the open card. On a touch screen the light of the page fades before the top
@@ -132,7 +139,7 @@ and the education.
   site, no employer: no `worksFor`, no affiliation. Google Search Console and Bing Webmaster
   Tools verify the domain by a DNS record, so nothing of theirs lives in this repository.
 - **Fonts served by the site itself.** The two faces of the film: Inter for every sentence and
-  heading, and Fira Code for the small labels in capitals, the clock, the terminal transcripts
+  heading, and Fira Code for the small labels in capitals, the terminal transcripts
   of the tour and the labels of its drawing. They come from their Fontsource packages through
   Astro's font settings, Latin subset only, both preloaded, with fallback faces resized to each
   font's metrics so the text does not move when it arrives. No request leaves the site.
@@ -177,8 +184,8 @@ Every pull request runs them, and a failure blocks the merge:
 | What search engines read | [`scripts/check-seo.mjs`](scripts/check-seo.mjs), reading the build: `robots.txt` names a sitemap of this build; the sitemap lists every indexable page, each with both languages, and nothing else; each such page has a title, a description, a canonical address pointing at itself and its `hreflang` links; the 404 asks not to be indexed and stays out; the structured data parses, the home pages describe Olivier with his LinkedIn and GitHub, and it has no `worksFor`, `affiliation`, `employee` or `memberOf` key, under any prefix |
 | The CV, as a PDF | [`scripts/cv-pdf.mjs`](scripts/cv-pdf.mjs) in Chrome, from the served build, before the dead-link check: one PDF per language, exactly one A4 page, the site's fonts embedded and no other, links only to the site, LinkedIn and GitHub, none of the names in the `CV_FORBIDDEN` secret, no bookmark reading its title twice; and the experience page printed on three A4 pages at most |
 | Links to other sites | [`scripts/check-new-tab.mjs`](scripts/check-new-tab.mjs), reading the built pages: every link to another site opens in a new tab, with `rel="noopener"`, and says so to screen readers; no link within the site does |
-| The experience page: its solved problems folded on a phone, and the page at rest | [`scripts/check-experience.mjs`](scripts/check-experience.mjs) with Playwright, in Chrome and in WebKit, on a wide screen and on a phone: on a phone, each problem folded, unfolded whole by a tap, lit as it comes into view, folded again by a second tap; every story beside its title on a wide screen, and on paper; saved as a PDF in Chrome, three A4 pages at most; in Chrome, screen readers get the stories and skip a folded one; no entrance of its own: the title, its words, the CV and the four figures there and still from the first moment, with all they hold, the first figures above the fold of an iPhone, no tile fully transparent, nothing in 3D once still (Safari would paint it over the sticky header), no figure past its tile from 320 to 1000 px at 100 % and 125 % text; for a reader who asks for less motion nothing moves and everything is there, and so without script (in Chrome) |
-| The opening of the home page | [`scripts/check-motion.mjs`](scripts/check-motion.mjs) with Playwright, in Chrome and in WebKit, on a wide screen, a tablet upright and on its side, a phone upright and on its side, and a 320 px phone, in both languages: at the top the opening is pinned, the name whole, cut neither by the screen nor by the header, the figures and the film out of sight and the video not asked for; a third down, the figures are in, each at the value of the HTML after counting up; nine tenths down, the film fills the screen at the largest 16:9, nothing cut, the video asked for (WebM, then MP4), the header out of the way and the film's pause and sound buttons on the screen and named; past the opening the header is back; "Watch the film" takes the page to the film, open; a screen too short to hold the name (a phone on its side) rests, with the film as a still and a button that plays it, as it does for anyone who asks for less motion; without script there is no film and nothing hidden; nothing reaches past the sides, here or on the other pages, and nothing on the home page runs forever |
+| The experience page: its solved problems folded on a phone, and the page at rest | [`scripts/check-experience.mjs`](scripts/check-experience.mjs) with Playwright, in Chrome and in WebKit, on a wide screen and on a phone: on a phone, each problem folded, unfolded whole by a tap, lit as it comes into view, folded again by a second tap; every story beside its title on a wide screen, and on paper; saved as a PDF in Chrome, three A4 pages at most; in Chrome, screen readers get the stories and skip a folded one; no entrance of its own: the title, its words, the CV and the four figures there and still from the first moment, with all they hold, the first figures above the fold of an iPhone, no block fully transparent, nothing in 3D once still (Safari would paint it over the sticky header), no figure past its column from 320 to 1000 px at 100 % and 125 % text; for a reader who asks for less motion nothing moves and everything is there, and so without script (in Chrome) |
+| The first screen of the home page | [`scripts/check-motion.mjs`](scripts/check-motion.mjs) with Playwright, in Chrome and in WebKit, on a wide screen, a tablet upright and on its side, a phone upright and on its side, and a 320 px phone, in both languages: the entrance ends, and nothing on the home page runs forever; the name, the role and the tools whole on the screen, under the header, and the two buttons too where the screen is tall enough, nothing cut at the sides; the four figures under the first screen; the video not asked for until « Watch the film » is pressed, which opens the film over the page with its two sources (WebM, then MP4), and Escape closes it, paused; for anyone who asks for less motion nothing moves and everything is there, and without script everything but the film's button; nothing reaches past the sides, here or on the other pages |
 | Performance, accessibility, best practices, SEO | Lighthouse CI on every page, in both languages, 90 or more on each |
 
 Actions are pinned by commit, and Dependabot raises the pull requests that move them. The tour
@@ -211,19 +218,18 @@ src/
 ├── cv.ts                 # the one-page CV's words, and the names of its PDFs
 ├── structured.ts         # the JSON-LD of the home page: who the site is about
 ├── film.ts               # where the film's files are served from
-├── assets/film/          # stills from the film: the laptop, the room from above, the diagram
+├── assets/film/          # the still of the first screen, from the film « La salle », wide and upright
 ├── layouts/Base.astro    # metadata, fonts, language links, header and footer
 ├── components/
-│   ├── Home.astro        # the home page: the opening and its film, then projects, strengths, career
-│   ├── Tile.astro        # a panel, the block of the home and experience pages
-│   ├── ProjectCard.astro # one project, with its stack, its tour and its code
+│   ├── Home.astro        # the home page: the first screen and its film, the figures, problems solved, projects, strengths, career
+│   ├── Tile.astro        # a panel, as the guided tour closes
 │   ├── Experience.astro  # the experience page, shared by both languages
 │   ├── ToolChip.astro    # a tool's chip, with the card it opens
 │   ├── ToolCard.astro    # that card: a popover, a sheet at the bottom of a phone
 │   ├── Tour.astro        # the guided tour, and the one script of the site
 │   ├── TourScene.astro   # the drawing of the tour
-│   ├── SiteHeader.astro  # name, pages, EN/FR switch, the clock of Paris
-│   ├── SiteFooter.astro  # the contact section on the film's diagram, on every page
+│   ├── SiteHeader.astro  # name, pages, EN/FR switch, LinkedIn
+│   ├── SiteFooter.astro  # the contact section: the film's diagram in lines, « Let's talk. », on every page
 │   ├── Button.astro      # a link styled as a button, primary or ghost
 │   ├── Chip.astro        # a short label: a technology with its logo, a status
 │   ├── Terminal.astro    # a transcript, coloured as a terminal shows it
@@ -243,7 +249,7 @@ scripts/
 ├── check-tour.mjs        # the guided tour, clicked through in Chrome
 ├── check-cards.mjs       # the tool cards, in Chrome and WebKit
 ├── check-experience.mjs  # the experience page: folded and unfolded, and at rest, in Chrome and WebKit
-├── check-motion.mjs      # the opening of the home page and its film, in Chrome and WebKit
+├── check-motion.mjs      # the first screen of the home page and its film, in Chrome and WebKit
 ├── check-new-tab.mjs     # links to other sites open in a new tab, read from the build
 ├── check-seo.mjs         # robots.txt, sitemap, metadata and structured data, read from the build
 ├── cv-pdf.mjs            # the CV, one PDF per language, printed from its print-only page
