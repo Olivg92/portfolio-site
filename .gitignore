@@ -26,7 +26,7 @@ npm-debug.log*
 CLAUDE.local.md
 PLAN.md
 
-# The film's video files, until their weight is agreed (src/film.ts): served
-# locally from here, never committed.
-public/film/*.mp4
-public/film/*.webm
+# The film's files (src/film.ts), until its new cut is rendered: served
+# locally from here, then committed once, all at the same time.
+public/film/en/
+public/film/fr/

@@ -81,7 +81,8 @@ and the education.
   sight. The video is asked for on the first scroll only, never as the page loads: the 1440p
   where the screen is more than 1920 real pixels wide, the 1080p elsewhere, in the page's
   language, as its words are burned into the picture ([`src/film.ts`](src/film.ts),
-  `public/film/en/` and `public/film/fr/`, with subtitles). « Watch the film » goes to it and
+  `public/film/en/` and `public/film/fr/`, with subtitles; not in git until the film's new cut
+  is rendered). « Watch the film » goes to it and
   plays it from the start with its sound. For anyone who asks for less motion, on a screen too
   short (a phone on its side), or without script, nothing is pinned and nothing plays by
   itself: the name, the figures, then the film as a still with a button (without script, its
@@ -277,7 +278,7 @@ scripts/
 ├── og-images.mjs         # the pictures of link previews
 └── lib/cdp.mjs           # a minimal Chrome DevTools client
 public/og/                # the pictures, one per page and language
-public/film/              # the film, one folder per language: 1440p and 1080p MP4, subtitles, posters
+public/film/              # the film, one folder per language: 1440p and 1080p MP4, subtitles, posters (not in git yet)
 .github/workflows/
 ├── ci.yml                # the checks above
 └── deploy.yml            # build, then publish to GitHub Pages
