@@ -27,24 +27,25 @@ export default defineConfig({
       filter: (page) => !/^\/(404|(fr\/)?cv\/print)/.test(new URL(page).pathname),
     }),
   ],
-  // Bricolage Grotesque for headings, Manrope for text, Geist Mono for the
-  // terminal transcripts of the guided tour, served by this site rather than
-  // by a font CDN. The files come from the Fontsource packages, Latin subset
-  // only: it covers English and French. Bricolage comes with its optical size
-  // axis, which draws large headings tighter than small ones. Astro adds the
+  // The three faces of the film « D'un seul trait », served by this site
+  // rather than by a font CDN: Inter Tight for every sentence and heading,
+  // Instrument Serif for the name and the contact's last word, as the film
+  // writes the name, and Geist Mono for the small labels in capitals, the
+  // clock and the terminal transcripts. The files come from the Fontsource
+  // packages, Latin subset only: it covers English and French. Astro adds the
   // preload links, and fallback faces sized like each font so the text does
   // not jump when it arrives.
   fonts: [
     {
       provider: fontProviders.local(),
-      name: 'Bricolage Grotesque',
-      cssVariable: '--font-bricolage',
+      name: 'Inter Tight',
+      cssVariable: '--font-inter-tight',
       fallbacks: ['system-ui', 'sans-serif'],
       options: {
         variants: [
           {
-            src: ['@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-opsz-normal.woff2'],
-            weight: '200 800',
+            src: ['@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2'],
+            weight: '100 900',
             style: 'normal',
           },
         ],
@@ -52,14 +53,14 @@ export default defineConfig({
     },
     {
       provider: fontProviders.local(),
-      name: 'Manrope',
-      cssVariable: '--font-manrope',
-      fallbacks: ['system-ui', 'sans-serif'],
+      name: 'Instrument Serif',
+      cssVariable: '--font-instrument-serif',
+      fallbacks: ['Georgia', 'serif'],
       options: {
         variants: [
           {
-            src: ['@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2'],
-            weight: '200 800',
+            src: ['@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2'],
+            weight: '400',
             style: 'normal',
           },
         ],

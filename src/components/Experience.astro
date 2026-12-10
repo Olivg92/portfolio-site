@@ -317,8 +317,8 @@ const whole = (text: string) => text.split(/(\S+-\S+)/);
 
   .big {
     color: var(--ink);
-    font: 800 min(clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem), 36cqi) / 1 var(--font-display);
-    letter-spacing: -0.04em;
+    font: 600 min(clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem), 36cqi) / 1 var(--font-display);
+    letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
@@ -329,20 +329,33 @@ const whole = (text: string) => text.split(/(\S+-\S+)/);
     letter-spacing: 0;
   }
 
-  /* The one figure in a gradient, as on the home page: every stop reads at
-     3:1 or more as large text, and `color` stays the accent, which is what
-     contrast checks read. Solid where colours are forced, and on paper. */
+  /* Each figure lit at its foot in a colour of the film, in its order:
+     Terraform, Kubernetes, Argo CD, Vault. */
+  .numbers > :nth-child(1) {
+    --tone: var(--tf);
+  }
+
+  .numbers > :nth-child(2) {
+    --tone: var(--k8s);
+  }
+
+  .numbers > :nth-child(3) {
+    --tone: var(--argo);
+  }
+
+  .numbers > :nth-child(4) {
+    --tone: var(--vault);
+  }
+
+  .tile.stat {
+    box-shadow:
+      inset 0 -2px 0 var(--tone),
+      0 14px 24px -20px var(--tone);
+  }
+
+  /* The first figure, as every other: in the ink of the page. */
   .grad {
-    color: var(--accent);
-    background: linear-gradient(
-      120deg,
-      var(--accent),
-      color-mix(in srgb, var(--violet) 55%, var(--accent)) 45%,
-      color-mix(in srgb, var(--cyan) 70%, var(--accent))
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: var(--ink);
   }
 
   @media (forced-colors: active) {
@@ -429,14 +442,14 @@ const whole = (text: string) => text.split(/(\S+-\S+)/);
   }
 
   .index {
-    color: var(--accent);
-    font: 800 1rem / 1 var(--font-display);
+    color: var(--muted);
+    font: 500 0.875rem / 1 var(--font-mono);
+    letter-spacing: var(--label-track);
     font-variant-numeric: tabular-nums;
   }
 
   .rail h3 {
     font-size: clamp(1.375rem, 1.1rem + 1vw, 1.75rem);
-    font-weight: 800;
   }
 
   .story {
@@ -452,13 +465,14 @@ const whole = (text: string) => text.split(/(\S+-\S+)/);
     border-left: 2px solid var(--line-soft);
   }
 
-  /* The labels of the story, as the tiles' small labels: grey caps. Scoped
-     here on purpose, never global: the guided tour has a `.cap` of its own. */
+  /* The labels of the story, as the film names its shots: grey capitals in
+     the monospace. Scoped here on purpose, never global: the guided tour
+     has a `.cap` of its own. */
   dt,
   .cap {
     color: var(--muted);
-    font: 700 var(--label) / 1.4 var(--font-ui);
-    letter-spacing: 0.08em;
+    font: 500 var(--label) / 1.4 var(--font-mono);
+    letter-spacing: var(--label-track);
     text-transform: uppercase;
   }
 
@@ -467,17 +481,37 @@ const whole = (text: string) => text.split(/(\S+-\S+)/);
     color: var(--ink-2);
   }
 
+  /* The three moments of the film's failure, on each story: the problem in
+     the red of the replica that fails, what I did in the blue of its
+     restart, and the result in the white of a server that works. */
+  .story > div:first-child {
+    border-left-color: var(--red-light);
+  }
+
+  .story > div:first-child dt {
+    color: var(--red);
+  }
+
+  .story > div:nth-child(2) {
+    border-left-color: var(--blue-light);
+  }
+
+  .story > div:nth-child(2) dt {
+    color: var(--cyan);
+  }
+
   .story > .result {
-    border-left-color: var(--green);
+    border-left-color: var(--ink);
+    box-shadow: -6px 0 12px -8px var(--ink);
   }
 
   .result dt {
-    color: var(--green);
+    color: var(--ink);
   }
 
   .result dd {
     color: var(--ink);
-    font-weight: 650;
+    font-weight: 500;
   }
 
   /* The problem, what I did and the result, each as it comes into view
@@ -509,8 +543,8 @@ const whole = (text: string) => text.split(/(\S+-\S+)/);
     min-height: 48px;
     padding-top: var(--space-4);
     border-top: 1px solid var(--line-soft);
-    color: var(--accent);
-    font: 700 0.95rem / 1.3 var(--font-ui);
+    color: var(--ink);
+    font: 500 0.95rem / 1.3 var(--font-ui);
     list-style: none;
     cursor: pointer;
     transition: margin-bottom 0.45s var(--ease-reveal);
@@ -527,10 +561,10 @@ const whole = (text: string) => text.split(/(\S+-\S+)/);
     flex: none;
     width: 32px;
     height: 32px;
-    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    border: 1px solid var(--line-soft);
     border-radius: 50%;
-    background: color-mix(in srgb, var(--surface) 70%, transparent);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--violet) 14%, transparent);
+    background: var(--surface);
+    box-shadow: 0 0 10px -2px rgb(255 255 255 / 0.35);
     transition:
       background-color 0.2s ease,
       border-color 0.2s ease;
@@ -660,11 +694,11 @@ const whole = (text: string) => text.split(/(\S+-\S+)/);
     position: absolute;
     top: 0.6em;
     left: 2px;
-    width: 8px;
-    height: 8px;
     border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+    width: 6px;
+    height: 6px;
+    background: var(--ink);
+    box-shadow: 0 0 8px rgb(255 255 255 / 0.7);
   }
 
   .lines li:has(> :global(.chip))::before {
@@ -687,25 +721,25 @@ const whole = (text: string) => text.split(/(\S+-\S+)/);
   }
 
   .tile.column {
-    --tone: var(--green);
+    --tone: var(--ink);
     display: grid;
     align-content: start;
     gap: var(--space-4);
   }
 
   .tile.column[data-tone='cyan'] {
-    --tone: var(--cyan);
+    --tone: var(--ink-2);
   }
 
-  /* Where the tools are used, as a tile's small label, in the colour that
-     says it: green for production, cyan for the projects. */
+  /* Where the tools are used, as a tile's small label: white for
+     production, grey for the projects. */
   .column h3 {
     display: flex;
     align-items: center;
     gap: var(--space-3);
     color: var(--tone);
-    font: 700 var(--label) / 1.4 var(--font-ui);
-    letter-spacing: 0.08em;
+    font: 500 var(--label) / 1.4 var(--font-mono);
+    letter-spacing: var(--label-track);
     text-transform: uppercase;
   }
 
@@ -772,8 +806,9 @@ const whole = (text: string) => text.split(/(\S+-\S+)/);
 
   .when {
     grid-area: when;
-    color: var(--accent);
-    font: 800 1rem / 1.4 var(--font-display);
+    color: var(--muted);
+    font: 400 0.8125rem / 1.6 var(--font-mono);
+    letter-spacing: 0.04em;
   }
 
   .steps h3 {

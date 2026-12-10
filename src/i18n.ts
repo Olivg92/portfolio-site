@@ -33,6 +33,8 @@ type Strings = {
   /** Read by screen readers after a link to another site. */
   newTab: string;
   builtWith: string;
+  /** What the clock of the header is, on hover. */
+  clock: string;
   takeTour: string;
   /** The CV as a PDF: the button on the experience page, in the footer, and
    *  the shorter call of the home page (`cta`), which fits beside LinkedIn. */
@@ -44,16 +46,29 @@ type Strings = {
     /** The plain sentence under the name. */
     pitch: string;
     linkedin: string;
-    facts: { label: string; open: string; years: string; place: string; languages: string };
+    facts: { years: string; place: string; languages: string };
     /** Each figure's label, what a screen reader says instead of the figure,
      *  and the words under it. The figures themselves come from
      *  experience.ts (and the demo's from Home.astro): change both together. */
     numbers: Record<NumberId, { cap: string; spoken: string; caption: string }>;
-    flagship: string;
-    stack: string;
-    /** The CV tile: the file's language, and the link to the other one. */
-    cvFormat: string;
-    cvOther: string;
+    /** The film « D'un seul trait », in the opening of the page: the button that
+     *  goes to it, its label, what scrolling does, its controls, and what it
+     *  shows, for screen readers. */
+    film: {
+      watch: string;
+      label: string;
+      title: string;
+      /** What the counter over the film counts. */
+      count: string;
+      cue: string;
+      pause: string;
+      play: string;
+      sound: string;
+      soundOn: string;
+      next: string;
+      about: string;
+    };
+    numbersTitle: string;
     strengths: { eyebrow: string; title: string; items: Record<StrengthId, { title: string; text: string }> };
     /** `more` is told how many problems the experience page solves, so the
      *  number never goes stale. */
@@ -131,11 +146,12 @@ export const ui: Record<Lang, Strings> = {
     source: 'Source of this site',
     newTab: '(opens in a new tab)',
     builtWith: 'Built with Astro, hosted on GitHub Pages',
+    clock: 'The time in Paris',
     takeTour: 'Take the guided tour',
     cv: { download: 'Download my CV (PDF)', short: 'My CV (PDF)', cta: 'Download my CV' },
     jobTitle: 'DevOps and SRE engineer',
     previewAlt: {
-      home: 'Olivier Guandalini, DevOps and SRE engineer in the Paris area: the first tiles of his home page, with his CV, 400+ Linux servers in production and his flagship project',
+      home: 'Olivier Guandalini, DevOps and SRE engineer in the Paris area: the first screen of his home page, at night in neon, with what he does in one sentence, his film, his CV and his tools',
       tour: 'A step of the guided tour of platform-eks-gitops: the drawing of the platform beside what make local-up printed',
       experience: 'What Olivier Guandalini runs in production, in numbers: 400+ on-prem Linux servers, a Kubernetes cluster in about 15 minutes',
     },
@@ -143,8 +159,6 @@ export const ui: Record<Lang, Strings> = {
       pitch: 'I keep critical services running, and turn the infrastructure behind them into code.',
       linkedin: 'Message me on LinkedIn',
       facts: {
-        label: 'At a glance',
-        open: 'Open to a conversation',
         years: '4 years of experience',
         place: 'Paris area',
         languages: 'French · professional English',
@@ -155,10 +169,21 @@ export const ui: Record<Lang, Strings> = {
         mentor: { cap: 'Mentoring', spoken: '2', caption: 'apprentices trained up to full autonomy' },
         clone: { cap: 'Demo', spoken: '4 minutes 33 seconds', caption: 'to start my demo platform from scratch, every check green' },
       },
-      flagship: 'Flagship project',
-      stack: 'Tech stack',
-      cvFormat: 'PDF · English',
-      cvOther: 'My CV in French',
+      film: {
+        watch: 'Watch the film · 1 min',
+        label: 'The film',
+        title: 'In one line',
+        count: 'Servers',
+        cue: 'Scroll · the line goes on',
+        pause: 'Pause the film',
+        play: 'Play the film',
+        sound: 'Turn the sound on',
+        soundOn: 'Sound on',
+        next: 'Continue',
+        about:
+          'A one-minute film in neon light. In a terminal, terraform apply, and one line of light leaves the screen. It draws the whole platform: the network on AWS, 13 servers, Kubernetes, the vault, 13 copies of the app, the visitors. One copy fails; Kubernetes restarts it on its own. Seen from above, the platform is a diagram, and the line underlines the name.',
+      },
+      numbersTitle: 'In numbers',
       strengths: {
         eyebrow: 'Strengths',
         title: 'What I bring to a team',
@@ -260,11 +285,12 @@ export const ui: Record<Lang, Strings> = {
     source: 'Code source de ce site',
     newTab: "(s'ouvre dans un nouvel onglet)",
     builtWith: 'Construit avec Astro, hébergé sur GitHub Pages',
+    clock: "L'heure à Paris",
     takeTour: 'Faire la visite guidée',
     cv: { download: 'Télécharger mon CV (PDF)', short: 'Mon CV (PDF)', cta: 'Télécharger mon CV' },
     jobTitle: 'Ingénieur DevOps et SRE',
     previewAlt: {
-      home: "Olivier Guandalini, ingénieur DevOps et SRE en région parisienne\u00a0: les premières tuiles de sa page d'accueil, avec son CV, 400+ serveurs Linux en production et son projet phare",
+      home: "Olivier Guandalini, ingénieur DevOps et SRE en région parisienne\u00a0: le premier écran de sa page d'accueil, la nuit en néon, avec ce qu'il fait en une phrase, son film, son CV et ses outils",
       tour: "Une étape de la visite guidée de platform-eks-gitops\u00a0: le schéma de la plateforme à côté de ce qu'a affiché make local-up",
       experience: "Ce qu'Olivier Guandalini fait tourner en production, en chiffres\u00a0: 400+ serveurs Linux on-prem, un cluster Kubernetes en 15 minutes environ",
     },
@@ -272,8 +298,6 @@ export const ui: Record<Lang, Strings> = {
       pitch: "Je garde des services critiques en marche, et je transforme l'infrastructure qui les porte en code.",
       linkedin: "M'écrire sur LinkedIn",
       facts: {
-        label: 'En bref',
-        open: 'Ouvert à la discussion',
         years: "4 ans d'expérience",
         place: 'Région parisienne',
         languages: 'Français · anglais professionnel',
@@ -287,10 +311,21 @@ export const ui: Record<Lang, Strings> = {
         mentor: { cap: 'Transmission', spoken: '2', caption: "alternants formés jusqu'à l'autonomie" },
         clone: { cap: 'Démo', spoken: '4 minutes 33 secondes', caption: 'pour lancer ma plateforme de démo depuis zéro, tout au vert' },
       },
-      flagship: 'Projet phare',
-      stack: 'Stack technique',
-      cvFormat: 'PDF · français',
-      cvOther: 'Mon CV en anglais',
+      film: {
+        watch: 'Voir le film · 1 min',
+        label: 'Le film',
+        title: "D'un seul trait",
+        count: 'Serveurs',
+        cue: 'Faire défiler · le trait continue',
+        pause: 'Mettre le film en pause',
+        play: 'Lire le film',
+        sound: 'Activer le son',
+        soundOn: 'Son activé',
+        next: 'Continuer',
+        about:
+          "Un film d'une minute en lumière néon. Dans un terminal, terraform apply, et un trait de lumière sort de l'écran. Il dessine toute la plateforme\u00a0: le réseau sur AWS, 13 serveurs, Kubernetes, le coffre, 13 copies de l'appli, les visiteurs. Une copie tombe\u00a0; Kubernetes la relance tout seul. Vu d'en haut, la plateforme est un schéma, et le trait souligne le nom.",
+      },
+      numbersTitle: 'En chiffres',
       strengths: {
         eyebrow: 'Points forts',
         title: "Ce que j'apporte à une équipe",

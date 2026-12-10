@@ -11,11 +11,11 @@ html {
   text-size-adjust: 100%;
 }
 
-/* By day the header stays at the top of the screen (SiteHeader.astro): a
-   link to a place on the page, or the focus moving there, stops below it
-   rather than under it. The guided tour, at night, has no sticky header. */
+/* The header stays at the top of the screen (SiteHeader.astro), except in
+   the guided tour: a link to a place on the page, or the focus moving there,
+   stops below it rather than under it. */
 html:not(.night) {
-  scroll-padding-top: 96px;
+  scroll-padding-top: 88px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -25,6 +25,7 @@ html:not(.night) {
 }
 
 body {
+  position: relative;
   margin: 0;
   min-height: 100vh;
   min-height: 100svh;
@@ -34,102 +35,47 @@ body {
   color: var(--ink);
   font-family: var(--font-ui);
   font-size: var(--text-m);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.6;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
 
-/* The lights behind every page, which stay put while it scrolls. By day, an
-   aurora (drawn by Base.astro): four soft lights, cyan and violet above,
-   pink and green below. Each light is a gradient that fades out well inside
-   its own box, and the frame clips them at the edge of the screen, so that
-   no edge shows when the home page's entrance or its pointer moves the sky
-   (Home.astro), and nothing reaches past the screen. They never move on
-   their own. By night (the guided tour), the sky as it was: two glows, then
-   a fine grain so the dark is not flat. */
-.aurora {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.aurora-in {
-  position: absolute;
-  inset: 0;
-}
-
-.aurora i {
-  position: absolute;
-  translate: -50% -50%;
-  background: radial-gradient(closest-side, var(--light), transparent 70%);
-}
-
-.aurora i:nth-child(1) {
-  --light: color-mix(in srgb, var(--sky-blue) 50%, transparent);
-  left: 0;
-  top: 0;
-  width: 140vmax;
-  height: 110vmax;
-}
-
-.aurora i:nth-child(2) {
-  --light: color-mix(in srgb, var(--sky-violet) 50%, transparent);
-  left: 100%;
-  top: 5%;
-  width: 130vmax;
-  height: 110vmax;
-}
-
-.aurora i:nth-child(3) {
-  --light: color-mix(in srgb, var(--sky-pink) 34%, transparent);
-  left: 65%;
-  top: 105%;
-  width: 120vmax;
-  height: 100vmax;
-}
-
-.aurora i:nth-child(4) {
-  --light: color-mix(in srgb, var(--sky-green) 28%, transparent);
-  left: 0;
-  top: 100%;
-  width: 110vmax;
-  height: 100vmax;
-}
-
-.night body::before,
-.night body::after {
+/* The light of the night, as in the film: a glow of neon, blue and violet,
+   at the top of every page, which scrolls away with it, and a fine grain
+   over all, so that the black is not flat. Neither ever moves on its own. */
+body::before,
+body::after {
   content: '';
+  pointer-events: none;
+  z-index: -1;
+}
+
+body::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 760px;
+  background:
+    radial-gradient(ellipse 46% 60% at 78% 0, var(--ceiling), transparent 70%),
+    radial-gradient(ellipse 36% 50% at 10% 0, color-mix(in srgb, var(--tf) 12%, transparent), transparent 70%);
+}
+
+body::after {
   position: fixed;
   inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-
-.night body::before {
-  background:
-    radial-gradient(1100px 700px at 12% -8%, var(--sky-blue) 0%, transparent 62%),
-    radial-gradient(900px 620px at 100% 108%, var(--sky-violet) 0%, transparent 60%);
-}
-
-.night body::after {
   opacity: 0.5;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* On a phone, Safari floats its bars over the top and the bottom of the page
    and tints them with the page's background colour, flat. A light under a
    bar would show as a band, so on a touch screen the lights fade out before
    both edges, and the strips the bars cover stay the same flat colour as
-   their tint. The mask is on the frame, which does not move: the lights
-   move under it. */
+   their tint. */
 @media (pointer: coarse) {
-  .aurora,
-  .night body::before,
-  .night body::after {
+  body::before,
+  body::after {
     -webkit-mask-image: linear-gradient(to bottom, transparent 56px, #000 200px, #000 calc(100% - 200px), transparent calc(100% - 56px));
     mask-image: linear-gradient(to bottom, transparent 56px, #000 200px, #000 calc(100% - 200px), transparent calc(100% - 56px));
   }
@@ -145,29 +91,27 @@ main {
   flex: 1;
 }
 
-/* Headings in Bricolage Grotesque, whose optical size follows the size of
-   the type: tight and dense when large, open when small. */
+/* Headings in Inter, as the sentences of the film: medium weight, set
+   tight. The name on the home page is the film's last title, in light. */
 h1,
 h2,
 h3 {
   margin: 0;
   font-family: var(--font-display);
-  line-height: 1.04;
+  font-weight: 500;
+  line-height: 1.06;
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
 
 h1 {
   font-size: var(--text-h1);
-  font-weight: 800;
-  line-height: 0.94;
-  letter-spacing: -0.045em;
+  line-height: 1;
+  letter-spacing: -0.035em;
 }
 
 h2 {
   font-size: var(--text-h2);
-  font-weight: 800;
-  letter-spacing: -0.04em;
 }
 
 p {
@@ -217,16 +161,15 @@ code {
    white. A drawing that is always at night (the guided tour) takes the
    night's colour at build time instead, as a mark drawn through <use> does
    not see the `night` class of the page. */
+/* On screen, every mark in its own colour, lightened for the night, as the
+   film shows each tool in its colour; on paper, the day's colour, deepened
+   for the white page. */
 .brand-mark {
-  fill: var(--day);
-}
-
-.night .brand-mark {
   fill: var(--night);
 }
 
 @media print {
-  .night .brand-mark {
+  .brand-mark {
     fill: var(--day);
   }
 }
@@ -239,19 +182,15 @@ code {
   padding-inline: var(--gutter);
 }
 
-/* The small label above a heading: grey caps by day, as the prototype has
-   them, lit by night. */
+/* The small label above a heading, as the film writes the name of each
+   shot: capitals, spaced, in the monospace, at 62 % of white. */
 .eyebrow {
-  font-family: var(--font-ui);
+  font-family: var(--font-mono);
   font-size: var(--label);
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-weight: 500;
+  letter-spacing: var(--label-track);
   text-transform: uppercase;
   color: var(--muted);
-}
-
-.night .eyebrow {
-  color: var(--accent);
 }
 
 .lede {

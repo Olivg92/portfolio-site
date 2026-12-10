@@ -1,0 +1,63 @@
+WEBVTT
+
+1
+00:00:00.950 --> 00:00:04.267
+I write the infrastructure
+as code.
+
+2
+00:00:05.850 --> 00:00:09.050
+Terraform
+builds it on AWS.
+
+3
+00:00:09.850 --> 00:00:13.867
+A network, a cluster,
+13 servers.
+
+4
+00:00:14.950 --> 00:00:18.667
+Kubernetes
+runs the servers.
+
+5
+00:00:19.850 --> 00:00:23.467
+No password in the code. They are safe in Vault.
+
+6
+00:00:24.850 --> 00:00:27.750
+An update?
+I merge it.
+
+7
+00:00:28.450 --> 00:00:31.050
+Argo CD deploys 13 copies.
+
+8
+00:00:31.750 --> 00:00:33.267
+Each copy gets
+its secrets.
+
+9
+00:00:34.450 --> 00:00:37.267
+The visitors arrive.
+
+10
+00:00:37.950 --> 00:00:40.367
+Kubernetes
+spreads the load.
+
+11
+00:00:41.350 --> 00:00:43.867
+A copy fails?
+That is planned for.
+
+12
+00:00:44.650 --> 00:00:47.467
+Kubernetes
+restarts it on its own.
+
+13
+00:00:53.050 --> 00:00:54.867
+From code to production:
+everything is automated.

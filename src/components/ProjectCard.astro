@@ -1,12 +1,15 @@
 ---
-// One project, as a tile of the home page: where it stands, what it is in a
-// sentence, then in detail, what it is built with, its guided tour if it has
-// one, and its code once there is some to read. `n` is its place among the
-// projects.
+// One project, as a panel of the home page: a picture from the film if it
+// has one (the flagship: the diagram the film ends on), the line of light of
+// a server that works, where it stands, what it is in a sentence, then in
+// detail, what it is built with, its guided tour if it has one, and its
+// code once there is some to read. `n` is its place among the projects.
 import { getRelativeLocaleUrl } from 'astro:i18n';
 import Button from './Button.astro';
 import Chip from './Chip.astro';
 import Tile from './Tile.astro';
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import type { Project } from '../projects';
 import ToolChip from './ToolChip.astro';
 import { ui, type Lang } from '../i18n';
@@ -16,15 +19,25 @@ interface Props {
   lang: Lang;
   class?: string;
   n?: number;
+  /** A still from the film, above the words: decoration only. */
+  picture?: ImageMetadata;
 }
 
-const { project, lang, class: className, n } = Astro.props;
+const { project, lang, class: className, n, picture } = Astro.props;
 const t = ui[lang];
 const tone = { finished: 'green', building: 'amber' } as const;
 const id = `project-${project.name}`;
 ---
 
-<Tile as="article" class:list={['card', 'reveal', className]} n={n} aria-labelledby={id}>
+<Tile as="article" class:list={['card', 'reveal', className, { pictured: picture }]} n={n} aria-labelledby={id}>
+  {
+    picture && (
+      <div class="pic">
+        <Image src={picture} alt="" widths={[560, 840, 1120]} sizes="(min-width: 900px) 760px, 100vw" loading="lazy" />
+      </div>
+    )
+  }
+  <span class="light" aria-hidden="true"></span>
   <div class="about">
     <Chip tone={tone[project.status]} dot live={project.status === 'building'}>{t.status[project.status]}</Chip>
     <h3 id={id}>{project.name}</h3>
@@ -57,26 +70,67 @@ const id = `project-${project.name}`;
 <style>
   /* Two classes, to weigh more than the tile's own padding (Tile.astro). */
   .tile.card {
-    display: grid;
-    align-content: start;
-    padding: clamp(var(--space-5), 3vw, var(--space-6));
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .pic {
+    position: relative;
+    aspect-ratio: 16 / 7;
+    overflow: hidden;
+  }
+
+  .pic img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .pic::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, var(--surface), transparent 55%);
+  }
+
+  /* The line of light of the film, through the colours of the tools it
+     reaches on its way: Terraform, Kubernetes, Argo CD. */
+  .light {
+    display: block;
+    height: 2px;
+    margin: var(--space-6) clamp(var(--space-5), 3vw, var(--space-6)) 0;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--tf), var(--k8s), var(--argo));
+    box-shadow: 0 0 14px color-mix(in srgb, var(--tf) 70%, transparent);
+  }
+
+  .pictured .light {
+    margin-top: 0;
   }
 
   .about {
     display: grid;
     justify-items: start;
+    align-content: start;
     gap: var(--space-4);
-    max-width: 46rem;
+    flex: 1;
+    padding: var(--space-6) clamp(var(--space-5), 3vw, var(--space-6)) clamp(var(--space-5), 3vw, var(--space-6));
   }
 
   h3 {
-    font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem);
-    font-weight: 750;
+    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 1.9rem);
+    letter-spacing: -0.025em;
   }
 
   .pitch {
     color: var(--ink);
-    font: 600 1.1rem / 1.4 var(--font-display);
+    font-size: 1.0625rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.4;
   }
 
   .summary {
@@ -86,6 +140,8 @@ const id = `project-${project.name}`;
 
   .actions {
     gap: var(--space-3);
+    margin-top: auto;
+    padding-top: var(--space-2);
   }
 
   /* As a project arrives: its status, its name, its pitch and its summary,
@@ -113,5 +169,16 @@ const id = `project-${project.name}`;
 
   .summary {
     --delay: 0.2s;
+  }
+
+  @media print {
+    .pic,
+    .light {
+      display: none;
+    }
+
+    .about {
+      padding: 0;
+    }
   }
 </style>

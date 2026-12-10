@@ -1,7 +1,10 @@
 ---
 // The bottom of every page, and its contact section: the header's "Contact"
-// link lands here, whatever the page. Its links to the pages are the way
-// around on a phone, where the header has no room for them.
+// link lands here, whatever the page. It is the film's last shot: the line
+// of light, white by now, comes down the page and turns to underline the
+// last word, as it underlines the name at the end of the film, over the
+// faint grid of its floor seen from above. Its links to the pages are the way around on a phone, where
+// the header has no room for them.
 import { getRelativeLocaleUrl } from 'astro:i18n';
 import Button from './Button.astro';
 import { links } from '../links';
@@ -18,10 +21,11 @@ const year = new Date().getFullYear();
 ---
 
 <footer class="foot" id="contact" aria-labelledby="contact-title">
-  <div class="wrap">
+  <div class="end">
+    <span class="grid" aria-hidden="true"></span>
     <div class="reach reveal">
       <h2 id="contact-title" class="eyebrow">{t.contact}</h2>
-      <p class="talk">{t.talk}</p>
+      <p class="talk">{t.talk}<span class="sign" aria-hidden="true"></span></p>
       <p class="text">{t.contactText}</p>
       <ul class="cluster">
         <li><Button href={links.linkedin}>LinkedIn</Button></li>
@@ -29,6 +33,8 @@ const year = new Date().getFullYear();
         <li class="cv"><Button href={cvPath(lang)} variant="ghost" download={cvFile(lang)}>{t.cv.short}</Button></li>
       </ul>
     </div>
+  </div>
+  <div class="wrap base">
     <nav class="pages" aria-label={t.pages}>
       <a href={`${getRelativeLocaleUrl(lang)}#projects`}>{t.projects}</a>
       <a href={getRelativeLocaleUrl(lang, 'experience/')}>{t.experience.nav}</a>
@@ -47,61 +53,115 @@ const year = new Date().getFullYear();
 <style>
   .foot {
     margin-top: var(--space-9);
-    padding-block: 0 var(--space-6);
-    scroll-margin-top: var(--space-5);
+    scroll-margin-top: 0;
   }
 
-  /* The contact, as one large tile washed with the aurora's colours. */
-  .reach {
+  /* The film's last shot: its floor seen from above, a faint grid fading
+     out at the edges, and the words at the left, where the film writes the
+     name. */
+  .end {
+    position: relative;
     display: grid;
-    gap: var(--space-4);
+    align-items: start;
+    min-height: min(80vh, 820px);
+  }
+
+  .grid {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--k8s) 9%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--k8s) 9%, transparent) 1px, transparent 1px);
+    background-size: 48px 48px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, #000, transparent);
+    mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, #000, transparent);
+  }
+
+  .reach {
+    position: relative;
+    z-index: 2;
+    display: grid;
     justify-items: start;
-    padding: clamp(var(--space-6), 5vw, 56px);
-    border: 1px solid color-mix(in srgb, var(--surface) 85%, transparent);
-    border-radius: var(--radius-xl);
-    background: linear-gradient(
-      130deg,
-      color-mix(in srgb, var(--violet) 28%, var(--surface)),
-      color-mix(in srgb, var(--sky-blue) 24%, var(--surface)) 60%,
-      color-mix(in srgb, var(--sky-pink) 20%, var(--surface))
-    );
-    box-shadow: var(--shadow-panel);
-  }
-
-  :global(.night) .reach {
-    border-color: var(--line-soft);
-  }
-
-  .eyebrow {
-    line-height: 1.6;
+    gap: var(--space-4);
+    width: 100%;
+    max-width: calc(var(--page) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: var(--space-8) var(--gutter);
   }
 
   .talk {
-    font: 800 clamp(2.75rem, 1.4rem + 5vw, 5.25rem) / 0.95 var(--font-display);
-    letter-spacing: -0.045em;
+    position: relative;
+    margin-top: var(--space-4);
+    padding-bottom: 22px;
+    font: 400 clamp(4rem, 2rem + 6.4vw, 8.75rem) / 0.95 var(--font-serif);
+    letter-spacing: -0.01em;
+  }
+
+  /* The line, white: down the gutter from the bottom of what is above the
+     footer, where the line of the page runs (past the footer's margin, the
+     padding of the words and their label), then along the foot of the word
+     to a point of light. */
+  .sign {
+    position: absolute;
+    top: calc(-1 * (var(--space-9) + var(--space-8) + 72px));
+    bottom: 0;
+    left: calc(var(--gutter) / -2 - 1px);
+    width: calc(100% + var(--gutter) / 2 + 40px);
+    border-bottom: 2px solid var(--ink);
+    border-left: 2px solid var(--ink);
+    border-bottom-left-radius: 18px;
+    pointer-events: none;
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--ink) 90%, transparent)) drop-shadow(0 0 16px color-mix(in srgb, var(--k8s-ink) 50%, transparent));
+  }
+
+  .sign::after {
+    content: '';
+    position: absolute;
+    right: -4px;
+    bottom: -6px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--ink);
+    box-shadow: 0 0 16px 4px color-mix(in srgb, var(--ink) 80%, transparent);
   }
 
   .text {
     max-width: 30em;
+    margin-top: var(--space-4);
     color: var(--ink-2);
-    font-size: var(--text-l);
-    line-height: 1.5;
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.45;
     text-wrap: balance;
   }
 
   .reach .cluster {
+    gap: var(--space-3);
     margin-top: var(--space-3);
+  }
+
+  .base {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-6);
+    padding-block: var(--space-6) var(--space-7);
+    border-top: 1px solid var(--line-faint);
+    font: 400 0.78rem/1.6 var(--font-mono);
+    letter-spacing: 0.04em;
+    color: var(--muted);
   }
 
   .pages {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-5);
-    margin-top: var(--space-8);
-    font-size: var(--text-s);
   }
 
-  .pages a {
+  .pages a,
+  .meta a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -111,14 +171,8 @@ const year = new Date().getFullYear();
   .meta {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
-    margin-top: var(--space-4);
-    color: var(--muted);
-    font-size: var(--text-s);
-  }
-
-  .meta a {
-    color: var(--ink-2);
+    align-items: center;
+    gap: 0 var(--space-5);
   }
 
   /* On paper, the contact only: where to write, with the addresses, and not
@@ -134,12 +188,22 @@ const year = new Date().getFullYear();
       break-inside: avoid;
     }
 
+    .end {
+      display: block;
+      min-height: 0;
+      text-align: left;
+    }
+
+    .grid,
+    .sign,
+    .base {
+      display: none;
+    }
+
     .reach {
+      justify-items: start;
       gap: var(--space-2);
       padding: 0;
-      border: 0;
-      background: none;
-      box-shadow: none;
     }
 
     .talk {
@@ -151,9 +215,8 @@ const year = new Date().getFullYear();
       font-size: var(--text-l);
     }
 
-    .pages,
-    .meta {
-      display: none;
+    .reach .cluster {
+      justify-content: start;
     }
   }
 </style>
