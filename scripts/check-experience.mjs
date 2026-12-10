@@ -13,11 +13,11 @@
 // - the page has no entrance: the home page alone plays one. Its first
 //   screen, the title, its words, the CV and the four figures, is there and
 //   still from the first moment, and on a phone the first figures show above
-//   the fold; no tile ever waits fully transparent; and nothing is in 3D at
+//   the fold; no block ever waits fully transparent; and nothing is in 3D at
 //   rest, on arriving or, once a reader has scrolled every block into view
 //   (in English: the page moves the same in both languages), at the end, as
-//   Safari paints a tile in a 3D scene over the sticky header;
-// - a figure never runs past its tile, nor the page past the screen, from
+//   Safari paints a block in a 3D scene over the sticky header;
+// - a figure never runs past its column, nor the page past the screen, from
 //   320 to 1000 px, at the default text size and at 125 %;
 // - for a reader who asks for less motion, every block is there at once,
 //   every story beside its title on a wide screen, nothing moves and no
@@ -59,7 +59,7 @@ const problems = () =>
     const story = problem.querySelector('.story');
     return {
       title: problem.querySelector('h3').getBoundingClientRect().height > 0,
-      tools: problem.querySelectorAll('.rail [popovertarget]').length,
+      tools: problem.querySelectorAll('.title-side [popovertarget]').length,
       line: problem.querySelector('summary').getBoundingClientRect().height > 0,
       story: story.getBoundingClientRect().height,
       words: story.scrollHeight,
@@ -144,10 +144,10 @@ const first = () => {
     }
     return [...el.querySelectorAll('*')].every((inner) => getComputedStyle(inner).opacity === '1');
   };
-  const screen = [...document.querySelectorAll('.intro h1, .intro .lede, .intro .cv a, .numbers > .tile')];
+  const screen = [...document.querySelectorAll('.intro h1, .intro .lede, .intro .cv a, .numbers > li')];
   return {
     still: screen.length === 7 && screen.every(shown),
-    lit: [...document.querySelectorAll('.tile')].every((tile) => getComputedStyle(tile).opacity !== '0'),
+    lit: [...document.querySelectorAll('.problem, .numbers > li')].every((block) => getComputedStyle(block).opacity !== '0'),
   };
 };
 
@@ -180,15 +180,18 @@ const walk = async () => {
 // build for tests may hold the frame that lets it go, and the tile it moved
 // then still reads a thousandth of a pixel off its place, a 2D move that the
 // check of tiles below would count (once in about twenty visits).
+// An animation tied to the scroll (the thread drawn down the margin) follows
+// the reader's hand, and is left out.
 const quiet = () =>
   !document.getAnimations().some(
     (animation) =>
-      (animation.playState === 'running' && animation.effect?.getTiming().iterations !== Infinity) ||
+      !(typeof ScrollTimeline !== 'undefined' && animation.timeline instanceof ScrollTimeline) &&
+      ((animation.playState === 'running' && animation.effect?.getTiming().iterations !== Infinity) ||
       // Finished but still listed: WebKit keeps a finished transition or
       // animation (a tile's stand-up) in the list, and its last frame in the
       // computed style, until it next draws. Not one that holds its last
       // frame on purpose (forwards): that is the page at rest.
-      ((animation instanceof CSSTransition || animation instanceof CSSAnimation) && animation.playState === 'finished' && !/forwards|both/.test(animation.effect?.getComputedTiming().fill ?? '')),
+      ((animation instanceof CSSTransition || animation instanceof CSSAnimation) && animation.playState === 'finished' && !/forwards|both/.test(animation.effect?.getComputedTiming().fill ?? ''))),
   );
 
 // The page at rest. No entrance: the home page alone plays one. And no 3D:
@@ -218,8 +221,8 @@ const rest = () => {
     style.scale.split(' ').length < 3;
   const untouched = (style) => [style.transform, style.rotate, style.translate, style.scale].every((value) => value === 'none');
   const holders = new Set();
-  for (const tile of document.querySelectorAll('.tile')) {
-    for (let node = tile; node; node = node.parentElement) holders.add(node);
+  for (const block of document.querySelectorAll('.problem, .numbers > li')) {
+    for (let node = block; node; node = node.parentElement) holders.add(node);
   }
   const bent = [...document.querySelectorAll('html, body, body *')]
     .filter((el) => !el.closest('.reveal-on :is(.reveal, .reveal-part, .cascade):not(.is-in)') && !moving(el))
@@ -241,10 +244,10 @@ const rest = () => {
 // past the screen's edge (the header and the footer are the same on every
 // page, and checked there).
 const fit = () => ({
-  figures: [...document.querySelectorAll('.numbers > .tile')].every((tile) => {
+  figures: [...document.querySelectorAll('.numbers > li')].every((figure) => {
     const text = document.createRange();
-    text.selectNodeContents(tile.querySelector('.big'));
-    return text.getBoundingClientRect().right <= tile.getBoundingClientRect().right - parseFloat(getComputedStyle(tile).paddingRight) + 0.5;
+    text.selectNodeContents(figure.querySelector('.big'));
+    return text.getBoundingClientRect().right <= figure.getBoundingClientRect().right - parseFloat(getComputedStyle(figure).paddingRight) + 0.5;
   }),
   inside: [...document.querySelectorAll('main *')].every((el) => el.getBoundingClientRect().right <= innerWidth + 0.5),
 });
@@ -271,7 +274,7 @@ const visit = async (browser, { device, options, lang, url, engine }, check) => 
       const late = await page.evaluate(first);
       const arriving = await page.evaluate(rest);
       check(early.still && late.still, 'the title, its words, the CV and the four figures are there at once, and still');
-      check(early.lit && late.lit, 'no tile waits fully transparent, which would cost a tap its click on an iPhone');
+      check(early.lit && late.lit, 'no block waits fully transparent, which would cost a tap its click on an iPhone');
       if (device.startsWith('phone')) check(await page.evaluate(above), 'the first two figures show above the fold');
 
       // Then the reader scrolls to the end. The page moves the same in both
@@ -306,7 +309,7 @@ const visit = async (browser, { device, options, lang, url, engine }, check) => 
             if (!figures || !inside) off.push(`${width} px at ${size}`);
           }
         }
-        check(off.length === 0, `each figure stays inside its tile, and the page inside the screen${off.length ? ` (not at ${off.join(', ')})` : ''}`);
+        check(off.length === 0, `each figure stays inside its column, and the page inside the screen${off.length ? ` (not at ${off.join(', ')})` : ''}`);
       }
       return crashed;
     }
@@ -318,7 +321,7 @@ const visit = async (browser, { device, options, lang, url, engine }, check) => 
       if (script) await page.addInitScript(watchEntrance);
       await page.goto(url, { waitUntil: 'networkidle' });
       const shown = await page.evaluate(() => ({
-        hidden: [...document.querySelectorAll('.tile, .reveal, .reveal-part, .cascade > li')].filter((el) => getComputedStyle(el).opacity !== '1').length,
+        hidden: [...document.querySelectorAll('.problem, .numbers > li, .reveal, .reveal-part, .cascade > li')].filter((el) => getComputedStyle(el).opacity !== '1').length,
         moving: document.getAnimations().length,
         stories: [...document.querySelectorAll('.problem .story')].every((story) => story.getBoundingClientRect().height > 0),
         entered: window.entered === true,
