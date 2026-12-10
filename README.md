@@ -5,10 +5,13 @@ shows.
 
 **Live:** https://oguandalini.com/ in English, and https://oguandalini.com/fr/ in French.
 
-The site has the soul of « La salle », a one-minute film of a server room at night, in black
-and white. The home page opens on the name, the role and a plain sentence, then the figures,
-then the film itself; then the two projects, the strengths, the career, and the contact on the
-film's last shot. The guided tour of platform-eks-gitops walks through the project command by
+The site has the soul of « D'un seul trait », a one-minute film in black and white: at night,
+a laptop types `terraform apply`, and one line of white light leaves its screen, runs into a
+server room and lights the whole platform, until, seen from above, the room is a diagram and
+the line underlines the name. The same line runs through the site: it comes in from the left
+edge of the screen and underlines each title on a point of light. The home page opens on the
+name, the role and a plain sentence, then the figures, then the film itself; then the two
+projects, the strengths, the career, and the contact on the film's last shot, the diagram. The guided tour of platform-eks-gitops walks through the project command by
 command. The experience page tells what I do at work as problems solved, then the tools, the path
 and the education.
 
@@ -61,8 +64,9 @@ and the education.
 - **The film, in the opening of the home page.** The home page opens on one screen, pinned
   while the page scrolls through four screens' worth, played in three moments: the name, which
   fades and goes back, then the four figures, which rise and count up, then the film, hidden
-  until there. A bar of light fills like the gauge of a restart while a clock counts to
-  03:12:00, then splits in two lines of light that part like a curtain on the film, which opens
+  until there. Its line of light comes in from the left edge of the screen, as it leaves the
+  laptop in the film, and runs across while a counter lights the 12 servers, then splits in two
+  lines of light that part like a curtain on the film, which opens
   to the largest 16:9 the screen holds, nothing of it cut, and plays, muted, in a loop, with a
   button to pause it and one to turn the sound on (WCAG 2.2.2). The scene follows the scroll
   with a slight lag, like a camera, drawn on animation frames only while it moves; the figures
@@ -207,7 +211,7 @@ src/
 ├── cv.ts                 # the one-page CV's words, and the names of its PDFs
 ├── structured.ts         # the JSON-LD of the home page: who the site is about
 ├── film.ts               # where the film's files are served from
-├── assets/film/          # stills from the film: its first and last shots, the console
+├── assets/film/          # stills from the film: the laptop, the room from above, the diagram
 ├── layouts/Base.astro    # metadata, fonts, language links, header and footer
 ├── components/
 │   ├── Home.astro        # the home page: the opening and its film, then projects, strengths, career
@@ -219,7 +223,7 @@ src/
 │   ├── Tour.astro        # the guided tour, and the one script of the site
 │   ├── TourScene.astro   # the drawing of the tour
 │   ├── SiteHeader.astro  # name, pages, EN/FR switch, the clock of Paris
-│   ├── SiteFooter.astro  # the contact section on the film's last shot, on every page
+│   ├── SiteFooter.astro  # the contact section on the film's diagram, on every page
 │   ├── Button.astro      # a link styled as a button, primary or ghost
 │   ├── Chip.astro        # a short label: a technology with its logo, a status
 │   ├── Terminal.astro    # a transcript, coloured as a terminal shows it
