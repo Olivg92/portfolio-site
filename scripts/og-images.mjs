@@ -17,11 +17,12 @@ const shots = [
   {
     name: 'home',
     path: '',
-    // The first screen of the opening, before any scroll: the name, the
-    // sentence, the buttons and the tools, centred in the dark. The header
-    // goes, and so do the invitation to scroll and the dots of the opening.
-    css: 'header.top, .skip, .cue, .dots { display: none !important; }',
-    wait: 1500,
+    // The first screen, its entrance done: the film's still, the name, the
+    // role, the tools and the buttons on the axis of the aisle, the line
+    // born under them. The header goes, and the still fills the picture.
+    css: 'header.top, .skip { display: none !important; } .hero { margin-top: 0 !important; height: 630px !important; min-height: 0 !important; max-height: none !important; }',
+    reducedMotion: true,
+    wait: 1200,
   },
   {
     name: 'tour',
@@ -34,9 +35,10 @@ const shots = [
   {
     name: 'experience',
     path: 'experience/',
-    // The header goes; the introduction, centred, fills the picture: the
-    // title, the words, the CV and the four figures beside them.
-    css: 'header.top, .skip { display: none !important; } .intro { min-height: 630px; align-content: center; padding: 0 56px !important; }',
+    // The header goes; the introduction fills the picture: the title, the
+    // words and the CV, then the four figures hanging from the thread.
+    css: 'header.top, .skip { display: none !important; } .intro { display: flex; flex-direction: column; justify-content: center; min-height: 630px; padding-top: 0 !important; } .intro .figures { margin-top: 56px; }',
+    reducedMotion: true,
     wait: 1500,
   },
 ];
