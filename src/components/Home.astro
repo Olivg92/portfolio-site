@@ -27,8 +27,8 @@ import { film } from '../film';
 import { jsonLd, profilePage } from '../structured';
 import { ui, type Lang, type NumberId, type StrengthId } from '../i18n';
 import type { ToolName } from '../tools';
-import corridor from '../assets/film/couloir.jpg';
-import consoleShot from '../assets/film/console.jpg';
+import desk from '../assets/film/bureau.jpg';
+import above from '../assets/film/dessus.jpg';
 
 interface Props {
   lang: Lang;
@@ -38,9 +38,9 @@ const { lang } = Astro.props;
 const t = ui[lang];
 const school = experience.education[0];
 
-// The film's first shot, shown until the video plays, and in its place for
-// anyone who asks for less motion.
-const poster = await getImage({ src: corridor, width: 1920, format: 'webp', quality: 72 });
+// The film's first shot, the laptop on the desk at night, shown until the
+// video plays, and in its place for anyone who asks for less motion.
+const poster = await getImage({ src: desk, width: 1920, format: 'webp', quality: 72 });
 
 // The tools of the film's last title, in its order.
 const tools = ['Terraform', 'AWS', 'Kubernetes', 'Vault', 'Argo CD'];
@@ -158,7 +158,7 @@ const f = t.home.film;
 
       <div class="peek" id="peek" aria-hidden="true">
         <span class="eyebrow">{f.label}<span class="wide"> · {f.title}</span> · 1 min</span>
-        <span class="readout" id="readout">03:11:51</span>
+        <span class="readout" id="readout"><small>{f.count}</small> <b>00</b> / 12</span>
       </div>
       <div class="bar-track" id="bar" aria-hidden="true"><i></i></div>
 
@@ -219,7 +219,7 @@ const f = t.home.film;
       const screen = $('film');
       const video = $('film-video');
       const peek = $('peek');
-      const readout = $('readout');
+      const readout = $('readout').querySelector('b');
       const bar = $('bar');
       const gauge = bar.firstElementChild;
       const ctrl = $('film-ctrl');
@@ -345,9 +345,10 @@ const f = t.home.film;
           item.style.transform = `translateY(${(1 - k) * 36}px)`;
         });
         if (bIn > 0 && !counted) count();
-        // 3. The film, hidden until now: a bar of light fills as the gauge
-        //    of a restart while the clock counts to 03:12:00, then splits in
-        //    two lines of light that part like a curtain on the film.
+        // 3. The film, hidden until now: its line of light comes in from the
+        //    left edge of the screen, as it leaves the laptop in the film,
+        //    and runs across while the counter lights the 12 servers; then it
+        //    splits in two lines that part like a curtain on the film.
         if (q > 0.01) load();
         const style = getComputedStyle(who);
         const inner = who.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
@@ -363,7 +364,7 @@ const f = t.home.film;
         const open = ease(seg(q, 0.73, 0.85));
         const cx = (W - cw) / 2;
         const cy = H / 2;
-        Object.assign(bar.style, { left: `${cx}px`, top: `${cy - 1}px`, width: `${cw}px`, opacity: String(lit * (1 - seg(slit, 0, 0.35))) });
+        Object.assign(bar.style, { left: '0px', top: `${cy - 1}px`, width: `${cx + cw}px`, opacity: String(lit * (1 - seg(slit, 0, 0.35))) });
         gauge.style.transform = `scaleX(${fill})`;
         Object.assign(peek.style, {
           left: `${cx}px`,
@@ -372,7 +373,7 @@ const f = t.home.film;
           opacity: String(lit * (1 - seg(open, 0, 0.4))),
           transform: `translateY(${(1 - lit) * 14}px)`,
         });
-        readout.textContent = fill < 1 ? `03:11:${51 + Math.min(8, Math.floor(fill * 9))}` : '03:12:00';
+        readout.textContent = String(Math.round(12 * seg(fill, 0.2, 1))).padStart(2, '0');
         // The curtain, then the whole screen: the largest 16:9 it holds,
         // nothing of the film cut (black bars, if any, are the page's black).
         let x = cx;
@@ -487,19 +488,19 @@ const f = t.home.film;
   <section id="projects" class="section projects wrap" aria-labelledby="projects-title">
     <div class="head reveal">
       <p class="eyebrow">{t.projects}</p>
-      <h2 id="projects-title">{t.projectsTitle}</h2>
+      <h2 id="projects-title" class="traced">{t.projectsTitle}</h2>
       <p class="lede">{t.projectsLede}</p>
       <p class="hint">{t.toolsHint}</p>
     </div>
     <div class="project-grid">
-      {projects.map((project, i) => <ProjectCard project={project} lang={lang} n={i} picture={i === 0 ? consoleShot : undefined} />)}
+      {projects.map((project, i) => <ProjectCard project={project} lang={lang} n={i} picture={i === 0 ? above : undefined} />)}
     </div>
   </section>
 
   <section id="strengths" class="section strengths wrap" aria-labelledby="strengths-title">
     <div class="head reveal">
       <p class="eyebrow">{t.home.strengths.eyebrow}</p>
-      <h2 id="strengths-title">{t.home.strengths.title}</h2>
+      <h2 id="strengths-title" class="traced">{t.home.strengths.title}</h2>
     </div>
     <div class="four">
       {
@@ -528,7 +529,7 @@ const f = t.home.film;
   <section id="career" class="section career wrap" aria-labelledby="career-title">
     <div class="head reveal">
       <p class="eyebrow">{t.home.career.eyebrow}</p>
-      <h2 id="career-title">{t.home.career.title}</h2>
+      <h2 id="career-title" class="traced">{t.home.career.title}</h2>
     </div>
     <div class="path">
       <ol class="steps reveal">
@@ -881,6 +882,18 @@ const f = t.home.film;
     letter-spacing: 0.04em;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
+  }
+
+  .readout small {
+    margin-right: 0.6em;
+    font-size: 0.75rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .readout b {
+    font-weight: 500;
   }
 
   /* The opening, pinned: the stage holds the screen while the page scrolls

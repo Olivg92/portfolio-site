@@ -58,6 +58,8 @@ type Strings = {
       watch: string;
       label: string;
       title: string;
+      /** What the counter over the film counts. */
+      count: string;
       cue: string;
       pause: string;
       play: string;
@@ -170,15 +172,16 @@ export const ui: Record<Lang, Strings> = {
       film: {
         watch: 'Watch the film · 1 min',
         label: 'The film',
-        title: 'The on-call night',
-        cue: 'Scroll · the film is coming',
+        title: 'In one line',
+        count: 'Servers',
+        cue: 'Scroll · follow the line',
         pause: 'Pause the film',
         play: 'Play the film',
         sound: 'Turn the sound on',
         soundOn: 'Sound on',
         next: 'Continue',
         about:
-          'A one-minute film in black and white: a server room at 3:12 a.m. Everything there is written as code, the passwords are in the vault, the app runs as 12 copies. One copy fails; the other eleven hold. Kubernetes restarts it on its own, in 9 seconds. The on-call phone never rang. In the morning, one line in the report.',
+          'A one-minute film in black and white. At night, at a desk: a laptop types terraform apply, and a line of light leaves the screen. It follows the cable, runs across the floor into the server room and lights everything there: the network, 12 servers, the vault, 12 copies of the app, the visitors. One copy fails; Kubernetes restarts it on its own. Seen from above, the room becomes a diagram, and the line underlines the name.',
       },
       numbersTitle: 'In numbers',
       strengths: {
@@ -311,15 +314,16 @@ export const ui: Record<Lang, Strings> = {
       film: {
         watch: 'Voir le film · 1 min',
         label: 'Le film',
-        title: "La nuit d'astreinte",
-        cue: 'Faire défiler · le film arrive',
+        title: "D'un seul trait",
+        count: 'Serveurs',
+        cue: 'Faire défiler · suivez le trait',
         pause: 'Mettre le film en pause',
         play: 'Lire le film',
         sound: 'Activer le son',
         soundOn: 'Son activé',
         next: 'Continuer',
         about:
-          "Un film d'une minute en noir et blanc\u00a0: une salle de serveurs à 3 h 12. Tout y est écrit dans du code, les mots de passe sont au coffre, l'appli tourne en 12 copies. Une copie tombe en panne\u00a0; les onze autres tiennent. Kubernetes la relance tout seul, en 9 secondes. Le téléphone d'astreinte n'a pas sonné. Au réveil, une ligne dans le rapport.",
+          "Un film d'une minute en noir et blanc. La nuit, à un bureau\u00a0: un portable tape terraform apply, et un trait de lumière sort de l'écran. Il suit le câble, file au sol jusqu'à la salle des serveurs et y allume tout\u00a0: le réseau, 12 serveurs, le coffre, 12 copies de l'appli, les visiteurs. Une copie tombe\u00a0; Kubernetes la relance tout seul. Vu d'en haut, la salle devient un schéma, et le trait souligne le nom.",
       },
       numbersTitle: 'En chiffres',
       strengths: {

@@ -1,13 +1,13 @@
 ---
 // The bottom of every page, and its contact section: the header's "Contact"
-// link lands here, whatever the page. It is the film's last shot, the
-// corridor of the server room, with the words over it as the film sets its
-// last title. Its links to the pages are the way around on a phone, where
+// link lands here, whatever the page. It is the film's last shot: the server
+// room seen from above, become a diagram, with the words where the film writes
+// the name, underlined by its line of light. Its links to the pages are the way around on a phone, where
 // the header has no room for them.
 import { getRelativeLocaleUrl } from 'astro:i18n';
 import { Image } from 'astro:assets';
 import Button from './Button.astro';
-import corridor from '../assets/film/fin.jpg';
+import diagram from '../assets/film/schema.jpg';
 import { links } from '../links';
 import { cvFile, cvPath } from '../cv';
 import { ui, type Lang } from '../i18n';
@@ -23,12 +23,11 @@ const year = new Date().getFullYear();
 
 <footer class="foot" id="contact" aria-labelledby="contact-title">
   <div class="end">
-    <Image class="shot" src={corridor} alt="" widths={[960, 1440, 1920]} sizes="100vw" loading="lazy" />
+    <Image class="shot" src={diagram} alt="" widths={[960, 1440, 1920]} sizes="100vw" loading="lazy" />
     <div class="reach reveal">
       <h2 id="contact-title" class="eyebrow">{t.contact}</h2>
-      <p class="talk">{t.talk}</p>
+      <p class="talk traced">{t.talk}</p>
       <p class="text">{t.contactText}</p>
-      <span class="rule" aria-hidden="true"></span>
       <ul class="cluster">
         <li><Button href={links.linkedin}>LinkedIn</Button></li>
         <li><Button href={links.github} variant="ghost">GitHub</Button></li>
@@ -58,15 +57,15 @@ const year = new Date().getFullYear();
     scroll-margin-top: 0;
   }
 
-  /* The film's last shot, darkened at its middle and faded into the page at
-     both ends, and the words over it, centred, as its last title. */
+  /* The film's last shot, the diagram at the top, faded into the page at both
+     ends and dark at the bottom, and the words there, at the left, where the
+     film writes the name. */
   .end {
     position: relative;
     display: grid;
-    place-items: center;
-    min-height: min(88vh, 900px);
+    align-items: end;
+    min-height: min(92vh, 960px);
     overflow: hidden;
-    text-align: center;
   }
 
   .shot {
@@ -75,6 +74,7 @@ const year = new Date().getFullYear();
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: 50% 12%;
   }
 
   .end::before {
@@ -83,17 +83,20 @@ const year = new Date().getFullYear();
     inset: 0;
     z-index: 1;
     background:
-      radial-gradient(ellipse at 50% 50%, rgb(5 5 6 / 0.55), rgb(5 5 6 / 0.85) 70%),
-      linear-gradient(180deg, var(--bg), transparent 25%, transparent 75%, var(--bg));
+      linear-gradient(180deg, var(--bg), rgb(5 5 6 / 0) 18%),
+      linear-gradient(0deg, var(--bg) 0, rgb(5 5 6 / 0.9) 42%, rgb(5 5 6 / 0.15) 78%);
   }
 
   .reach {
     position: relative;
     z-index: 2;
     display: grid;
-    justify-items: center;
+    justify-items: start;
     gap: var(--space-4);
-    padding: var(--space-7) var(--gutter);
+    width: 100%;
+    max-width: calc(var(--page) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: var(--space-8) var(--gutter) var(--space-8);
   }
 
   .talk {
@@ -111,16 +114,9 @@ const year = new Date().getFullYear();
     text-wrap: balance;
   }
 
-  .rule {
-    width: 60px;
-    height: 1.5px;
-    margin: var(--space-5) 0;
-    background: var(--line);
-  }
-
   .reach .cluster {
-    justify-content: center;
     gap: var(--space-3);
+    margin-top: var(--space-4);
   }
 
   .base {
@@ -156,6 +152,26 @@ const year = new Date().getFullYear();
     gap: 0 var(--space-5);
   }
 
+  /* On a phone, the diagram whole, across the top, and the words under it. */
+  @media screen and (max-width: 759px) {
+    .end {
+      min-height: 0;
+      padding-top: calc(56.25vw - 48px);
+    }
+
+    .shot {
+      bottom: auto;
+      height: auto;
+      aspect-ratio: 16 / 9;
+    }
+
+    .end::before {
+      background:
+        linear-gradient(180deg, var(--bg), rgb(5 5 6 / 0) 12%),
+        linear-gradient(0deg, var(--bg) 0, rgb(5 5 6 / 0.92) 55%, rgb(5 5 6 / 0.1) 85%);
+    }
+  }
+
   /* On paper, the contact only: where to write, with the addresses, and not
      the CV, which the paper already is. */
   @media print {
@@ -177,7 +193,6 @@ const year = new Date().getFullYear();
 
     .end::before,
     .shot,
-    .rule,
     .base {
       display: none;
     }

@@ -365,3 +365,40 @@ code {
     filter: none !important;
   }
 }
+
+/* The film's line of light, thin and white: it comes in from the left edge of
+   the screen and stops under a title on a point of light, as it underlines
+   the name at the end of the film. With motion welcome, it draws itself as
+   its title comes into view; on paper, it is not there. */
+.traced {
+  position: relative;
+  width: fit-content;
+  padding-bottom: 0.3em;
+}
+
+.traced::after {
+  content: '';
+  position: absolute;
+  right: -6px;
+  bottom: -5px;
+  width: 100vw;
+  height: 10px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle closest-side, #fff 45%, rgb(255 255 255 / 0)) right center / 10px 10px no-repeat,
+    linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.5) 35%, #fff) left center / calc(100% - 5px) 1.5px no-repeat;
+  filter: drop-shadow(0 0 5px rgb(255 255 255 / 0.75));
+  clip-path: inset(-12px -12px -12px 0);
+  transition: clip-path 1.6s var(--ease-reveal) 0.2s;
+}
+
+.reveal-on .reveal:not(.is-in) .traced::after,
+.reveal-on .traced.reveal:not(.is-in)::after {
+  clip-path: inset(-12px 100% -12px 0);
+}
+
+@media print {
+  .traced::after {
+    display: none;
+  }
+}
