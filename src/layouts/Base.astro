@@ -25,9 +25,12 @@ interface Props {
   /** The page's thread runs down its margin, to the contact (global.css,
    *  `.threaded`): on the home and experience pages. */
   thread?: boolean;
+  /** The contact is the last chapter of the page (SiteFooter.astro): its
+   *  number, out of how many. */
+  chapter?: { n: number; of: number };
 }
 
-const { lang, title, description, path = '', indexable = true, preview = 'home', theme = 'day', thread = false } = Astro.props;
+const { lang, title, description, path = '', indexable = true, preview = 'home', theme = 'day', thread = false, chapter } = Astro.props;
 const night = theme === 'night';
 const absolute = (l: Lang) => new URL(getRelativeLocaleUrl(l, path), Astro.site).href;
 // What a link preview shows, on LinkedIn and elsewhere: the page's title and
@@ -134,7 +137,7 @@ const favicon = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}favicon.svg`;
     <main id="main">
       <slot />
     </main>
-    <SiteFooter lang={lang} thread={thread} />
+    <SiteFooter lang={lang} thread={thread} chapter={chapter} />
   </body>
 </html>
 

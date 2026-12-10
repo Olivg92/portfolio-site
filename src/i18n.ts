@@ -54,17 +54,26 @@ type Strings = {
     /** The still behind the name on the first screen, as the film « La
      *  salle » ends: what it shows, and the name of the list of tools. */
     hero: { alt: string; tools: string };
-    /** The film, played over the page on a press of its button: the
-     *  button (shorter on a phone), its name, the button that closes it,
-     *  and what it shows, for screen readers. */
+    /** The film, behind the curtain of the opening: the button that goes
+     *  to it (shorter on a phone), its name, the sign that the scroll leads
+     *  to it, its controls (WCAG 2.2.2), the way on past it, and what it
+     *  shows, for screen readers. */
     film: {
       watch: string;
       watchShort: string;
       label: string;
       title: string;
-      close: string;
+      cue: string;
+      pause: string;
+      play: string;
+      sound: string;
+      soundOn: string;
+      next: string;
       about: string;
     };
+    /** The first chapter's three facts: the first counts the problems of
+     *  experience.ts, the two others are figures of its metrics. */
+    solved: string;
     /** The flagship's three facts under its terminal: a figure each, read
      *  in the transcripts of the guided tour, and its words. */
     proof: { value: string; text: string }[];
@@ -72,7 +81,9 @@ type Strings = {
     strengths: { eyebrow: string; title: string; items: Record<StrengthId, { title: string; text: string }> };
     /** `more` is told how many problems the experience page solves, so the
      *  number never goes stale. */
-    career: { eyebrow: string; title: string; more: (count: number) => string };
+    /** The career's three facts on its title card, and the words beside
+     *  the current job on the timeline. */
+    career: { eyebrow: string; title: string; more: (count: number) => string; facts: { value: string; text: string }[]; now: string };
   };
   experience: {
     nav: string;
@@ -179,10 +190,16 @@ export const ui: Record<Lang, Strings> = {
         watchShort: 'The film · 1 min',
         label: 'The film',
         title: 'In one line',
-        close: 'Close the film',
+        cue: 'Scroll · the film comes next',
+        pause: 'Pause the film',
+        play: 'Play the film',
+        sound: 'Turn the sound on',
+        soundOn: 'Sound on',
+        next: 'Continue',
         about:
-          'A one-minute film in black and white. At night, at a desk: a laptop types terraform apply, and a line of light leaves the screen. It follows the cable, runs across the floor into the server room and lights everything there: the network, 12 servers, the vault, 12 copies of the app, the visitors. One copy fails; Kubernetes restarts it on its own. Seen from above, the room becomes a diagram, and the line underlines the name.',
+          'A one-minute film in black and white. At night, at a desk: a laptop types terraform apply. In the server room, a line of light lights everything: the network, 12 servers, the vault, 12 copies of the app, the visitors. One copy fails; Kubernetes restarts it on its own. Seen from above, the room becomes a diagram, and the line underlines the name.',
       },
+      solved: 'problems solved at work',
       proof: [
         { value: '28', text: 'AWS resources created by Terraform, then all destroyed' },
         { value: '14', text: 'checks of the repository on every pull request' },
@@ -215,6 +232,12 @@ export const ui: Record<Lang, Strings> = {
         eyebrow: 'Career',
         title: 'Four years in production',
         more: (count) => `The full story: ${count} problems I solved at work`,
+        facts: [
+          { value: '4 years', text: 'of experience' },
+          { value: 'Permanent', text: 'since October 2024' },
+          { value: 'MSc', text: 'DevOps and Cloud, Sup de Vinci' },
+        ],
+        now: 'permanent since October 2024',
       },
     },
     experience: {
@@ -325,10 +348,16 @@ export const ui: Record<Lang, Strings> = {
         watchShort: 'Le film · 1 min',
         label: 'Le film',
         title: "D'un seul trait",
-        close: 'Fermer le film',
+        cue: 'Faire défiler · le film arrive',
+        pause: 'Mettre le film en pause',
+        play: 'Lire le film',
+        sound: 'Activer le son',
+        soundOn: 'Son activé',
+        next: 'Continuer',
         about:
-          "Un film d'une minute en noir et blanc. La nuit, à un bureau\u00a0: un portable tape terraform apply, et un trait de lumière sort de l'écran. Il suit le câble, file au sol jusqu'à la salle des serveurs et y allume tout\u00a0: le réseau, 12 serveurs, le coffre, 12 copies de l'appli, les visiteurs. Une copie tombe\u00a0; Kubernetes la relance tout seul. Vu d'en haut, la salle devient un schéma, et le trait souligne le nom.",
+          "Un film d'une minute en noir et blanc. La nuit, à un bureau\u00a0: un portable tape terraform apply. Dans la salle des serveurs, un trait de lumière allume tout\u00a0: le réseau, 12 serveurs, le coffre, 12 copies de l'appli, les visiteurs. Une copie tombe\u00a0; Kubernetes la relance tout seul. Vu d'en haut, la salle devient un schéma, et le trait souligne le nom.",
       },
+      solved: 'problèmes résolus au travail',
       proof: [
         { value: '28', text: 'ressources AWS créées par Terraform, puis toutes détruites' },
         { value: '14', text: 'contrôles du dépôt à chaque pull request' },
@@ -361,6 +390,12 @@ export const ui: Record<Lang, Strings> = {
         eyebrow: 'Parcours',
         title: 'Quatre ans en production',
         more: (count) => `Le détail\u00a0: les ${count} problèmes que j'ai résolus au travail`,
+        facts: [
+          { value: '4 ans', text: "d'expérience" },
+          { value: 'CDI', text: 'depuis octobre 2024' },
+          { value: 'Mastère', text: 'DevOps & Cloud, Sup de Vinci' },
+        ],
+        now: 'en CDI depuis octobre 2024',
       },
     },
     experience: {

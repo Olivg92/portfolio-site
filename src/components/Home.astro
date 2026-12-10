@@ -1,37 +1,56 @@
 ---
-// The home page, in both languages: « The thread ». Its first screen is the
-// end of the film « La salle »: the aisle of the server room, out of focus,
-// and over it, as real text, the name, the role, the five tools, then the
-// film and the CV. The name comes into focus as the page opens, the rest
-// rises, and a line of light is born on the floor under the buttons. That
-// line carries the four figures, then runs down the margin of the whole page
-// (global.css, `.threaded`): each section branches off it, and it turns at the
-// end to underline « Let's talk. » (SiteFooter.astro).
+// The home page, in both languages. It opens on the end of the film
+// « La salle »: the aisle of the server room, out of focus, and over it, as
+// real text, the name, the role, the five tools, then the film and the CV.
+// The name comes into focus as the page opens (CSS, 2.4 s, once).
 //
-// Then the seven problems solved at work, before the projects: the flagship
-// with the real output of its terminal, the site itself in one line. Then the
-// strengths and the career. Tools are words, each opening its card.
+// Then the scroll plays one pinned screen in three moments, the mechanics of
+// « La salle »: the name goes back towards the door at the end of the aisle,
+// the four figures rise in its place, counting up, then a bar of light fills
+// on the door, splits in two lines that part like a curtain, and the film
+// « D'un seul trait » opens, from its first shot at the desk, to the largest
+// 16:9 the screen holds. It starts without its sound, with Pause and Sound
+// (WCAG 2.2.2), and pauses out of sight. The video is asked for on the first
+// scroll only, never as the page loads; « Watch the film » goes to it and
+// plays it from the start with its sound.
 //
-// No script draws anything: the entrance is CSS, played once, and for
-// anyone who asks for less motion everything is in place at once. The one
-// script plays the film over the page, on a press of « Watch the film »: the
-// video is not asked for before. Without script, that button is not there.
+// Without script, or for anyone who asks for less motion, or on a screen
+// too short, nothing is pinned and nothing plays by itself: the name on the
+// still, the figures in the page, then the film as a still with a button
+// (without script, its last shot, a link to the video file).
+//
+// After the film, the page goes on in chapters (styles/chapters.css): 01 At
+// work, the seven problems, each with what it was and what it changed;
+// 02 Projects, the flagship with the real output of its terminal; 03
+// Strengths; 04 Career, on a timeline; 05 Contact, the footer.
 import { getRelativeLocaleUrl } from 'astro:i18n';
 import { getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Button from './Button.astro';
 import Icon from './Icon.astro';
+import Still from './Still.astro';
 import ToolChip from './ToolChip.astro';
 import { experience, type MetricId } from '../experience';
 import { projects } from '../projects';
 import { cvFile, cvPath } from '../cv';
-import { film } from '../film';
-import { links } from '../links';
+import { film as films } from '../film';
 import { jsonLd, profilePage } from '../structured';
 import { ui, type Lang, type NumberId, type StrengthId } from '../i18n';
 import type { ToolName } from '../tools';
 import aisle from '../assets/film/allee.jpg';
 import aisleTall from '../assets/film/allee-tel.jpg';
+import firstEn from '../assets/film/first-en.jpg';
+import firstFr from '../assets/film/first-fr.jpg';
+import red from '../assets/film/chapters/red.jpg';
+import blueEn from '../assets/film/chapters/blue-en.jpg';
+import blueFr from '../assets/film/chapters/blue-fr.jpg';
+import terminalEn from '../assets/film/chapters/terminal-en.jpg';
+import terminalFr from '../assets/film/chapters/terminal-fr.jpg';
+import racks from '../assets/film/chapters/racks.jpg';
+import above from '../assets/film/chapters/above.jpg';
+import diagramEn from '../assets/film/chapters/diagram-en.jpg';
+import diagramFr from '../assets/film/chapters/diagram-fr.jpg';
+import '../styles/chapters.css';
 import verify from '../tour/transcripts/local-verify.txt?raw';
 
 interface Props {
@@ -41,45 +60,51 @@ interface Props {
 const { lang } = Astro.props;
 const t = ui[lang];
 const f = t.home.film;
-const school = experience.education[0];
+const film = films(lang);
 const [flagship, site] = projects;
+const school = experience.education[0]!;
+const fr = lang === 'fr';
+const colon = fr ? ' : ' : ': ';
 
 // The still behind the name, light because it is blurred: the wide frame
 // from 701 px, an upright crop of it on a phone, each in AVIF then WebP.
 const set = (src: ImageMetadata, widths: number[], format: 'avif' | 'webp') =>
   getImage({ src, widths, format, quality: format === 'avif' ? 55 : 70 }).then((image) => image.srcSet.attribute);
-const [wideAvif, wideWebp, tallAvif, tallWebp, fallback] = await Promise.all([
+const [wideAvif, wideWebp, tallAvif, tallWebp, fallback, first] = await Promise.all([
   set(aisle, [960, 1440, 1920], 'avif'),
   set(aisle, [960, 1440, 1920], 'webp'),
   set(aisleTall, [390, 760], 'avif'),
   set(aisleTall, [390, 760], 'webp'),
   getImage({ src: aisle, width: 1440, format: 'webp', quality: 70 }),
+  // The film's first shot, the desk at night, in this language's cut: what
+  // the curtain opens on while the video comes.
+  getImage({ src: fr ? firstFr : firstEn, width: 1920, format: 'webp', quality: 72 }),
 ]);
-// The same still waits in the player until the film starts.
-const poster = await getImage({ src: aisle, width: 1920, format: 'webp', quality: 70 });
 
 // The tools of the film's last title, in its order.
 const tools = ['Terraform', 'AWS', 'Kubernetes', 'Vault', 'Argo CD'];
 
 // A figure as the experience page states it, read by its id: a figure the
 // page no longer has fails the build rather than leaving a blank.
-const figure = (id: MetricId) => {
-  const value = experience.metrics.find((metric) => metric.id === id)?.value[lang];
-  if (value === undefined) throw new Error(`no metric "${id}" in experience.ts`);
-  return value;
+const metric = (id: MetricId) => {
+  const found = experience.metrics.find((entry) => entry.id === id);
+  if (!found) throw new Error(`no metric "${id}" in experience.ts`);
+  return found;
 };
+const figure = (id: MetricId) => metric(id).value[lang];
 
 // Measured from a fresh clone to `make local-verify` all green, as the
 // platform-eks-gitops README says; its spoken form is i18n home.numbers.clone.
 const demo = '4 min 33 s';
 
-// A figure cut into what it is drawn with: digits, a sign (~ or +), lighter,
-// and a unit, smaller. The space before a unit goes, so that the unit sits
-// against its digits; a screen reader hears the figure's spoken form.
-type Part = { kind: 'value' | 'sign' | 'unit' | 'space'; text: string };
+// A figure cut into what it is drawn with: digits, which count up as they
+// arrive, a sign (~ or +), lighter, and a unit, smaller. The space before a
+// unit goes, so that the unit sits against its digits; a screen reader
+// hears the figure's spoken form.
+type Part = { kind: 'digits' | 'sign' | 'unit' | 'space'; text: string };
 const parts = (value: string): Part[] =>
   (value.replace(/\s+(?=\p{L})/gu, '').match(/\d+|\p{L}+|\s+|[^\d\p{L}\s]+/gu) ?? []).map((text) => ({
-    kind: /^\d/.test(text) ? 'value' : /^\p{L}/u.test(text) ? 'unit' : /^\s/.test(text) ? 'space' : 'sign',
+    kind: /^\d/.test(text) ? 'digits' : /^\p{L}/u.test(text) ? 'unit' : /^\s/.test(text) ? 'space' : 'sign',
     text,
   }));
 
@@ -127,9 +152,52 @@ const proof = transcript
 const more = t.home.career.more(experience.problems.length);
 const lastWord = more.lastIndexOf(' ') + 1;
 const experiencePage = getRelativeLocaleUrl(lang, 'experience/');
+
+// The chapters, in order; the contact is the footer's. Each has its still,
+// the light of its title card, and its thumbnail in the contents.
+const chapters = [
+  { id: 'work', name: t.experience.solvedEyebrow, stills: [red, fr ? blueFr : blueEn] },
+  { id: 'projects', name: t.projects, stills: [fr ? terminalFr : terminalEn] },
+  { id: 'strengths', name: t.home.strengths.eyebrow, stills: [racks] },
+  { id: 'career', name: t.home.career.eyebrow, stills: [above] },
+  { id: 'contact', name: t.contact, stills: [fr ? diagramFr : diagramEn] },
+];
+const of = String(chapters.length).padStart(2, '0');
+const card = (i: number) => ({ widths: [480, 960, 1440], sizes: chapters[i]!.stills.length > 1 ? '(max-width: 700px) 50vw, 25vw' : '(max-width: 700px) 100vw, 50vw' });
+
+// The first chapter's facts: how many problems, then two figures of the
+// experience page, with its own words.
+const workFacts = [
+  { value: String(experience.problems.length), text: t.home.solved },
+  { value: figure('servers'), text: metric('servers').label[lang] },
+  { value: figure('java'), text: metric('java').label[lang] },
+];
+
+// The career on a timeline, from the first school year to this one: studies
+// above, work below, the current job lit and open at the right.
+const now = new Date().getFullYear();
+const from = Math.min(...experience.education.map((entry) => entry.years[0]));
+const span = now - from;
+const years = Array.from({ length: span + 1 }, (_, i) => from + i);
+const lanes = [
+  {
+    name: t.experience.educationTitle,
+    steps: [...experience.education].reverse().map((entry) => ({ a: entry.years[0], z: entry.years[1], label: entry.short[lang], note: undefined, current: false })),
+  },
+  {
+    name: t.experience.solvedEyebrow,
+    steps: [...experience.path].reverse().map((entry) => ({
+      a: entry.years[0],
+      z: entry.years[1] ?? now,
+      label: entry.role[lang],
+      note: entry.years[1] === null ? t.home.career.now : undefined,
+      current: entry.years[1] === null,
+    })),
+  },
+];
 ---
 
-<Base lang={lang} title={t.title} description={t.description} thread>
+<Base lang={lang} title={t.title} description={t.description} chapter={{ n: chapters.length, of: chapters.length }}>
   <script
     is:inline
     slot="head"
@@ -137,294 +205,909 @@ const experiencePage = getRelativeLocaleUrl(lang, 'experience/');
     set:html={jsonLd(profilePage(lang, new URL(getRelativeLocaleUrl(lang), Astro.site), Astro.site!))}
   />
   <script is:inline slot="head">
-    // With script, the film can play: its button shows.
+    // Before the first frame: with script the film can play (`film`), and
+    // where motion is welcome and the screen is tall enough, the opening is
+    // pinned and played by the scroll (`motion`); on paper, neither. The
+    // opening's script follows the same query as it changes (a phone turned
+    // on its side).
     document.documentElement.classList.add('film');
+    if (matchMedia('screen and (prefers-reduced-motion: no-preference) and (min-height: 520px)').matches) document.documentElement.classList.add('motion');
   </script>
 
-  <section class="hero" aria-labelledby="name">
-    <picture>
-      <source media="(max-width: 700px)" type="image/avif" srcset={tallAvif} sizes="100vw" />
-      <source media="(max-width: 700px)" type="image/webp" srcset={tallWebp} sizes="100vw" />
-      <source type="image/avif" srcset={wideAvif} sizes="100vw" />
-      <source type="image/webp" srcset={wideWebp} sizes="100vw" />
-      <img class="still" src={fallback.src} alt={t.home.hero.alt} fetchpriority="high" decoding="async" />
-    </picture>
-    <div class="hero-text">
-      <h1 id="name">Olivier Guandalini</h1>
-      <p class="role">{t.jobTitle}</p>
-      <p class="place eyebrow">{t.home.facts.place}</p>
-      <span class="rule" aria-hidden="true"></span>
-      <ul class="title-tools" aria-label={t.home.hero.tools}>
-        {tools.map((name) => <li>{name}</li>)}
-      </ul>
-      <p class="pitch">{t.home.pitch}</p>
-      <p class="cta">
-        <a class="btn primary watch" href="#film">
-          <span class="play" aria-hidden="true"></span>
-          <span class="long">{f.watch}</span><span class="short">{f.watchShort}</span>
+  <section id="opening" class="opening" aria-labelledby="name">
+    <div class="stage" id="stage">
+      <div class="hero">
+        <div class="scene" id="scene">
+          <picture>
+            <source media="(max-width: 700px)" type="image/avif" srcset={tallAvif} sizes="100vw" />
+            <source media="(max-width: 700px)" type="image/webp" srcset={tallWebp} sizes="100vw" />
+            <source type="image/avif" srcset={wideAvif} sizes="100vw" />
+            <source type="image/webp" srcset={wideWebp} sizes="100vw" />
+            <img class="still" src={fallback.src} alt={t.home.hero.alt} fetchpriority="high" decoding="async" />
+          </picture>
+        </div>
+        <span class="veil" aria-hidden="true"></span>
+        <span class="night" id="night" aria-hidden="true"></span>
+        <div class="hero-text" id="who">
+          <h1 id="name">Olivier Guandalini</h1>
+          <p class="role">{t.jobTitle}</p>
+          <p class="place eyebrow">{t.home.facts.place}</p>
+          <span class="rule" aria-hidden="true"></span>
+          <ul class="title-tools" aria-label={t.home.hero.tools}>
+            {tools.map((name) => <li>{name}</li>)}
+          </ul>
+          <p class="pitch">{t.home.pitch}</p>
+          <p class="cta" id="cta">
+            <a class="watch" href="#film">
+              <span class="play" aria-hidden="true"></span>
+              <span class="long">{f.watch}</span><span class="short">{f.watchShort}</span>
+            </a>
+            <Button href={cvPath(lang)} variant="ghost" download={cvFile(lang)}>
+              <span class="long">{t.cv.cta}</span><span class="short">{t.cv.mini}</span>
+            </Button>
+          </p>
+        </div>
+        <p class="cue" id="cue" aria-hidden="true"><span class="eyebrow">{f.cue}</span><i></i></p>
+        <p class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i></p>
+        <span class="black" id="black" aria-hidden="true"></span>
+      </div>
+
+      <div class="band" id="band">
+        <h2 class="visually-hidden" id="numbers-title">{t.home.numbersTitle}</h2>
+        <ul class="figs" aria-labelledby="numbers-title">
+          {
+            figures.map(({ id, parts }) => (
+              <li>
+                <p class="eyebrow">{numbers[id].cap}</p>
+                <p class="value">
+                  <span aria-hidden="true">
+                    {parts.map((part) =>
+                      part.kind === 'space' ? ' ' : <span class={part.kind} data-count={part.kind === 'digits' ? part.text : undefined}>{part.text}</span>,
+                    )}
+                  </span>
+                  <span class="visually-hidden">{numbers[id].spoken}</span>
+                </p>
+                <p class="caption">{numbers[id].caption}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="peek" id="peek" aria-hidden="true">
+        <span class="eyebrow">{f.label}<span class="wide"> · {f.title}</span> · 1 min</span>
+        <span class="countdown" id="countdown">−00:03</span>
+      </div>
+      <div class="gauge" id="gauge" aria-hidden="true"><i></i></div>
+
+      <figure class="screen" id="film" aria-labelledby="film-title">
+        <video
+          id="film-video"
+          muted
+          loop
+          playsinline
+          preload="none"
+          data-large={film.large}
+          data-medium={film.medium}
+          data-above={film.largeAbove}
+          data-first={first.src}
+          data-poster={film.poster}
+          data-poster-small={film.posterSmall}
+          aria-describedby="film-about"
+        >
+          <track kind="subtitles" srclang={lang} label={fr ? 'Français' : 'English'} src={film.subtitles} />
+        </video>
+        <span class="vignette" aria-hidden="true"></span>
+        <button type="button" class="big-play" id="film-play" aria-label={f.play}><span class="play" aria-hidden="true"></span></button>
+        <figcaption class="visually-hidden">
+          <span id="film-title">{f.label} · {f.title}</span>
+          <span id="film-about">{f.about}</span>
+        </figcaption>
+      </figure>
+      <noscript>
+        <a class="screen bare" href={film.medium}>
+          <img src={film.posterSmall} alt="" width="960" height="540" />
+          <span class="big-play" aria-hidden="true"><span class="play"></span></span>
+          <span class="visually-hidden">{f.watch} (MP4)</span>
         </a>
-        <Button href={cvPath(lang)} variant="ghost" download={cvFile(lang)}>
-          <span class="long">{t.cv.cta}</span><span class="short">{t.cv.mini}</span>
-        </Button>
-      </p>
-      <span class="axis" aria-hidden="true"></span>
+      </noscript>
+
+      <div class="ctrl" id="film-ctrl">
+        <button type="button" class="round" id="film-pause" aria-label={f.pause} data-pause={f.pause} data-play={f.play}>
+          <span class="glyph" aria-hidden="true"></span>
+        </button>
+        <button type="button" id="film-sound" aria-pressed="false" data-off={f.sound} data-on={f.soundOn}>
+          <span aria-hidden="true">♪</span>
+          <span class="label">{f.sound}</span>
+        </button>
+      </div>
+      <a class="next eyebrow" id="film-next" href="#work">{f.next} <span aria-hidden="true">↓</span></a>
     </div>
   </section>
-
-  <dialog class="player" id="film" aria-labelledby="film-title" aria-describedby="film-about">
-    <h2 id="film-title" class="visually-hidden">{f.label} · {f.title}</h2>
-    <p id="film-about" class="visually-hidden">{f.about}</p>
-    <video id="film-video" controls playsinline preload="none" poster={poster.src} data-mp4={film.mp4} data-webm={film.webm}>
-      <track kind="subtitles" srclang={lang} label={lang === 'en' ? 'English' : 'Français'} src={film.subtitles(lang)} default={lang === 'en'} />
-    </video>
-    <form method="dialog">
-      <button class="close" type="submit" aria-label={f.close}><span aria-hidden="true"></span></button>
-    </form>
-  </dialog>
   <script is:inline>
-    // The film, over the page: on a press of its button, its sources are
-    // added (the WebM first, for the browsers that read it), and it plays
-    // from the start with its sound and the browser's own controls. Escape,
-    // the close button or a press beside the picture closes it, and it
-    // pauses.
+    // The opening, played by the scroll: q runs from 0 to 1 as the page
+    // scrolls through it, and the scene follows q with a slight lag, as a
+    // camera would (a time constant of 160 ms), drawn on animation frames
+    // only while it moves, with a timer in case the browser holds frames
+    // back. Positions are measured on the stage, which is the screen's
+    // height, so that the film fills it exactly.
     (() => {
-      const player = document.getElementById('film');
-      const video = document.getElementById('film-video');
+      const root = document.documentElement;
+      const $ = (id) => document.getElementById(id);
+      const opening = $('opening');
+      const stage = $('stage');
+      const scene = $('scene');
+      const night = $('night');
+      const black = $('black');
+      const who = $('who');
+      const name = $('name');
+      const cta = $('cta');
+      const cue = $('cue');
+      const band = $('band');
+      const screen = $('film');
+      const video = $('film-video');
+      const peek = $('peek');
+      const countdown = $('countdown');
+      const gauge = $('gauge');
+      const fill = gauge.firstElementChild;
+      const ctrl = $('film-ctrl');
+      const next = $('film-next');
+      const pause = $('film-pause');
+      const sound = $('film-sound');
+      const big = $('film-play');
+      const words = [...who.children].filter((el) => el !== cta);
+      const dots = [...opening.querySelectorAll('.dots i')];
+      const items = [...band.querySelectorAll('.figs > li')];
+      const query = matchMedia('screen and (prefers-reduced-motion: no-preference) and (min-height: 520px)');
+      const narrow = matchMedia('(max-width: 700px)');
+      const pinned = () => root.classList.contains('motion');
+      const clamp = (v) => Math.min(1, Math.max(0, v));
+      const seg = (v, a, b) => clamp((v - a) / (b - a));
+      const ease = (v) => ((v = clamp(v)), v < 0.5 ? 4 * v * v * v : 1 - (-2 * v + 2) ** 3 / 2);
+      // What holds a link or a button never goes fully transparent, but to a
+      // thousandth, as everywhere on the site: Safari on iPhone drops the
+      // click of a tap on one that turns visible from 0.
+      const faint = (v) => String(Math.max(0.001, v));
+
+      // The video: its source is added the first time it is needed, the
+      // 1440p for a screen more than 1920 real pixels wide. Pinned, the
+      // still it waits on is the film's first shot, so that the curtain
+      // always opens on the desk.
       let loaded = false;
       const load = () => {
         if (loaded) return;
         loaded = true;
-        const track = video.querySelector('track');
-        for (const [src, type] of [
-          [video.dataset.webm, 'video/webm'],
-          [video.dataset.mp4, 'video/mp4'],
-        ]) {
-          const source = document.createElement('source');
-          source.src = src;
-          source.type = type;
-          video.insertBefore(source, track);
-        }
+        if (pinned()) video.poster = video.dataset.first;
+        const source = document.createElement('source');
+        source.src = innerWidth * devicePixelRatio > Number(video.dataset.above) ? video.dataset.large : video.dataset.medium;
+        source.type = 'video/mp4';
+        video.prepend(source);
         video.preload = 'auto';
         video.load();
       };
+
+      // Its controls: pause or play, and the sound. A visitor who pauses it
+      // keeps it paused; the scroll only pauses it out of sight, to resume.
+      let held = false;
+      let asked = false;
+      let started = false;
+      const label = () => {
+        pause.setAttribute('aria-label', video.paused ? pause.dataset.play : pause.dataset.pause);
+        ctrl.classList.toggle('paused', video.paused);
+      };
+      const withSound = (on) => {
+        video.muted = !on;
+        sound.setAttribute('aria-pressed', String(on));
+        sound.querySelector('.label').textContent = on ? sound.dataset.on : sound.dataset.off;
+      };
+      video.addEventListener('play', label);
+      video.addEventListener('pause', label);
+      label();
+      pause.addEventListener('click', () => {
+        held = !video.paused;
+        if (held) video.pause();
+        else video.play().catch(() => {});
+      });
+      sound.addEventListener('click', () => {
+        withSound(video.muted);
+        if (video.paused) {
+          held = false;
+          video.play().catch(() => {});
+        }
+      });
+
+      // At rest, the button on the still: the film plays from the start,
+      // with its sound and the browser's own controls.
+      const playAtRest = () => {
+        load();
+        big.hidden = true;
+        video.controls = true;
+        withSound(true);
+        video.currentTime = 0;
+        video.play().catch(() => {});
+      };
+      big.addEventListener('click', playAtRest);
+
+      // The figures count up once, as they come in: timers, never animation
+      // frames alone (WebKit may hold those back), each figure's width held
+      // while it counts.
+      let counted = false;
+      const count = () => {
+        counted = true;
+        const list = [...band.querySelectorAll('[data-count]')];
+        const widths = list.map((el) => getComputedStyle(el).width);
+        list.forEach((el, i) => {
+          el.style.minWidth = widths[i];
+          el.style.display = 'inline-block';
+          el.textContent = '0';
+        });
+        const since = performance.now();
+        const ticker = setInterval(() => {
+          const k = ease(Math.min(1, (performance.now() - since) / 1100));
+          for (const el of list) el.textContent = String(Math.round(Number(el.dataset.count) * k));
+          if (k < 1) return;
+          clearInterval(ticker);
+          for (const el of list) el.removeAttribute('style');
+        }, 16);
+      };
+
+      // Where the buttons stand: the figures rise just above them.
+      const measure = () => {
+        if (!pinned()) return;
+        const top = cta.getBoundingClientRect().top - stage.getBoundingClientRect().top;
+        stage.style.setProperty('--cta-top', `${Math.round(top)}px`);
+      };
+
+      // What follows the scroll itself, not the scene: the film plays,
+      // without its sound, while the curtain is open and the opening on the
+      // screen (more than its last 80 px, which hold no film), and stops out
+      // of sight, unless the visitor asked for it and the page is on its
+      // way there; the header stays clear over the opening, and steps aside
+      // while the film fills the screen.
+      let shut = true;
+      let filled = false;
+      const follow = () => {
+        if (!pinned()) return;
+        const bottom = opening.getBoundingClientRect().bottom;
+        const seen = !shut && bottom > 80;
+        if (seen) asked = false;
+        if (seen && !held && video.paused) video.play().catch(() => {});
+        if (!seen && !asked && !video.paused) video.pause();
+        root.classList.toggle('on-opening', bottom > 80);
+        root.classList.toggle('on-film', filled && bottom > 80);
+      };
+
+      const draw = (q) => {
+        if (!pinned()) return;
+        const W = stage.clientWidth;
+        const H = stage.clientHeight;
+        const phone = narrow.matches;
+        // 1. The name goes back into the aisle, towards the door at its end,
+        //    and blurs as the room. Each of its lines scales about the same
+        //    point, under the name, so that the buttons can stay.
+        const a = ease(seg(q, 0.02, 0.2));
+        const ox = who.clientWidth / 2;
+        const oy = name.offsetTop + name.offsetHeight;
+        for (const el of words) {
+          el.style.opacity = String(1 - a);
+          el.style.scale = a ? String(1 - 0.14 * a) : '';
+          el.style.transformOrigin = a ? `${ox - el.offsetLeft}px ${oy - el.offsetTop}px` : '';
+          el.style.filter = a > 0.001 ? `blur(${10 * a}px)` : '';
+          el.style.visibility = a > 0.99 ? 'hidden' : '';
+        }
+        cue.style.opacity = String(1 - seg(q, 0, 0.05));
+        // 2. The figures rise, one after the other, then go, and the buttons
+        //    with them.
+        const bIn = ease(seg(q, 0.12, 0.28));
+        const bOut = ease(seg(q, 0.41, 0.49));
+        const blur = (1 - bIn) * 6 + bOut * 8;
+        band.style.opacity = String(bIn * (1 - bOut));
+        band.style.transform = `translateY(${-bOut * 60}px)`;
+        band.style.filter = blur > 0.01 ? `blur(${blur}px)` : '';
+        band.style.visibility = bIn === 0 || bOut === 1 ? 'hidden' : 'visible';
+        items.forEach((item, i) => {
+          const k = ease(seg(q, 0.12 + i * 0.03, 0.24 + i * 0.03));
+          item.style.opacity = String(k);
+          item.style.transform = `translateY(${(1 - k) * 36}px)`;
+        });
+        if (bIn > 0 && !counted) count();
+        cta.style.opacity = faint(1 - bOut);
+        cta.style.visibility = bOut > 0.99 ? 'hidden' : '';
+        night.style.opacity = String(bIn);
+        // 3. The film. A bar of light fills on the line of the door, where
+        //    the name was, then splits in two lines that part like a curtain.
+        //    Meanwhile the room comes closer to the door and goes dark, and
+        //    the door opens on the desk, at night.
+        if (q > 0.01) load();
+        let cw = W - 2 * (phone ? 20 : 80);
+        let ch = (cw * 9) / 16;
+        if (!phone && ch > H * 0.66) {
+          ch = H * 0.66;
+          cw = (ch * 16) / 9;
+        }
+        const lit = ease(seg(q, 0.47, 0.53));
+        const full = seg(q, 0.5, 0.6);
+        const slit = ease(seg(q, 0.6, 0.7));
+        const open = ease(seg(q, 0.73, 0.85));
+        const door = phone ? name.offsetTop + who.offsetTop + name.offsetHeight / 2 : H - Math.max(0.505 * H, 0.284 * W);
+        const cx = (W - cw) / 2;
+        const cy = Math.min(Math.max(door, ch / 2 + 60), H - ch / 2 - 40);
+        Object.assign(gauge.style, { left: `${cx}px`, top: `${cy - 1}px`, width: `${cw}px`, opacity: String(lit * (1 - seg(slit, 0, 0.35))) });
+        fill.style.transform = `scaleX(${full})`;
+        Object.assign(peek.style, {
+          left: `${cx}px`,
+          width: `${cw}px`,
+          top: `${cy - 1 - (34 + (ch / 2) * slit)}px`,
+          opacity: String(lit * (1 - seg(open, 0, 0.4))),
+          transform: `translateY(${(1 - lit) * 14}px)`,
+        });
+        countdown.textContent = full < 1 ? `−00:0${3 - Math.min(2, Math.floor(full * 3))}` : '00:00';
+        // The curtain, then the whole screen: the largest 16:9 it holds,
+        // nothing of the film cut (bars, if any, are the page's black).
+        let x = cx;
+        let w = cw;
+        let h = 2 + (ch - 2) * slit;
+        let y = cy - h / 2;
+        const fw = W / H < 16 / 9 ? W : (H * 16) / 9;
+        const fh = (fw * 9) / 16;
+        x += ((W - fw) / 2 - x) * open;
+        y += ((H - fh) / 2 - y) * open;
+        w += (fw - w) * open;
+        h += (fh - h) * open;
+        Object.assign(screen.style, {
+          left: `${x}px`,
+          top: `${y}px`,
+          width: `${w}px`,
+          height: `${h}px`,
+          borderRadius: `${4 * (1 - open)}px`,
+          visibility: slit > 0 ? 'visible' : 'hidden',
+        });
+        screen.style.setProperty('--edge', String(slit > 0 ? 1 - seg(slit, 0.55, 1) : 0));
+        screen.style.setProperty('--vig', String(1 - open * 0.6));
+        scene.style.transform = `scale(${1 + 0.05 * ease(seg(q, 0, 0.42)) + 0.5 * ease(seg(q, 0.56, 0.85))})`;
+        black.style.opacity = String(ease(seg(q, 0.6, 0.8)));
+        // The film starts from its first shot as the curtain opens.
+        if (slit > 0 && !started) {
+          started = true;
+          video.currentTime = 0;
+        }
+        if (slit === 0 && !asked) started = false;
+        shut = slit === 0;
+        filled = open > 0.5;
+        follow();
+        // Its buttons: in the film on a computer, under it on a phone once
+        // it is open, « Continue » on a line of its own.
+        const below = phone && open > 0.5;
+        ctrl.style.left = `${x + (phone ? 12 : 24)}px`;
+        ctrl.style.top = below ? `${y + h + 18}px` : `${y + h - (phone ? 52 : 66)}px`;
+        ctrl.style.opacity = faint(seg(slit, 0.85, 1));
+        ctrl.style.visibility = slit > 0.85 ? 'visible' : 'hidden';
+        next.style.right = `${W - x - w + (phone ? 12 : 24)}px`;
+        next.style.top = below ? `${y + h + 70}px` : ctrl.style.top;
+        next.style.opacity = faint(seg(open, 0.95, 1) * (1 - seg(q, 0.97, 1)));
+        next.style.visibility = open > 0.95 && q < 0.995 ? 'visible' : 'hidden';
+        const step = q < 0.16 ? 0 : q < 0.46 ? 1 : 2;
+        dots.forEach((dot, i) => dot.classList.toggle('on', i === step));
+      };
+
+      const target = () => {
+        const box = opening.getBoundingClientRect();
+        return clamp(-box.top / Math.max(1, box.height - stage.clientHeight));
+      };
+      let shown = target();
+      let running = false;
+      let before = 0;
+      let watchdog = 0;
+      const tick = (now) => {
+        const goal = target();
+        const dt = Math.min(1000, now - before);
+        before = now;
+        const gap = goal - shown;
+        const move = gap * (1 - Math.exp(-dt / 160));
+        const least = Math.min(Math.abs(gap), 0.00012 * dt);
+        shown = Math.abs(move) < least ? shown + Math.sign(gap) * least : shown + move;
+        if (Math.abs(goal - shown) < 0.0004) shown = goal;
+        draw(shown);
+        running = pinned() && shown !== goal;
+        if (running) requestAnimationFrame(tick);
+      };
+      const wake = () => {
+        if (!pinned()) return;
+        // If no frame comes (a browser that holds them back), the scene
+        // jumps to where the scroll is.
+        clearTimeout(watchdog);
+        watchdog = setTimeout(() => {
+          if (performance.now() - before > 300) {
+            running = false;
+            draw((shown = target()));
+          }
+        }, 400);
+        if (running) return;
+        running = true;
+        requestAnimationFrame((now) => {
+          before = now - 16;
+          tick(now);
+        });
+      };
+      addEventListener(
+        'scroll',
+        () => {
+          follow();
+          wake();
+        },
+        { passive: true },
+      );
+      addEventListener('resize', () => {
+        measure();
+        draw((shown = target()));
+      });
+
+      // The screen turns, or the visitor's wish for motion changes: the
+      // opening pins or rests, and what the scene had set goes.
+      const settle = () => {
+        big.hidden = pinned() || video.controls;
+        if (!pinned()) {
+          if (!loaded) video.poster = narrow.matches ? video.dataset.posterSmall : video.dataset.poster;
+          return;
+        }
+        if (!video.paused && video.controls) video.pause();
+        video.controls = false;
+      };
+      query.addEventListener('change', () => {
+        root.classList.toggle('motion', query.matches);
+        root.classList.remove('on-opening', 'on-film');
+        for (const el of [scene, night, black, cue, band, screen, peek, gauge, fill, ctrl, next, cta, ...words, ...items]) el.removeAttribute('style');
+        stage.style.removeProperty('--cta-top');
+        settle();
+        if (!pinned() && !video.paused && !video.controls) video.pause();
+        measure();
+        draw((shown = target()));
+      });
+      settle();
+
+      // « Watch the film » goes to the film and plays it from the start,
+      // with its sound, since the visitor just asked for it.
       for (const link of document.querySelectorAll('a[href="#film"]')) {
         link.addEventListener('click', (event) => {
           event.preventDefault();
+          if (!pinned()) {
+            playAtRest();
+            screen.scrollIntoView({ block: 'center' });
+            return;
+          }
           load();
-          player.showModal();
+          asked = true;
+          held = false;
+          started = true;
+          withSound(true);
           video.currentTime = 0;
-          video.muted = false;
           video.play().catch(() => {});
+          const span = opening.offsetHeight - stage.clientHeight;
+          scrollTo({ top: opening.getBoundingClientRect().top + scrollY + span * 0.9, behavior: 'smooth' });
         });
       }
-      player.addEventListener('close', () => video.pause());
-      player.addEventListener('click', (event) => {
-        if (event.target === player) player.close();
-      });
+
+      measure();
+      document.fonts?.ready.then(measure);
+      draw(shown);
     })();
   </script>
 
-  <section class="figures wrap threaded" aria-labelledby="numbers-title">
-    <span class="descent" aria-hidden="true"></span><span class="joint" aria-hidden="true"></span><span class="elbow" aria-hidden="true"
-    ></span><span class="bar" aria-hidden="true"></span>
-    <h2 class="visually-hidden" id="numbers-title">{t.home.numbersTitle}</h2>
-    <ul class="figs">
+  <nav class="toc" id="chapters" aria-label={t.tour.chapters}>
+    <p class="eyebrow">{t.tour.chapters}</p>
+    <ol>
       {
-        figures.map(({ id, parts }) => (
+        chapters.map((chapter, i) => (
           <li>
-            <p class="eyebrow">{numbers[id].cap}</p>
-            <p class="value">
-              <span aria-hidden="true">
-                {parts.map((part) => (part.kind === 'space' ? ' ' : <span class={part.kind}>{part.text}</span>))}
+            <a href={`#${chapter.id}`}>
+              <span class="mini">
+                {chapter.stills.map((src) => (
+                  <Still src={src} widths={[320, 480]} sizes={`(max-width: 700px) ${chapter.stills.length > 1 ? 23 : 45}vw, ${chapter.stills.length > 1 ? 9 : 18}vw`} />
+                ))}
               </span>
-              <span class="visually-hidden">{numbers[id].spoken}</span>
-            </p>
-            <p class="caption">{numbers[id].caption}</p>
-          </li>
-        ))
-      }
-    </ul>
-  </section>
-
-  <section id="work" class="sec wrap threaded" aria-labelledby="work-title">
-    <div class="head">
-      <div>
-        <p class="eyebrow branch">{t.experience.solvedEyebrow}</p>
-        <h2 id="work-title">{t.experience.solvedTitle}</h2>
-      </div>
-      <p class="lede">{t.experience.solvedLede}</p>
-    </div>
-    <ol class="index">
-      {
-        experience.problems.map((problem, i) => (
-          <li>
-            <a href={`${experiencePage}#${problem.id}`}>
-              <span class="n" aria-hidden="true">
-                {index(i)}
-              </span>
-              <span class="t">{problem.title[lang]}</span>
-              <span class="r">{inline(problem.result[lang]).map((part, k) => (k % 2 ? <code>{part}</code> : part))}</span>
-              <span class="go" aria-hidden="true">
-                <Icon name="arrow-right" />
+              <span class="lab">
+                <span>{index(i)}</span>
+                {chapter.name}
               </span>
             </a>
           </li>
         ))
       }
     </ol>
-    <p class="more">
-      <a class="go-link" href={experiencePage}>{more.slice(0, lastWord)}<span class="tail">{more.slice(lastWord)}<Icon name="arrow-right" /></span></a>
-    </p>
-  </section>
+  </nav>
 
-  <section id="projects" class="sec wrap threaded" aria-labelledby="projects-title">
-    <div class="head">
-      <div>
-        <p class="eyebrow branch">{t.projects}</p>
-        <h2 id="projects-title">{t.projectsTitle}</h2>
-      </div>
-      <p class="lede">{t.projectsLede}</p>
+  <section id="work" class="ch" aria-labelledby="work-title">
+    <div class="rep" aria-hidden="true">
+      <p><b>01</b> / {of} · {chapters[0]!.name}</p>
+      <ol>{chapters.map((_, k) => <li class:list={{ on: k === 0 }} />)}</ol>
     </div>
-    <article class="project" aria-labelledby="project-1">
-      <div class="words-side">
-        <p class="eyebrow status"><span class="led" aria-hidden="true"></span>01 · {t.status[flagship!.status]}</p>
-        <h3 id="project-1">{flagship!.name}</h3>
-        <p class="pitch-line">{flagship!.pitch[lang]}</p>
-        <p class="summary">{flagship!.summary[lang]}</p>
-        <ul class="words" aria-label={t.stack}>
-          {
-            flagship!.stack.map((name) => (
-              <li>
-                <ToolChip name={name} context={flagship!.name} lang={lang} here={flagship!.here?.[name]} />
-              </li>
-            ))
-          }
-        </ul>
-        <p class="actions">
-          <Button href={getRelativeLocaleUrl(lang, flagship!.tour)}>{t.takeTour}<Icon name="arrow-right" /></Button>
-          <Button href={flagship!.code!} variant="ghost">{t.readCode}</Button>
-        </p>
+    <header class="carton">
+      <div class="lum" aria-hidden="true">{chapters[0]!.stills.map((src) => <Still src={src} {...card(0)} />)}</div>
+      <div class="carton-t">
+        <p class="num" aria-hidden="true"><b>01</b><span>/ {of}</span></p>
+        <p class="eyebrow">{chapters[0]!.name}</p>
+        <h2 id="work-title">{t.experience.solvedTitle}</h2>
+        <p class="lede">{t.experience.solvedLede}</p>
       </div>
-      <div class="proof">
-        <figure class="terminal">
-          <figcaption class="term-bar"><span aria-hidden="true"></span>{flagship!.name} — terminal</figcaption>
-          <pre set:html={proof} />
-        </figure>
-        <ul class="facts">
-          {
-            t.home.proof.map((fact) => (
-              <li>
-                <b>{fact.value}</b>
-                <span>{fact.text}</span>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
-    </article>
-    <article class="project second" aria-labelledby="project-2">
-      <p class="eyebrow status"><span class="led" aria-hidden="true"></span>02 · {t.status[site!.status]}</p>
-      <h3 id="project-2">{site!.name}</h3>
-      <div>
-        <p class="pitch-line">{site!.pitch[lang]}</p>
-        <ul class="words" aria-label={t.stack}>
-          {
-            site!.stack.map((name) => (
-              <li>
-                <ToolChip name={name} context={site!.name} lang={lang} here={site!.here?.[name]} />
-              </li>
-            ))
-          }
-        </ul>
-      </div>
-      <a class="go-link" href={site!.code ?? links.source} target="_blank" rel="noopener"
-        >{t.readCode}<span class="visually-hidden">{t.newTab}</span><Icon name="arrow-up-right" /></a
-      >
-    </article>
-  </section>
-
-  <section id="strengths" class="sec wrap threaded" aria-labelledby="strengths-title">
-    <div class="head">
-      <div>
-        <p class="eyebrow branch">{t.home.strengths.eyebrow}</p>
-        <h2 id="strengths-title">{t.home.strengths.title}</h2>
-      </div>
-    </div>
-    <ol class="strengths">
-      {
-        strengths.map(({ id, tools }, i) => (
-          <li>
-            <p class="n" aria-hidden="true">
-              {index(i)}
-            </p>
-            <h3>{t.home.strengths.items[id].title}</h3>
-            <p>{t.home.strengths.items[id].text}</p>
-            {tools.length > 0 && (
-              <ul class="words" aria-label={t.stack}>
-                {tools.map((name) => (
-                  <li>
-                    <ToolChip name={name} context={`strength-${id}`} lang={lang} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </li>
-        ))
-      }
-    </ol>
-  </section>
-
-  <section id="career" class="sec wrap threaded" aria-labelledby="career-title">
-    <div class="head">
-      <div>
-        <p class="eyebrow branch">{t.home.career.eyebrow}</p>
-        <h2 id="career-title">{t.home.career.title}</h2>
-      </div>
-    </div>
-    <div class="two">
-      <ol class="steps">
+      <ul class="keep">
         {
-          experience.path.map(({ when, role, where }) => (
+          workFacts.map((fact) => (
             <li>
-              <p class="when">{when[lang]}</p>
-              <div>
-                <h3>{role[lang]}</h3>
-                <p class="where">{where[lang]}</p>
-              </div>
+              <b>{fact.value}</b>
+              <span>{fact.text}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </header>
+    <div class="body">
+      <p class="key eyebrow" aria-hidden="true">
+        <span class="was-key"><i class="dot red"></i>{t.experience.problem}</span>
+        <span><i class="dot blue"></i>{t.experience.result}</span>
+      </p>
+      <ol class="problems">
+        {
+          experience.problems.map((problem, i) => (
+            <li>
+              <a href={`${experiencePage}#${problem.id}`}>
+                <span class="n" aria-hidden="true">
+                  {index(i)}
+                </span>
+                <span class="t">{problem.title[lang]}</span>
+                <span class="was">
+                  <i class="dot red" aria-hidden="true" />
+                  <span>
+                    <span class="visually-hidden">
+                      {t.experience.problem}
+                      {colon}
+                    </span>
+                    {inline(problem.problem[lang]).map((part, k) => (k % 2 ? <code>{part}</code> : part))}
+                  </span>
+                </span>
+                <span class="now">
+                  <i class="dot blue" aria-hidden="true" />
+                  <span>
+                    <span class="visually-hidden">
+                      {t.experience.result}
+                      {colon}
+                    </span>
+                    {inline(problem.result[lang]).map((part, k) => (k % 2 ? <code>{part}</code> : part))}
+                  </span>
+                </span>
+                <span class="go" aria-hidden="true">
+                  <Icon name="arrow-right" />
+                </span>
+              </a>
             </li>
           ))
         }
       </ol>
-      <aside class="school" aria-labelledby="school-title">
-        <p class="eyebrow">{t.experience.educationTitle}</p>
-        <h3 id="school-title">{school!.degree[lang]}</h3>
-        <p class="when">{school!.when[lang]}</p>
-        <p class="more">
-          <a class="go-link" href={experiencePage}>{more.slice(0, lastWord)}<span class="tail">{more.slice(lastWord)}<Icon name="arrow-right" /></span></a>
-        </p>
-      </aside>
+      <p class="more">
+        <a class="go-link" href={experiencePage}>{more.slice(0, lastWord)}<span class="tail">{more.slice(lastWord)}<Icon name="arrow-right" /></span></a>
+      </p>
     </div>
+    <p class="next-ch">
+      <a href="#projects"><span class="eyebrow">{t.tour.next}</span><b>02 · {chapters[1]!.name}</b><span class="arrow" aria-hidden="true">↓</span></a>
+    </p>
   </section>
+
+  <section id="projects" class="ch" aria-labelledby="projects-title">
+    <div class="rep" aria-hidden="true">
+      <p><b>02</b> / {of} · {chapters[1]!.name}</p>
+      <ol>{chapters.map((_, k) => <li class:list={{ on: k === 1 }} />)}</ol>
+    </div>
+    <header class="carton">
+      <div class="lum" aria-hidden="true">{chapters[1]!.stills.map((src) => <Still src={src} {...card(1)} />)}</div>
+      <div class="carton-t">
+        <p class="num" aria-hidden="true"><b>02</b><span>/ {of}</span></p>
+        <p class="eyebrow">{chapters[1]!.name}</p>
+        <h2 id="projects-title">{t.projectsTitle}</h2>
+        <p class="lede">{t.projectsLede}</p>
+      </div>
+      <ul class="keep">
+        {
+          t.home.proof.map((fact) => (
+            <li>
+              <b>{fact.value}</b>
+              <span>{fact.text}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </header>
+    <div class="body">
+      <article class="project" aria-labelledby="project-1">
+        <div class="words-side">
+          <p class="eyebrow status"><span class="led" aria-hidden="true"></span>01 · {t.status[flagship!.status]}</p>
+          <h3 id="project-1">{flagship!.name}</h3>
+          <p class="pitch-line">{flagship!.pitch[lang]}</p>
+          <p class="summary">{flagship!.summary[lang]}</p>
+          <ul class="words" aria-label={t.stack}>
+            {
+              flagship!.stack.map((tool) => (
+                <li>
+                  <ToolChip name={tool} context={flagship!.name} lang={lang} here={flagship!.here?.[tool]} />
+                </li>
+              ))
+            }
+          </ul>
+          <p class="actions">
+            <Button href={getRelativeLocaleUrl(lang, flagship!.tour)}>{t.takeTour}<Icon name="arrow-right" /></Button>
+            <Button href={flagship!.code!} variant="ghost">{t.readCode}</Button>
+          </p>
+        </div>
+        <figure class="terminal">
+          <figcaption class="term-bar"><span aria-hidden="true"></span>{flagship!.name} — terminal</figcaption>
+          <pre set:html={proof} />
+        </figure>
+      </article>
+      <article class="project second" aria-labelledby="project-2">
+        <div>
+          <p class="eyebrow status"><span class="led" aria-hidden="true"></span>02 · {t.status[site!.status]}</p>
+          <h3 id="project-2">{site!.name}</h3>
+        </div>
+        <div>
+          <p class="pitch-line">{site!.pitch[lang]}</p>
+          <p class="summary">{site!.summary[lang]}</p>
+          <ul class="words" aria-label={t.stack}>
+            {
+              site!.stack.map((tool) => (
+                <li>
+                  <ToolChip name={tool} context={site!.name} lang={lang} here={site!.here?.[tool]} />
+                </li>
+              ))
+            }
+          </ul>
+          <p class="actions">
+            <Button href={site!.code!} variant="ghost">{t.readCode}</Button>
+          </p>
+        </div>
+      </article>
+    </div>
+    <p class="next-ch">
+      <a href="#strengths"><span class="eyebrow">{t.tour.next}</span><b>03 · {chapters[2]!.name}</b><span class="arrow" aria-hidden="true">↓</span></a>
+    </p>
+  </section>
+
+  <section id="strengths" class="ch" aria-labelledby="strengths-title">
+    <div class="rep" aria-hidden="true">
+      <p><b>03</b> / {of} · {chapters[2]!.name}</p>
+      <ol>{chapters.map((_, k) => <li class:list={{ on: k === 2 }} />)}</ol>
+    </div>
+    <header class="carton">
+      <div class="lum" aria-hidden="true">{chapters[2]!.stills.map((src) => <Still src={src} {...card(2)} />)}</div>
+      <div class="carton-t">
+        <p class="num" aria-hidden="true"><b>03</b><span>/ {of}</span></p>
+        <p class="eyebrow">{chapters[2]!.name}</p>
+        <h2 id="strengths-title">{t.home.strengths.title}</h2>
+      </div>
+    </header>
+    <div class="body">
+      <ol class="strengths">
+        {
+          strengths.map(({ id, tools }, i) => (
+            <li>
+              <p class="n" aria-hidden="true">
+                {index(i)}
+              </p>
+              <h3>{t.home.strengths.items[id].title}</h3>
+              <p>{t.home.strengths.items[id].text}</p>
+              {tools.length > 0 && (
+                <ul class="words" aria-label={t.stack}>
+                  {tools.map((tool) => (
+                    <li>
+                      <ToolChip name={tool} context={`strength-${id}`} lang={lang} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+    <p class="next-ch">
+      <a href="#career"><span class="eyebrow">{t.tour.next}</span><b>04 · {chapters[3]!.name}</b><span class="arrow" aria-hidden="true">↓</span></a>
+    </p>
+  </section>
+
+  <section id="career" class="ch" aria-labelledby="career-title">
+    <div class="rep" aria-hidden="true">
+      <p><b>04</b> / {of} · {chapters[3]!.name}</p>
+      <ol>{chapters.map((_, k) => <li class:list={{ on: k === 3 }} />)}</ol>
+    </div>
+    <header class="carton">
+      <div class="lum" aria-hidden="true">{chapters[3]!.stills.map((src) => <Still src={src} {...card(3)} />)}</div>
+      <div class="carton-t">
+        <p class="num" aria-hidden="true"><b>04</b><span>/ {of}</span></p>
+        <p class="eyebrow">{chapters[3]!.name}</p>
+        <h2 id="career-title">{t.home.career.title}</h2>
+      </div>
+      <ul class="keep">
+        {
+          t.home.career.facts.map((fact) => (
+            <li>
+              <b>{fact.value}</b>
+              <span>{fact.text}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </header>
+    <div class="body">
+      <div class="timeline" aria-hidden="true" style={`--span: ${span}`}>
+        <ol class="axis">{years.map((year, i) => <li style={`--i: ${i}`}>{year}</li>)}</ol>
+        {
+          lanes.map((lane) => (
+            <>
+              <p class="lane-name eyebrow">{lane.name}</p>
+              <ol class="lane">
+                {lane.steps.map((step) => (
+                  <li class:list={{ current: step.current }} style={`--a: ${step.a - from}; --z: ${step.z - from}`}>
+                    <span>
+                      {step.label}
+                      {step.note && <i>{step.note}</i>}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </>
+          ))
+        }
+      </div>
+      <ol class="roles">
+        {
+          experience.path.map(({ when, role, where }) => (
+            <li>
+              <p class="when">{when[lang]}</p>
+              <h3>{role[lang]}</h3>
+              <p>{where[lang]}</p>
+            </li>
+          ))
+        }
+        <li class="school">
+          <p class="when">{school.when[lang]}</p>
+          <h3>{school.degree[lang]}</h3>
+          <p class="eyebrow">{t.experience.educationTitle}</p>
+        </li>
+      </ol>
+      <p class="more">
+        <a class="go-link" href={experiencePage}>{more.slice(0, lastWord)}<span class="tail">{more.slice(lastWord)}<Icon name="arrow-right" /></span></a>
+      </p>
+    </div>
+    <p class="next-ch">
+      <a href="#contact"><span class="eyebrow">{t.tour.next}</span><b>05 · {chapters[4]!.name}</b><span class="arrow" aria-hidden="true">↓</span></a>
+    </p>
+  </section>
+
+  <div class="rep rep-fixed" aria-hidden="true">
+    <p><b>01</b> / {of} · {chapters[0]!.name}</p>
+    <ol>{chapters.map((_, k) => <li class:list={{ on: k === 0 }} />)}</ol>
+  </div>
+  <script is:inline>
+    // The arrivals of the chapters (styles/chapters.css). Nothing is hidden
+    // until this script has armed the page: without it, or for anyone who
+    // asks for less motion, everything stays visible and still. A chapter
+    // arrives when its top passes 65 % of the screen, once; the mark at the
+    // right follows the lowest chapter past that line. The contact's
+    // drawing traces itself once it is on the screen (SiteFooter.astro):
+    // it comes after this script, so the page is armed once it is read.
+    const arm = () => {
+      const root = document.documentElement;
+      if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const chapters = [...document.querySelectorAll('.ch')];
+      const fixed = document.querySelector('.rep-fixed');
+      const plan = document.querySelector('.ch .plan');
+      try {
+        root.classList.add('chapters');
+        for (const chapter of chapters) chapter.classList.add('armed');
+        plan?.classList.add('armed');
+        const inside = new Set();
+        let current = -1;
+        const mark = () => {
+          const i = inside.size ? Math.max(...inside) : -1;
+          fixed.classList.toggle('here', i >= 0);
+          if (i < 0 || i === current) return;
+          current = i;
+          fixed.querySelector('p').innerHTML = chapters[i].querySelector('.rep p').innerHTML;
+          fixed.querySelectorAll('li').forEach((dot, k) => dot.classList.toggle('on', k === i));
+          fixed.classList.remove('turn');
+          void fixed.offsetWidth;
+          fixed.classList.add('turn');
+        };
+        const watch = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              const i = chapters.indexOf(entry.target);
+              if (entry.isIntersecting) {
+                inside.add(i);
+                entry.target.classList.add('arrived');
+              } else inside.delete(i);
+            }
+            mark();
+          },
+          { rootMargin: '0px 0px -35% 0px' },
+        );
+        for (const chapter of chapters) watch.observe(chapter);
+        if (plan) {
+          const finale = new IntersectionObserver(
+            (entries) => {
+              if (!entries.some((entry) => entry.isIntersecting)) return;
+              plan.classList.add('arrived');
+              finale.disconnect();
+            },
+            { rootMargin: '0px 0px -18% 0px' },
+          );
+          finale.observe(plan);
+        }
+      } catch {
+        root.classList.remove('chapters');
+      }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm);
+    else arm();
+  </script>
 </Base>
 
 <style>
+  /* ------------------------------------------------------------ the opening
+     The header is drawn over its top. At rest, the first screen is the
+     still and the words, then the figures and the film follow in the page.
+     Pinned (`motion`), the opening is 4.3 screens of scroll over one screen
+     that stays: the stage. */
+  .opening {
+    position: relative;
+    margin-top: -69px;
+  }
+
+  .stage {
+    position: relative;
+    background: var(--bg);
+  }
+
+  :global(html.motion) .opening {
+    height: 430vh;
+  }
+
+  :global(html.motion) .stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    min-height: 560px;
+    overflow: hidden;
+  }
+
   /* ------------------------------------------------------------ the first screen
-     The header is drawn over its top. On a wide screen the still fills the
-     screen but for room enough to show the figures under it, never taller
-     than 16:9, so that its foot, where the name sits, is always the foot of
-     the frame. Everything stands on the axis of the aisle: the lamps of the
-     ceiling, the name on the dark door at the end, then the line born on the
-     floor. The words of the pitch sit at the bottom left, as a caption of
-     the film, the region at the bottom right. */
+     On a wide screen the still fills the screen but for room enough to show
+     the figures under it, never taller than 16:9, so that its foot, where
+     the name sits, is always the foot of the frame; pinned, it fills the
+     stage. Everything stands on the axis of the aisle: the lamps of the
+     ceiling, the name on the dark door at the end. The words of the pitch
+     sit at the bottom left, as a caption of the film, the region at the
+     bottom right. */
   .hero {
     --edge: max(var(--gutter), (100% - var(--page)) / 2);
     position: relative;
-    margin-top: -69px;
+    container-type: size;
     height: calc(100svh - 118px);
     min-height: 600px;
     max-height: 56.25vw;
     overflow: hidden;
     background: #000;
+  }
+
+  :global(html.motion) .hero {
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+  }
+
+  /* The room, which comes closer to the door as the curtain comes. */
+  .scene {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% calc(100% - max(50.5cqh, 28.4cqw));
   }
 
   picture {
@@ -441,11 +1124,17 @@ const experiencePage = getRelativeLocaleUrl(lang, 'experience/');
   }
 
   /* Veils over the still, which is never retouched: dark at the foot, where
-     it meets the page, behind the words, and under the header. */
-  .hero::after {
-    content: '';
+     it meets the page, behind the words, and under the header. Then the
+     night that falls behind the figures, and the black before the film. */
+  .veil,
+  .night,
+  .black {
     position: absolute;
     inset: 0;
+    pointer-events: none;
+  }
+
+  .veil {
     background:
       linear-gradient(0deg, var(--bg) 0, #05050600 6.25vw),
       linear-gradient(0deg, #050506b8 0, #05050600 40%),
@@ -453,10 +1142,25 @@ const experiencePage = getRelativeLocaleUrl(lang, 'experience/');
       linear-gradient(180deg, #050506b0 0, #05050600 18%);
   }
 
+  .night {
+    background: radial-gradient(90% 62% at 50% 54%, #050506e6 0, #050506b0 62%, #05050680 100%);
+    opacity: 0;
+  }
+
+  .black {
+    z-index: 3;
+    background: var(--bg);
+    opacity: 0;
+  }
+
+  /* The name stands on the door at the end of the aisle: the door is
+     28.4 % of the still's width above its foot, the still being as wide as
+     the screen, or 50.5 % of its height when the screen is taller than
+     16:9. */
   .hero-text {
     position: absolute;
     z-index: 2;
-    inset: max(96px, 100% - 31.7vw) 0 0;
+    inset: max(96px, 100cqh - max(50.5cqh, 28.4cqw) - 3.3cqw) 0 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -571,20 +1275,79 @@ const experiencePage = getRelativeLocaleUrl(lang, 'experience/');
     display: none;
   }
 
-  /* The line, born on the floor under the buttons, down to the figures. */
-  .axis {
-    flex: 1;
-    width: var(--w);
-    margin-top: 28px;
-    background: linear-gradient(180deg, #fff0 0, #fff 56px);
-    filter: drop-shadow(0 0 5px #ffffffcc);
+  /* Pinned: the sign that the scroll leads to the film, and the three
+     moments of the opening, at the right. The sign's line runs down three
+     times, then rests: nothing on the site moves without end. */
+  .cue,
+  .dots {
+    display: none;
+  }
+
+  :global(html.motion) .cue {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    bottom: 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    pointer-events: none;
+  }
+
+  .cue .eyebrow {
+    color: var(--ink-2);
+    font-size: 0.65625rem;
+  }
+
+  .cue i {
+    position: relative;
+    width: 1px;
+    height: 30px;
+    overflow: hidden;
+    background: #ffffff40;
+  }
+
+  .cue i::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    transform: translateY(-100%);
+  }
+
+  :global(html.motion) .dots {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    right: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+  }
+
+  .dots i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #ffffff50;
+    transition:
+      background-color 0.3s,
+      box-shadow 0.3s;
+  }
+
+  .dots i.on {
+    background: #fff;
+    box-shadow: 0 0 8px 1px #ffffffb0;
   }
 
   /* The entrance: the still is there, and the name too, still out of focus,
      as the room. In 0.9 s it comes into focus; the role, then the tools
-     rise; at 2.4 s the buttons have come and the line is born on the floor,
-     down to the figures. Opacity, movement and blur only, played once; the
-     name reads from the first frame. */
+     rise; at 1.9 s the buttons have come. Opacity, movement and blur only,
+     played once; the name reads from the first frame. */
   @media screen and (prefers-reduced-motion: no-preference) {
     .still {
       transform-origin: 50% 55%;
@@ -606,22 +1369,13 @@ const experiencePage = getRelativeLocaleUrl(lang, 'experience/');
     }
 
     .pitch,
-    .cta {
+    .cta,
+    .cue .eyebrow {
       animation: rise 0.8s 1.1s both;
     }
 
-    .axis {
-      transform-origin: 50% 0;
-      animation: draw 0.9s 1.5s cubic-bezier(0.6, 0, 0.3, 1) both;
-    }
-
-    .descent {
-      transform-origin: 50% 0;
-      animation: draw 0.2s 2.35s linear both;
-    }
-
-    .joint {
-      animation: rise 0.3s 2.5s both;
+    .cue i::after {
+      animation: cue 2.2s 2s cubic-bezier(0.6, 0, 0.3, 1) 3 both;
     }
   }
 
@@ -647,165 +1401,63 @@ const experiencePage = getRelativeLocaleUrl(lang, 'experience/');
     }
   }
 
-  @keyframes draw {
-    from {
-      transform: scaleY(0);
+  @keyframes cue {
+    0% {
+      transform: translateY(-100%);
+    }
+
+    50% {
+      transform: translateY(0);
+    }
+
+    100% {
+      transform: translateY(100%);
     }
   }
 
-  /* ------------------------------------------------------------ the film */
-  .player {
-    width: 100vw;
-    max-width: none;
-    height: 100vh;
-    height: 100dvh;
-    max-height: none;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: #000;
-    color: var(--ink);
-  }
-
-  .player[open] {
-    display: grid;
-    place-items: center;
-  }
-
-  .player::backdrop {
-    background: #000;
-  }
-
-  .player video {
-    display: block;
-    width: min(100vw, 177.78dvh);
-    aspect-ratio: 16 / 9;
-    background: #000;
-  }
-
-  .close {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 0;
-    border-radius: 50%;
-    background: #000000a0;
-    box-shadow: inset 0 0 0 1px #ffffff66;
-    cursor: pointer;
-  }
-
-  .close span,
-  .close span::after {
-    width: 18px;
-    height: 1.5px;
-    background: #fff;
-    transform: rotate(45deg);
-  }
-
-  .close span::after {
-    content: '';
-    display: block;
-    transform: rotate(90deg);
-  }
-
   /* ------------------------------------------------------------ the figures
-     They hang from the line, as the 12 copies hang from the AWS bar in the
-     film's diagram: the line comes down from the axis, meets the bar, which
-     turns at the left into the margin, where the thread runs on. */
-  .figures {
-    --thread-top: 56px;
-    padding-top: 42px;
+     At rest, a row in the page under the still. Pinned, they rise just
+     above the buttons (`--cta-top`, measured by the script) and stay hidden
+     until then. */
+  .band {
+    padding: 72px var(--gutter) 0;
   }
 
-  .descent,
-  .bar {
+  :global(html.motion) .band {
     position: absolute;
-    background: #fff;
-    box-shadow: var(--glow);
-  }
-
-  .descent {
-    top: 0;
-    left: calc(50% - var(--w) / 2);
-    width: var(--w);
-    height: 42px;
-  }
-
-  .joint {
-    position: absolute;
-    top: 39px;
-    left: calc(50% - 4px);
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 0 10px 2px #fff;
-  }
-
-  .bar {
-    top: 42px;
-    left: calc(var(--rail) + 14px);
-    right: calc(var(--gutter) + (100% - 2 * var(--gutter)) / 8);
-    height: var(--w);
-  }
-
-  .elbow {
-    position: absolute;
-    top: 42px;
-    left: var(--rail);
-    width: 16px;
-    height: 16px;
-    border: var(--w) solid #fff;
-    border-right: 0;
-    border-bottom: 0;
-    border-top-left-radius: 14px;
-    filter: drop-shadow(0 0 5px #ffffffcc);
+    z-index: 2;
+    left: 0;
+    right: 0;
+    bottom: calc(100% - var(--cta-top, 70%) + 28px);
+    padding-top: 0;
+    opacity: 0;
+    visibility: hidden;
   }
 
   .figs {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    margin: 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: 1200px;
+    margin: 0 auto;
     padding: 0;
     list-style: none;
   }
 
   .figs > li {
-    position: relative;
-    padding: 44px 16px 0;
+    padding: 2px 22px;
     text-align: center;
   }
 
-  .figs > li::before,
-  .figs > li::after {
-    content: '';
-    position: absolute;
-    background: #fff;
+  .figs > li + li {
+    border-left: 1px solid var(--line-soft);
   }
 
-  .figs > li::before {
-    top: 0;
-    left: calc(50% - var(--w) / 2);
-    width: var(--w);
-    height: 26px;
-    box-shadow: var(--glow);
-  }
-
-  .figs > li::after {
-    top: -3px;
-    left: calc(50% - 4px);
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    box-shadow: 0 0 10px 2px #fff;
+  .figs .eyebrow {
+    color: var(--ink-2);
   }
 
   .value {
-    margin: 14px 0 12px;
+    margin: 12px 0 10px;
     font-size: clamp(2.875rem, 1.2rem + 3.6vw, 4.25rem);
     font-weight: 300;
     line-height: 1;
@@ -833,49 +1485,249 @@ const experiencePage = getRelativeLocaleUrl(lang, 'experience/');
   .caption {
     max-width: 230px;
     margin: 0 auto;
-    color: var(--ink-2);
+    color: var(--ink);
     font-size: 0.96875rem;
     line-height: 1.45;
   }
 
-  /* ------------------------------------------------------------ the sections
-     Light titles, as in a magazine: a branch of the thread to each label,
-     and fine lines between the rows rather than boxes. */
-  .sec {
-    padding-top: 150px;
-    overflow-x: clip;
+  /* ------------------------------------------------------------ the film
+     At rest, a still in the page with a button that plays it; without
+     script, the film's last shot, a link to the video file. Pinned, it is hidden until the
+     curtain opens on it, and the script draws it. */
+  .screen {
+    position: relative;
+    width: min(1280px, 100% - 2 * var(--gutter));
+    margin: 72px auto 0;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #000;
   }
 
-  .head {
+  :global(html:not(.film)) #film {
+    display: none;
+  }
+
+  /* Without script, the film's last shot, a link to the video itself: no
+     player in the page, so that nothing of the video is asked for as it
+     loads. */
+  .bare {
+    display: block;
+  }
+
+  .screen video,
+  .bare img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #000;
+  }
+
+  .screen video::cue {
+    background: #000000a0;
+    font-family: var(--font-ui);
+    font-size: 0.9em;
+  }
+
+  .vignette {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, #0000008c, #00000000 22%);
+    opacity: var(--vig, 0);
+    pointer-events: none;
+  }
+
+  .big-play {
+    position: absolute;
+    inset: 0;
     display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: 64px;
-    align-items: end;
+    place-items: center;
+    width: 84px;
+    height: 84px;
+    margin: auto;
+    padding: 0 0 0 5px;
+    border: 1px solid #ffffff55;
+    border-radius: 50%;
+    background: #050506a0;
+    color: var(--ink);
+    cursor: pointer;
+    backdrop-filter: blur(8px);
   }
 
-  .head .eyebrow {
-    margin-bottom: 30px;
+  .big-play .play {
+    border-left-width: 18px;
+    border-block-width: 11px;
   }
 
-  h2 {
-    max-width: 13.5em;
-    font-size: clamp(2.375rem, 1.2rem + 3.6vw, 3.875rem);
-    font-weight: 300;
-    line-height: 1.02;
-    letter-spacing: -0.042em;
+  .big-play[hidden] {
+    display: none;
   }
 
-  .lede {
-    max-width: 30em;
-    padding-bottom: 8px;
+  /* The curtain: two lines of light at the film's edges while it opens. */
+  .screen::before,
+  .screen::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: #f4f4f4;
+    box-shadow:
+      0 0 16px #f4f4f4,
+      0 0 40px #ffffff80;
+    opacity: var(--edge, 0);
+    pointer-events: none;
+  }
+
+  .screen::before {
+    top: 0;
+  }
+
+  .screen::after {
+    bottom: 0;
+  }
+
+  .peek,
+  .gauge,
+  .ctrl,
+  .next {
+    display: none;
+  }
+
+  :global(html.motion) .screen {
+    position: absolute;
+    z-index: 4;
+    width: auto;
+    margin: 0;
+    aspect-ratio: auto;
+    border-radius: 0;
+    visibility: hidden;
+    box-shadow: 0 0 60px rgb(255 255 255 / calc(var(--edge, 0) * 0.25));
+  }
+
+  :global(html.motion) .peek {
+    position: absolute;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .peek .eyebrow {
     color: var(--ink-2);
-    font-size: 1.25rem;
-    line-height: 1.5;
-    letter-spacing: -0.01em;
+  }
+
+  .countdown {
+    color: var(--ink);
+    font: 400 0.9375rem var(--font-mono);
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :global(html.motion) .gauge {
+    position: absolute;
+    z-index: 5;
+    display: block;
+    height: 2px;
+    background: #ffffff2e;
+    opacity: 0;
+  }
+
+  .gauge i {
+    position: absolute;
+    inset: 0;
+    background: #f4f4f4;
+    box-shadow:
+      0 0 14px #ffffffe6,
+      0 0 40px #ffffff59;
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+  }
+
+  /* Pause and Sound, then « Continue », on the same pill, so that they read
+     over every frame of the film. */
+  :global(html.motion) .ctrl {
+    position: absolute;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    visibility: hidden;
+  }
+
+  .ctrl button,
+  .next {
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    min-width: 44px;
+    padding: 0 16px;
+    border: 1px solid #ffffff55;
+    border-radius: 999px;
+    background: #0505068c;
+    color: var(--ink);
+    font: 500 0.875rem var(--font-ui);
+    text-decoration: none;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+  }
+
+  .ctrl button {
+    display: inline-flex;
+  }
+
+  .ctrl .round {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .ctrl button:hover,
+  .next:hover {
+    border-color: #cfcfcf;
+  }
+
+  .ctrl button[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .glyph {
+    width: 10px;
+    height: 12px;
+    border-inline: 3px solid currentColor;
+  }
+
+  .ctrl.paused .glyph {
+    width: 0;
+    height: 0;
+    border-inline: 0;
+    border-left: 10px solid currentColor;
+    border-block: 6px solid transparent;
+  }
+
+  :global(html.motion) .next {
+    position: absolute;
+    z-index: 6;
+    display: inline-flex;
+    padding: 0 18px;
+    visibility: hidden;
+  }
+
+  /* ------------------------------------------------------------ the chapters
+     Their frame is styles/chapters.css; here, what each holds. */
+  h3 {
+    margin: 0;
+    font-weight: 400;
+    letter-spacing: -0.02em;
   }
 
   .more {
-    margin-top: 40px;
+    margin-top: 30px;
   }
 
   /* A link as long as a sentence wraps as one: underlined, its last word
@@ -901,168 +1753,177 @@ const experiencePage = getRelativeLocaleUrl(lang, 'experience/');
     white-space: nowrap;
   }
 
-  /* The seven problems: a line each, its title and what it changed. Under
-     the pointer, the line under the row becomes the thread: it is drawn from
-     the margin to the right, onto a point of light. */
-  .index {
-    margin: 68px 0 0;
+  /* The red of the failure and the blue of the restart, the film's two
+     signals, for one thing only: what a problem was, and what it changed.
+     The words say it too, so the colour never carries the meaning alone. */
+  .dot {
+    display: inline-block;
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .dot.red {
+    background: var(--red-light);
+    box-shadow: 0 0 10px 1px var(--red-light);
+  }
+
+  .dot.blue {
+    background: var(--blue-light);
+    box-shadow: 0 0 10px 1px var(--blue-light);
+  }
+
+  .key {
+    display: flex;
+    gap: 28px;
+    margin-bottom: 18px;
+    color: var(--ink-2);
+  }
+
+  .key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* 01, the seven problems: a row each, its title, then what it was and
+     what it changed. */
+  .problems {
+    margin: 0;
     padding: 0;
     list-style: none;
     border-top: 1px solid var(--line-soft);
   }
 
-  .index a {
-    position: relative;
+  .problems a {
     display: grid;
-    grid-template-columns: 56px minmax(0, 5fr) minmax(0, 6fr) 28px;
-    column-gap: 32px;
-    align-items: baseline;
-    padding: 27px 0 29px;
-    border-bottom: 1px solid var(--line-soft);
+    grid-template-columns: 40px minmax(0, 5fr) minmax(0, 7fr) 22px;
+    column-gap: 28px;
+    align-items: start;
+    padding: 24px 0 26px;
+    border-bottom: 1px solid var(--line-faint);
     color: var(--ink);
     text-decoration: none;
   }
 
-  .index .n {
+  .problems .n {
+    grid-row: 1 / span 2;
+    padding-top: 8px;
     color: var(--muted);
-    font: 400 0.8125rem/1 var(--font-mono);
+    font: 400 0.78125rem/1 var(--font-mono);
     letter-spacing: 0.08em;
   }
 
-  .index .t {
-    font-size: 1.8125rem;
-    line-height: 1.15;
-    letter-spacing: -0.028em;
+  .problems .t {
+    grid-row: 1 / span 2;
+    font-size: 1.5625rem;
+    line-height: 1.18;
+    letter-spacing: -0.026em;
   }
 
-  .index .r {
-    color: var(--ink-2);
-    font-size: 1.03125rem;
+  .was,
+  .now {
+    display: grid;
+    grid-column: 3;
+    grid-template-columns: 8px minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: baseline;
     line-height: 1.5;
-    transition: color 0.3s ease;
   }
 
-  .index .go {
-    align-self: start;
-    padding-top: 9px;
+  .was {
+    color: var(--ink-2);
+    font-size: 0.9375rem;
+  }
+
+  .now {
+    margin-top: 8px;
+    font-size: 1.03125rem;
+  }
+
+  .was .dot,
+  .now .dot {
+    transform: translateY(-1px);
+  }
+
+  .problems .go {
+    grid-column: 4;
+    grid-row: 1 / span 2;
+    padding-top: 7px;
     color: var(--muted);
     transition:
       color 0.3s ease,
       transform 0.3s ease;
   }
 
-  .index .go :global(.icon) {
+  .problems .go :global(.icon) {
     width: 18px;
     height: 18px;
   }
 
-  .index a::after,
-  .index a::before {
-    content: '';
-    position: absolute;
-    pointer-events: none;
-    opacity: 0;
+  .problems a:is(:hover, :focus-visible) .t {
+    text-decoration: underline 1px;
+    text-underline-offset: 6px;
   }
 
-  .index a::after {
-    left: calc(var(--rail) - var(--gutter));
-    right: 0;
-    bottom: -1px;
-    height: var(--w);
-    background: #fff;
-    box-shadow: var(--glow);
-    clip-path: inset(-12px 100% -12px 0);
-    transition:
-      clip-path 0.6s cubic-bezier(0.6, 0, 0.3, 1),
-      opacity 0.2s ease;
-  }
-
-  .index a::before {
-    z-index: 1;
-    right: -4px;
-    bottom: -4px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 0 12px 3px #fff;
-    transition: opacity 0.2s ease 0.45s;
-  }
-
-  .index a:is(:hover, :focus-visible) {
-    border-bottom-color: transparent;
-  }
-
-  .index a:is(:hover, :focus-visible)::after {
-    opacity: 1;
-    clip-path: inset(-12px 0 -12px 0);
-  }
-
-  .index a:is(:hover, :focus-visible)::before {
-    opacity: 1;
-  }
-
-  .index a:is(:hover, :focus-visible) .r,
-  .index a:is(:hover, :focus-visible) .go {
+  .problems a:is(:hover, :focus-visible) .go {
     color: var(--ink);
+    transform: translateX(4px);
   }
 
-  .index a:is(:hover, :focus-visible) .go {
-    transform: translateX(6px);
-  }
-
-  /* The flagship: the words at the left, the proof at the right, the real
-     output of its terminal and three figures. */
+  /* 02, the flagship: the words at the left, the real output of its
+     terminal at the right; then the site itself. */
   .project {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 72px;
+    gap: 36px 56px;
     align-items: start;
-    margin-top: 80px;
+    padding-top: 34px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .project + .project {
+    margin-top: 56px;
   }
 
   .status {
+    display: flex;
+    align-items: center;
     color: var(--ink-2);
   }
 
   .project h3 {
-    margin: 22px 0;
-    font-size: clamp(2.125rem, 1.4rem + 1.6vw, 2.75rem);
-    font-weight: 300;
-    line-height: 1.05;
-    letter-spacing: -0.04em;
+    margin-top: 16px;
+    font-size: 2.375rem;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
   }
 
   .pitch-line {
+    margin-top: 16px;
     font-size: 1.3125rem;
     line-height: 1.4;
-    letter-spacing: -0.012em;
+    letter-spacing: -0.014em;
+  }
+
+  .second .pitch-line {
+    margin-top: 0;
   }
 
   .summary {
-    margin: 18px 0 22px;
+    max-width: 36em;
+    margin: 12px 0 18px;
     color: var(--ink-2);
-    font-size: 1.03125rem;
+    font-size: 1rem;
+    line-height: 1.6;
   }
 
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 32px;
-  }
-
-  .proof {
-    position: relative;
-  }
-
-  .proof::before {
-    content: '';
-    position: absolute;
-    inset: -140px -80px auto -60px;
-    height: 420px;
-    background: radial-gradient(50% 50% at 62% 50%, #ffffff17, #ffffff00 70%);
-    pointer-events: none;
+    gap: 10px;
+    margin-top: 26px;
   }
 
   .terminal {
@@ -1111,148 +1972,157 @@ const experiencePage = getRelativeLocaleUrl(lang, 'experience/');
   }
 
   .terminal :global(.d) {
-    color: #8f8f8f;
+    color: #a3a3a3;
   }
 
-  .facts {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 32px;
-    margin: 30px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .facts li {
-    padding-top: 16px;
-    border-top: 1px solid var(--line-soft);
-  }
-
-  .facts b {
-    display: block;
-    font-size: clamp(2.125rem, 1.4rem + 1.6vw, 2.75rem);
-    font-weight: 300;
-    line-height: 1;
-    letter-spacing: -0.04em;
-  }
-
-  .facts span {
-    display: block;
-    margin-top: 10px;
-    color: var(--ink-2);
-    font-size: 0.90625rem;
-    line-height: 1.45;
-  }
-
-  /* The site itself, in one line. */
-  .project.second {
-    grid-template-columns: 170px minmax(0, 3fr) minmax(0, 5fr) auto;
-    gap: 32px;
-    align-items: baseline;
-    margin-top: 88px;
-    padding: 30px 0;
-    border-block: 1px solid var(--line-soft);
-  }
-
-  .second h3 {
-    margin: 0;
-    font-size: 1.8125rem;
-    font-weight: 400;
-    letter-spacing: -0.028em;
-  }
-
-  .second .pitch-line {
-    margin-bottom: 8px;
-    color: var(--ink-2);
-    font-size: 1.03125rem;
-  }
-
-  /* The strengths. */
+  /* 03, the strengths, in four columns. */
   .strengths {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 40px;
-    margin: 68px 0 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0 36px;
+    margin: 0;
     padding: 0;
     list-style: none;
+    border-top: 1px solid var(--line-soft);
   }
 
   .strengths > li {
     padding-top: 22px;
-    border-top: 1px solid var(--line-soft);
   }
 
-  .n {
+  .strengths .n {
     color: var(--muted);
-    font: 400 0.8125rem/1.4 var(--font-mono);
+    font: 400 0.78125rem/1 var(--font-mono);
     letter-spacing: 0.08em;
   }
 
   .strengths h3 {
-    margin: 40px 0 12px;
-    font-size: 1.5625rem;
-    font-weight: 400;
-    letter-spacing: -0.025em;
+    margin-top: 26px;
+    font-size: 1.625rem;
+    line-height: 1.15;
+    letter-spacing: -0.028em;
   }
 
-  .strengths p:not(.n) {
-    margin-bottom: 18px;
+  .strengths h3 + p {
+    margin: 12px 0 14px;
     color: var(--ink-2);
-    font-size: 1rem;
+    font-size: 0.96875rem;
     line-height: 1.55;
   }
 
-  /* The career, and the education beside it. */
-  .two {
-    display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: 64px;
-    margin-top: 68px;
+  /* 04, the career: a timeline, studies above and work below, then each
+     step in words. */
+  .timeline {
+    position: relative;
   }
 
-  .steps {
+  .axis {
+    position: relative;
+    height: 26px;
     margin: 0;
+    padding: 0;
+    list-style: none;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--muted);
+    font: 400 0.75rem/1 var(--font-mono);
+    letter-spacing: 0.08em;
+  }
+
+  .axis li {
+    position: absolute;
+    left: calc(var(--i) / var(--span) * 100%);
+    transform: translateX(-50%);
+  }
+
+  .axis li:first-child {
+    transform: none;
+  }
+
+  .axis li:last-child {
+    transform: translateX(-100%);
+  }
+
+  .lane-name {
+    margin-top: 20px;
+  }
+
+  .lane {
+    position: relative;
+    height: 66px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+    background: repeating-linear-gradient(90deg, var(--line-faint) 0 1px, transparent 1px calc(100% / var(--span)));
+  }
+
+  .lane li {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    left: calc(var(--a) / var(--span) * 100% + 3px);
+    width: calc((var(--z) - var(--a)) / var(--span) * 100% - 5px);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    border: 1px solid #ffffff66;
+    border-radius: 6px;
+    background: var(--surface);
+    font-size: 0.84375rem;
+    line-height: 1.25;
+    letter-spacing: -0.006em;
+  }
+
+  .lane li i {
+    display: block;
+    margin-top: 3px;
+    color: var(--ink-2);
+    font-size: 0.78125rem;
+    font-style: normal;
+  }
+
+  .lane li.current {
+    border-color: #fff;
+    border-right-color: transparent;
+    border-radius: 6px 0 0 6px;
+    box-shadow:
+      0 0 16px #ffffff4d,
+      inset 0 0 14px #ffffff14;
+    font-size: 0.9375rem;
+    mask-image: linear-gradient(90deg, #000 84%, transparent);
+  }
+
+  .roles {
+    margin: 44px 0 0;
     padding: 0;
     list-style: none;
     border-top: 1px solid var(--line-soft);
   }
 
-  .steps > li {
+  .roles > li {
     display: grid;
-    grid-template-columns: 150px minmax(0, 1fr);
-    gap: 24px;
-    padding: 26px 0;
-    border-bottom: 1px solid var(--line-soft);
+    grid-template-columns: 170px minmax(0, 4fr) minmax(0, 6fr);
+    column-gap: 28px;
+    align-items: baseline;
+    padding: 20px 0 22px;
+    border-bottom: 1px solid var(--line-faint);
   }
 
   .when {
-    padding-top: 5px;
     color: var(--muted);
-    font: 400 0.8125rem/1.5 var(--font-mono);
+    font: 400 0.78125rem/1.4 var(--font-mono);
     letter-spacing: 0.06em;
   }
 
-  .steps h3,
-  .school h3 {
-    font-size: 1.375rem;
-    font-weight: 400;
-    line-height: 1.25;
-    letter-spacing: -0.02em;
+  .roles h3 {
+    font-size: 1.4375rem;
+    line-height: 1.2;
+    letter-spacing: -0.024em;
   }
 
-  .where {
-    margin-top: 6px;
+  .roles h3 + p {
     color: var(--ink-2);
-    font-size: 1rem;
-  }
-
-  .school {
-    padding-top: 26px;
-    border-top: 1px solid var(--line-soft);
-  }
-
-  .school h3 {
-    margin: 22px 0 6px;
+    font-size: 0.96875rem;
+    line-height: 1.55;
   }
 
   /* ------------------------------------------------------------ narrower
@@ -1265,7 +2135,7 @@ const experiencePage = getRelativeLocaleUrl(lang, 'experience/');
       min-height: 0;
     }
 
-    .hero::after {
+    .veil {
       background:
         linear-gradient(0deg, var(--bg) 0, #05050600 12%),
         linear-gradient(0deg, #050506d0 0, #050506b0 30%, #05050600 62%),
@@ -1308,30 +2178,20 @@ const experiencePage = getRelativeLocaleUrl(lang, 'experience/');
       margin-top: 22px;
     }
 
-    .axis {
-      margin-top: 18px;
-      background: linear-gradient(180deg, #fff0 0, #fff 30px);
+    .strengths {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 36px;
     }
 
-    .strengths {
-      grid-template-columns: repeat(2, 1fr);
+    .figs > li {
+      padding: 2px 14px;
     }
   }
 
-  @media (max-width: 900px) {
+  /* The terminal goes under the project and keeps its width. */
+  @media (max-width: 1100px) {
     .project {
       grid-template-columns: minmax(0, 1fr);
-      gap: 44px;
-    }
-
-    .project.second {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 12px;
-    }
-
-    .second .go-link {
-      justify-self: start;
-      margin-top: 8px;
     }
   }
 
@@ -1339,7 +2199,7 @@ const experiencePage = getRelativeLocaleUrl(lang, 'experience/');
      The still is the upright crop, the whole first screen holds the name on
      one line, as in the film, then the role, the region, the tools, the
      pitch and the two buttons side by side, with short words. */
-  @media (max-width: 700px) {
+  @media screen and (max-width: 700px) {
     /* At least 640 px, so that on an iPhone with Safari's bars shown
        (393 x 659) the two buttons stay whole on the first screen. */
     .hero {
@@ -1348,6 +2208,27 @@ const experiencePage = getRelativeLocaleUrl(lang, 'experience/');
 
     .hero-text {
       top: calc(49.5% - 23px);
+    }
+
+    /* Pinned, the words stand on the buttons, at the foot of the screen,
+       with room under them for the sign that the film comes. */
+    :global(html.motion) .hero-text {
+      top: 0;
+      justify-content: flex-end;
+      padding-bottom: 76px;
+    }
+
+    :global(html.motion) .cue {
+      bottom: 14px;
+      gap: 7px;
+    }
+
+    .cue i {
+      height: 20px;
+    }
+
+    :global(html.motion) .dots {
+      right: 12px;
     }
 
     h1 {
@@ -1405,52 +2286,24 @@ const experiencePage = getRelativeLocaleUrl(lang, 'experience/');
       display: inline;
     }
 
-    .figures {
-      --thread-top: 70px;
+    .band {
       padding-top: 56px;
     }
 
-    .descent {
-      height: 56px;
-    }
-
-    .joint {
-      top: 53.5px;
-      left: calc(50% - 3.5px);
-      width: 7px;
-      height: 7px;
-    }
-
-    .elbow {
-      top: 56px;
-      width: 13px;
-      height: 14px;
-      border-top-left-radius: 12px;
-    }
-
-    .bar {
-      top: 56px;
-      left: calc(var(--rail) + 12px);
-      right: calc(var(--gutter) + (100% - 2 * var(--gutter)) / 4);
-    }
-
     .figs {
-      grid-template-columns: 1fr 1fr;
-      gap: 30px 0;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .figs > li {
-      padding: 34px 8px 0;
+      padding: 20px 10px;
+    }
+
+    .figs > li:nth-child(odd) {
+      border-left: 0;
     }
 
     .figs > li:nth-child(n + 3) {
-      padding-top: 26px;
       border-top: 1px solid var(--line-soft);
-    }
-
-    .figs > li:nth-child(n + 3)::before,
-    .figs > li:nth-child(n + 3)::after {
-      display: none;
     }
 
     .value .unit {
@@ -1461,140 +2314,140 @@ const experiencePage = getRelativeLocaleUrl(lang, 'experience/');
       font-size: 0.90625rem;
     }
 
-    .sec {
-      padding-top: 104px;
-    }
-
-    .head {
-      grid-template-columns: 1fr;
-      gap: 20px;
-    }
-
-    .head .eyebrow {
-      margin-bottom: 20px;
-    }
-
-    .lede {
-      font-size: 1.09375rem;
-    }
-
-    .index {
-      margin-top: 40px;
-    }
-
-    .index a {
-      grid-template-columns: 1fr 22px;
-      column-gap: 12px;
-      row-gap: 6px;
-      padding: 20px 0 22px;
-    }
-
-    .index .n {
-      grid-column: 1 / -1;
-      font-size: 0.75rem;
-    }
-
-    .index .t {
-      font-size: 1.375rem;
-    }
-
-    .index .r {
-      grid-column: 1;
-      font-size: 0.9375rem;
-    }
-
-    .index .go {
-      grid-row: 2;
-      grid-column: 2;
-      padding-top: 4px;
-    }
-
-    .index a::after,
-    .index a::before {
-      display: none;
-    }
-
-    .index a:is(:hover, :focus-visible) {
-      border-bottom-color: var(--line-soft);
-    }
-
-    .project {
+    .screen {
       margin-top: 48px;
     }
 
-    .pitch-line {
-      font-size: 1.15625rem;
+    .peek .wide {
+      display: none;
     }
 
-    .actions > :global(*) {
-      flex: 1 1 100%;
+    .ctrl button,
+    :global(html.motion) .next {
+      height: 40px;
+      min-width: 40px;
+      padding: 0 14px;
+      font-size: 0.84375rem;
+    }
+
+    /* 01: on a phone, a problem shows its title and what it changed; what
+       it was is on the experience page. */
+    .key .was-key,
+    .was,
+    .problems .go {
+      display: none;
+    }
+
+    .key {
+      gap: 20px;
+    }
+
+    .problems a {
+      grid-template-columns: 28px minmax(0, 1fr);
+      column-gap: 8px;
+      padding: 20px 0 22px;
+    }
+
+    .problems .n {
+      grid-row: auto;
+      padding-top: 5px;
+    }
+
+    .problems .t {
+      grid-row: auto;
+      font-size: 1.3125rem;
+    }
+
+    .now {
+      grid-column: 2;
+      margin-top: 10px;
+    }
+
+    .project,
+    .project.second {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 26px;
+    }
+
+    .project h3 {
+      font-size: 1.8125rem;
+    }
+
+    .pitch-line {
+      font-size: 1.1875rem;
+    }
+
+    .actions :global(.btn) {
+      flex: 1 1 auto;
       justify-content: center;
-      min-height: 52px;
     }
 
     .terminal pre {
-      padding: 16px 16px 18px;
-      font-size: 0.71875rem;
+      padding: 14px 14px 16px;
+      font-size: 0.65625rem;
     }
 
     .terminal :global(.d) {
       display: none;
     }
 
-    .facts {
-      gap: 16px;
-    }
-
-    .facts span {
-      font-size: 0.8125rem;
-    }
-
-    .project.second {
-      margin-top: 56px;
-      padding: 24px 0 28px;
-    }
-
-    .second h3 {
-      font-size: 1.5rem;
-    }
-
     .strengths {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 0;
-      margin-top: 40px;
     }
 
     .strengths > li {
-      display: grid;
-      grid-template-columns: 36px 1fr;
-      padding: 18px 0 14px;
-    }
-
-    .strengths > li > * {
-      grid-column: 2;
-    }
-
-    .strengths .n {
-      grid-row: 1;
-      grid-column: 1;
-      padding-top: 7px;
+      padding-bottom: 26px;
     }
 
     .strengths h3 {
-      margin: 0 0 8px;
-      font-size: 1.375rem;
+      margin-top: 12px;
+      font-size: 1.4375rem;
     }
 
-    .two {
-      grid-template-columns: 1fr;
-      gap: 40px;
-      margin-top: 40px;
+    /* 04: the timeline would be too narrow; the steps become a line of time,
+       the current job lit. */
+    .timeline {
+      display: none;
     }
 
-    .steps > li {
-      grid-template-columns: 1fr;
-      gap: 2px;
-      padding: 20px 0;
+    .roles {
+      margin-top: 0;
+      border-top: 0;
+    }
+
+    .roles > li {
+      position: relative;
+      display: block;
+      padding: 18px 0 20px 22px;
+      border-bottom: 0;
+      border-left: 1px solid var(--line-soft);
+    }
+
+    .roles > li::before {
+      content: '';
+      position: absolute;
+      top: 23px;
+      left: -4px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--bg);
+      box-shadow: 0 0 0 1px #ffffffa0;
+    }
+
+    .roles > li:first-child::before {
+      background: #fff;
+      box-shadow: 0 0 8px 1px #ffffffb0;
+    }
+
+    .roles h3 {
+      margin-top: 8px;
+      font-size: 1.3125rem;
+    }
+
+    .roles h3 + p {
+      margin-top: 8px;
     }
   }
 
@@ -1608,42 +2461,44 @@ const experiencePage = getRelativeLocaleUrl(lang, 'experience/');
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .index a::after,
-    .index a::before,
-    .index .r,
-    .index .go {
+    .problems .go {
       transition: none;
     }
   }
 
   /* ------------------------------------------------------------ paper
-     The page as words: no still, no line, no film; the name, the role and
-     the tools at the top, the pitch under them. */
+     The page as words: no still, no film; the name, the role and the tools
+     at the top, the pitch under them, then the figures and the chapters. */
   @media print {
+    .opening {
+      margin: 0;
+    }
+
     .hero {
       height: auto;
       min-height: 0;
       max-height: none;
-      margin: 0;
+      container-type: normal;
       background: none;
     }
 
-    .still,
-    .hero::after,
-    .axis,
+    .scene,
+    .veil,
+    .night,
+    .black,
     .rule,
     .cta,
-    .player,
-    .descent,
-    .joint,
-    .elbow,
-    .bar,
-    .figs > li::before,
-    .figs > li::after,
-    .index .go,
-    .proof::before,
+    .cue,
+    .dots,
+    .screen,
+    .peek,
+    .gauge,
+    .ctrl,
+    .next,
+    .key,
+    .problems .go,
     .actions {
-      display: none;
+      display: none !important;
     }
 
     .hero-text {
@@ -1664,9 +2519,8 @@ const experiencePage = getRelativeLocaleUrl(lang, 'experience/');
       margin-top: var(--space-3);
     }
 
-    .figures,
-    .sec {
-      padding-top: var(--space-6);
+    .band {
+      padding: var(--space-6) 0 0;
     }
 
     .terminal {

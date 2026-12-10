@@ -1,0 +1,30 @@
+---
+// A still of the film, as the chapters of the home page show it: AVIF, then
+// WebP, in the widths asked for (none wider than the still itself), loaded
+// only as it comes near the screen. It is light, never information, so its
+// text alternative is empty.
+import { getImage } from 'astro:assets';
+
+interface Props {
+  src: ImageMetadata;
+  widths: number[];
+  sizes: string;
+}
+
+const { src, widths, sizes } = Astro.props;
+const fit = widths.filter((width) => width < src.width).concat(Math.min(src.width, Math.max(...widths)));
+const unique = [...new Set(fit)];
+const [avif, webp, fallback] = await Promise.all([
+  getImage({ src, widths: unique, format: 'avif', quality: 55 }),
+  getImage({ src, widths: unique, format: 'webp', quality: 72 }),
+  getImage({ src, width: unique[0], format: 'webp', quality: 72 }),
+]);
+const width = unique[0]!;
+const height = Math.round((src.height * width) / src.width);
+---
+
+<picture>
+  <source type="image/avif" srcset={avif.srcSet.attribute} sizes={sizes} />
+  <source type="image/webp" srcset={webp.srcSet.attribute} sizes={sizes} />
+  <img src={fallback.src} alt="" width={width} height={height} loading="lazy" decoding="async" />
+</picture>

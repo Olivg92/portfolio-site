@@ -112,6 +112,22 @@ const address = new URL(getRelativeLocaleUrl(lang), Astro.site).href.replace(/^h
     }
   }
 
+  /* Where the opening is pinned (Home.astro), it is four screens of scroll
+     under one that stays: the bar stays clear while it is on the screen,
+     and steps aside while the film fills it, unless a key brings the focus
+     into it. */
+  :global(html.on-opening) .over .bar {
+    animation: none;
+    border-bottom-color: transparent;
+    background-color: transparent;
+    backdrop-filter: none;
+  }
+
+  :global(html.on-film) .over:not(:focus-within) .bar {
+    opacity: 0;
+    pointer-events: none;
+  }
+
   @keyframes bar-in {
     from {
       border-bottom-color: transparent;
