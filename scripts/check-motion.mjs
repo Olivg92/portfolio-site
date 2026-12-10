@@ -200,6 +200,22 @@ const visit = async ({ name, engine }, [size, options, pins], lang) => {
     expect(flat.length === 0, `${label}: each figure counted up on the way${flat.length ? ` (not ${flat.map(([v]) => v).join(', ')})` : ''}`);
 
     await to(page, 0.9);
+    // The film opens in the last steps of the scroll. On a busy machine,
+    // WebKit's build for tests may draw so few frames in a second and a half
+    // that it is still opening: give it up to 8 seconds more to finish.
+    await page
+      .waitForFunction(
+        () => {
+          const W = innerWidth;
+          const H = document.querySelector('#opening .stage').clientHeight;
+          const width = document.getElementById('film').getBoundingClientRect().width;
+          const header = Number(getComputedStyle(document.querySelector('header.top .bar')).opacity);
+          return Math.abs(width - (W / H < 16 / 9 ? W : (H * 16) / 9)) <= 2 && header < 0.1;
+        },
+        null,
+        { polling: 100, timeout: 8000 },
+      )
+      .catch(() => {});
     s = await look(page);
     const fw = s.W / s.H < 16 / 9 ? s.W : (s.H * 16) / 9;
     const fh = (fw * 9) / 16;
