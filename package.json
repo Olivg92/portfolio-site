@@ -23,7 +23,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@lhci/cli": "^0.16.1",
+    "@lhci/cli": "^0.17.0",
     "linkinator": "^8.1.0",
     "typescript": "~6.0.3"
   },
@@ -33,6 +33,7 @@
   "overrides": {
     "linkinator": {
       "glob": "^14.0.6"
-    }
+    },
+    "css-what": "^8.1.0"
   }
 }
