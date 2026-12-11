@@ -1,5 +1,5 @@
 ---
-// A tool's chip with its card, the tool taken from the catalogue
+// A tool, written as a word, with its card, the tool taken from the catalogue
 // (src/tools.ts), in the page's language. `context` keeps the card's id unique
 // on the page, as one tool can show in several places; `here` says what the
 // tool does where the chip stands, when that is worth a line.
@@ -20,6 +20,7 @@ const kind = kinds[tool.kind];
 ---
 
 <Chip
+  word
   logo={tool.logo}
   tip={{
     id: `tip-${context}-${name}`,

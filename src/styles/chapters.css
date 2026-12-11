@@ -1,0 +1,717 @@
+/* The home page after the film, in chapters, as a film is cut: 01 At work,
+   02 Projects, 03 Strengths, 04 Career (ending on the film's diagram),
+   05 Contact (the footer, SiteFooter.astro). Each opens on a title card: a large number, the title,
+   a still of the film for its light, and three facts to keep. Imported by
+   Home.astro only, so it is served on the home pages alone.
+
+   Where they are: a contents strip right after the film, the next
+   chapter's name at the end of each, and a mark at the right edge. Without
+   script, or for anyone who asks for less motion, each chapter keeps its
+   own mark, stuck to the middle of the screen while it is there (on a
+   phone, a bar at its top); with both, one mark stays at the right and
+   moves from chapter to chapter.
+
+   The arrival of a chapter (`.arrived`, once, set by Home.astro's script):
+   in 920 ms, the curtain's bar of light runs across the top of the card,
+   the number lights up, the still comes out of black (in chapter 01, the
+   red of the failure, then the blue of the restart). The words, items,
+   cards and buttons fade in as they come into view (the fades, at the
+   end). Nothing moves until the script has armed the page
+   (`html.chapters`, `.armed`). */
+
+.toc,
+.ch {
+  --edge: max(var(--gutter), (100% - var(--page)) / 2);
+}
+
+.ch {
+  position: relative;
+  margin-top: 96px;
+  overflow-x: clip;
+}
+
+/* ------------------------------------------------------------ the contents */
+.toc {
+  padding: 96px var(--edge) 0;
+}
+
+.toc ol {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc a {
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.toc .mini {
+  display: flex;
+  gap: 1px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--line-soft);
+}
+
+.toc .mini picture {
+  display: contents;
+}
+
+.toc .mini img {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.82;
+}
+
+.toc a:is(:hover, :focus-visible) .mini {
+  box-shadow:
+    0 0 0 1px #fff,
+    0 0 16px #ffffff40;
+}
+
+.toc .lab {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 1rem;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+}
+
+.toc .lab span {
+  color: var(--muted);
+  font: 400 0.75rem/1 var(--font-mono);
+  letter-spacing: 0.08em;
+}
+
+/* ------------------------------------------------------------ the mark
+   The opening's dots, at the same place, for the whole page: where one is,
+   out of how many. */
+.rep {
+  position: sticky;
+  z-index: 6;
+  top: calc(50vh - 20px);
+  height: 0;
+  pointer-events: none;
+}
+
+.rep p {
+  position: absolute;
+  right: 22px;
+  bottom: 16px;
+  margin: 0;
+  color: var(--ink);
+  font: 400 0.6875rem/1 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.rep b {
+  font-weight: 500;
+}
+
+.rep ol {
+  position: absolute;
+  top: 0;
+  right: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rep li {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffffff59;
+}
+
+.rep li.on {
+  background: #fff;
+  box-shadow: 0 0 8px 1px #ffffffb0;
+}
+
+.rep-fixed {
+  display: none;
+}
+
+/* ------------------------------------------------------------ the title card */
+.carton {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: min(62vh, 580px);
+  padding: 72px var(--edge) 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.lum {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 50%;
+  display: flex;
+  gap: 2px;
+}
+
+.lum picture {
+  display: contents;
+}
+
+.lum img {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The black comes back at the left, under the words, at the foot, under the
+   facts, at the top, and at the right, under the mark. */
+.lum::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--bg) 0, #05050600 34%),
+    linear-gradient(0deg, var(--bg) 0, var(--bg) 150px, #05050600 62%),
+    linear-gradient(180deg, var(--bg) 0, #05050600 20%),
+    linear-gradient(270deg, var(--bg) 0, var(--bg) 52px, #05050600 150px);
+}
+
+.carton-t {
+  max-width: 46%;
+}
+
+.num {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 0;
+}
+
+.num b {
+  margin-left: -6px;
+  font-size: 8rem;
+  font-weight: 200;
+  line-height: 0.86;
+  letter-spacing: -0.06em;
+}
+
+.num span {
+  color: var(--muted);
+  font: 400 0.8125rem/1 var(--font-mono);
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.carton .eyebrow {
+  margin-top: 30px;
+  color: var(--ink-2);
+}
+
+.carton h2 {
+  max-width: none;
+  margin-top: 12px;
+  font-size: clamp(2.5rem, 4.3vw, 4rem);
+  font-weight: 300;
+  line-height: 1.03;
+  letter-spacing: -0.042em;
+  text-wrap: balance;
+}
+
+.carton .lede {
+  max-width: 30em;
+  margin-top: 20px;
+  color: var(--ink-2);
+  font-size: 1.25rem;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+}
+
+.keep {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 36px;
+  margin: 52px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line-soft);
+}
+
+.keep li {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding-top: 20px;
+}
+
+.keep b {
+  font-size: 2.5rem;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.keep span {
+  color: var(--ink-2);
+  font-size: 0.90625rem;
+  line-height: 1.4;
+}
+
+.body {
+  padding: 64px var(--edge) 0;
+}
+
+/* « Next »: at the end of each chapter, the name of the following one. */
+.next-ch {
+  margin: 64px var(--edge) 0;
+}
+
+.next-ch a {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  padding: 22px 0;
+  border-block: 1px solid var(--line-soft);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.next-ch b {
+  font-size: 1.75rem;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+}
+
+.next-ch .arrow {
+  margin-left: auto;
+  font-size: 1.25rem;
+}
+
+.next-ch a:is(:hover, :focus-visible) b {
+  text-decoration: underline 1px;
+  text-underline-offset: 6px;
+}
+
+/* ------------------------------------------------------------ phone */
+@media screen and (max-width: 700px) {
+  .ch {
+    margin-top: 88px;
+  }
+
+  .toc {
+    padding-top: 64px;
+  }
+
+  .toc ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 12px;
+  }
+
+  .toc .lab {
+    margin-top: 9px;
+    font-size: 0.9375rem;
+  }
+
+  /* The mark becomes a bar at the top of each chapter, which stays under
+     the site's header while the chapter is on the screen. Its background is
+     on a layer of its own, never on the stuck element (Safari tints its
+     bars with that). */
+  .rep {
+    top: 69px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 42px;
+    padding: 0 var(--edge);
+    box-shadow: 0 1px 0 var(--line-faint);
+  }
+
+  .rep::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(8px);
+  }
+
+  .rep p,
+  .rep ol {
+    position: static;
+    flex-direction: row;
+    writing-mode: horizontal-tb;
+    transform: none;
+  }
+
+  .carton {
+    min-height: 0;
+    padding: 0 var(--edge);
+    border-top: 0;
+  }
+
+  .lum {
+    position: relative;
+    z-index: 0;
+    inset: auto;
+    height: 46vw;
+    margin: 0 calc(-1 * var(--edge));
+  }
+
+  .lum::after {
+    background: linear-gradient(0deg, var(--bg) 0, #05050600 55%);
+  }
+
+  .carton-t {
+    position: relative;
+    max-width: none;
+    margin-top: -30px;
+  }
+
+  .num b {
+    font-size: 5.25rem;
+  }
+
+  .carton .eyebrow {
+    margin-top: 20px;
+  }
+
+  .carton h2 {
+    font-size: 2.375rem;
+  }
+
+  .carton .lede {
+    margin-top: 14px;
+    font-size: 1.125rem;
+  }
+
+  .keep {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 28px;
+  }
+
+  .keep li {
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line-faint);
+  }
+
+  .keep b {
+    flex: none;
+    min-width: 96px;
+    font-size: 2rem;
+  }
+
+  .body {
+    padding-top: 40px;
+  }
+
+  .next-ch {
+    margin-top: 48px;
+  }
+
+  .next-ch b {
+    font-size: 1.375rem;
+  }
+}
+
+/* ------------------------------------------------------------ the arrivals */
+@media (prefers-reduced-motion: no-preference) {
+  /* The bar of light: the curtain's, from the left, over the card's top. */
+  html.chapters .ch .carton::before {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    top: -1px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: #f4f4f4;
+    box-shadow:
+      0 0 14px #ffffffe6,
+      0 0 40px #ffffff59;
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  html.chapters .ch.arrived .carton::before {
+    animation: ch-bar 0.82s cubic-bezier(0.3, 0.6, 0.2, 1) both;
+  }
+
+  /* The number. */
+  html.chapters .ch.armed:not(.arrived) .num b {
+    color: #f4f4f438;
+  }
+
+  html.chapters .ch.arrived .num b {
+    animation: ch-light 0.62s ease-out 0.06s both;
+  }
+
+  /* The still, out of black at once, as a cut. */
+  html.chapters .ch.armed:not(.arrived) .lum img {
+    opacity: 0;
+  }
+
+  html.chapters .ch.arrived .lum img {
+    animation: ch-cut 0.56s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s both;
+  }
+
+  html.chapters .ch.arrived .lum picture:nth-child(2) img {
+    animation-delay: 0.36s;
+  }
+
+  /* One mark, fixed at the right, from chapter to chapter (wider screens). */
+  @media (min-width: 701px) {
+    html.chapters .ch > .rep {
+      display: none;
+    }
+
+    html.chapters .rep-fixed {
+      position: fixed;
+      top: calc(50vh - 20px);
+      right: 0;
+      display: block;
+      width: 0;
+      height: 0;
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+
+    html.chapters .rep-fixed.here {
+      opacity: 1;
+    }
+
+    html.chapters .rep-fixed.turn p {
+      animation: ch-name 0.4s ease-out both;
+    }
+
+    html.chapters .rep-fixed li {
+      transition:
+        background-color 0.3s,
+        box-shadow 0.3s;
+    }
+
+    html.chapters .rep-fixed li.on {
+      animation: ch-dot 0.6s ease-out both;
+    }
+  }
+
+  /* The diagram at the end of chapter 04 (Schema.astro) draws itself, from
+     the code to the visitors, line by line, then its words and its points:
+     1.24 s. */
+  html.chapters .plan.armed:not(.arrived) .schema :is(rect, path) {
+    stroke-dasharray: 1 1.5;
+    stroke-dashoffset: 1.05;
+    fill-opacity: 0;
+  }
+
+  html.chapters .plan.armed:not(.arrived) .schema :is(circle, text) {
+    opacity: 0;
+  }
+
+  html.chapters .plan.arrived .schema :is(rect, path) {
+    stroke-dasharray: 1 1.5;
+    animation: ch-trace 0.46s cubic-bezier(0.3, 0.6, 0.2, 1) calc(var(--i) * 26ms) both;
+  }
+
+  html.chapters .plan.arrived .schema circle {
+    animation: ch-show 0.4s ease-out 0.84s both;
+  }
+
+  html.chapters .plan.arrived .schema text {
+    animation: ch-show 0.4s ease-out calc(180ms + var(--j) * 110ms) both;
+  }
+
+  /* On a phone, the bar at the top of each chapter lights its dot. */
+  @media (max-width: 700px) {
+    html.chapters .ch.arrived > .rep li.on {
+      animation: ch-dot 0.6s ease-out 0.1s both;
+    }
+  }
+}
+
+@keyframes ch-bar {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+
+  58% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+@keyframes ch-light {
+  0% {
+    color: #f4f4f438;
+    text-shadow: 0 0 0 #fff0;
+  }
+
+  35% {
+    color: #fff;
+    text-shadow:
+      0 0 30px #ffffffc0,
+      0 0 80px #ffffff60;
+  }
+
+  100% {
+    color: var(--ink);
+    text-shadow: 0 0 0 #fff0;
+  }
+}
+
+@keyframes ch-cut {
+  0% {
+    opacity: 0;
+    filter: brightness(1.9);
+  }
+
+  6% {
+    opacity: 1;
+    filter: brightness(1.9);
+  }
+
+  100% {
+    opacity: 1;
+    filter: brightness(1);
+  }
+}
+
+@keyframes ch-trace {
+  0% {
+    stroke-dashoffset: 1.05;
+    fill-opacity: 0;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+  }
+}
+
+@keyframes ch-show {
+  0% {
+    opacity: 0;
+  }
+}
+
+@keyframes ch-name {
+  0% {
+    opacity: 0.1;
+  }
+}
+
+@keyframes ch-dot {
+  0% {
+    box-shadow: 0 0 0 0 #fff0;
+  }
+
+  30% {
+    box-shadow: 0 0 14px 4px #ffffffd0;
+  }
+
+  100% {
+    box-shadow: 0 0 8px 1px #ffffffb0;
+  }
+}
+
+/* ------------------------------------------------------------ paper
+   The chapters as plain sections: no still, no mark, no contents. */
+@media print {
+  .toc,
+  .rep,
+  .rep-fixed,
+  .lum,
+  .next-ch {
+    display: none !important;
+  }
+
+  .ch {
+    margin-top: var(--space-6);
+  }
+
+  .carton {
+    min-height: 0;
+    padding: 0;
+    border-top: 0;
+  }
+
+  .carton-t {
+    max-width: none;
+  }
+
+  .num b {
+    font-size: 1.5rem;
+  }
+
+  .carton h2 {
+    font-size: var(--text-h2);
+  }
+
+  .keep {
+    margin-top: var(--space-4);
+  }
+
+  .keep b {
+    font-size: 1.25rem;
+  }
+
+  .body {
+    padding: var(--space-4) 0 0;
+  }
+}
+
+/* ------------------------------------------------------------ the fades
+   As on the rest of the site (global.css, `.reveal-part`), each title,
+   sentence, item, card and button of the chapters fades in as it comes
+   into view, sliding up a little; those that come in together follow one
+   another, 90 ms apart (`--k`, up to the ninth). Home.astro's script picks
+   them (`.fade`) and marks them once (`.is-in`): without script, or for
+   anyone who asks for less motion, they are simply there. One on its way
+   waits at a thousandth of opacity, never at 0 (global.css says why). */
+@media (prefers-reduced-motion: no-preference) {
+  html.chapters .fade {
+    transition:
+      opacity 0.7s var(--ease-reveal),
+      translate 0.7s var(--ease-reveal);
+    transition-delay: calc(min(var(--k, 0), 8) * 0.09s);
+  }
+
+  html.chapters .fade:not(.is-in) {
+    opacity: var(--reveal-faint);
+    translate: 0 20px;
+  }
+}
+
+@media print {
+  html.chapters .fade {
+    opacity: 1 !important;
+    translate: none !important;
+  }
+}

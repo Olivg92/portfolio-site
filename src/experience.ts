@@ -31,13 +31,16 @@ export type MetricId = 'servers' | 'cluster' | 'java' | 'apprentices';
 
 type Experience = {
   lede: Text;
-  metrics: { id: MetricId; value: Text; label: Text }[];
+  metrics: { id: MetricId; cap: Text; value: Text; label: Text }[];
   problems: Problem[];
   /** The rest of the work, in a line each; `ongoing` marks what is under way. */
   also: { ongoing: boolean; text: Text }[];
   stack: { work: ToolName[]; projects: ToolName[] };
-  path: { when: Text; role: Text; where: Text }[];
-  education: { when: Text; degree: Text; note: Text }[];
+  /** `years` places each step on the home page's timeline: from, and to
+   *  (null while it goes on). */
+  path: { when: Text; role: Text; where: Text; years: [number, number | null] }[];
+  /** `short` names the degree on that timeline, where the room is narrow. */
+  education: { when: Text; degree: Text; short: Text; note: Text; years: [number, number] }[];
   languages: Text;
 };
 
@@ -50,10 +53,10 @@ export const experience: Experience = {
   // The home page shows servers, cluster and apprentices as its figures; their
   // spoken forms are in i18n.ts home.numbers: change both together.
   metrics: [
-    { id: 'servers', value: t('400+', '400+'), label: t('on-prem Linux servers, configured by Ansible', 'serveurs Linux on-prem, configurés par Ansible') },
-    { id: 'cluster', value: t('~15 min', '~15 min'), label: t('to create a Kubernetes cluster', 'pour créer un cluster Kubernetes') },
-    { id: 'java', value: t('16', '16'), label: t('projects on one Ansible role for Java', 'projets sur un même rôle Ansible pour Java') },
-    { id: 'apprentices', value: t('2', '2'), label: t('apprentices trained up to full autonomy', "alternants formés jusqu'à l'autonomie") },
+    { id: 'servers', cap: t('Production', 'Production'), value: t('400+', '400+'), label: t('on-prem Linux servers, configured by Ansible', 'serveurs Linux on-prem, configurés par Ansible') },
+    { id: 'cluster', cap: t('Automation', 'Automatisation'), value: t('~15 min', '~15 min'), label: t('to create a Kubernetes cluster', 'pour créer un cluster Kubernetes') },
+    { id: 'java', cap: t('Ansible', 'Ansible'), value: t('16', '16'), label: t('projects on one Ansible role for Java', 'projets sur un même rôle Ansible pour Java') },
+    { id: 'apprentices', cap: t('Mentoring', 'Transmission'), value: t('2', '2'), label: t('apprentices trained up to full autonomy', "alternants formés jusqu'à l'autonomie") },
   ],
 
   problems: [
@@ -243,6 +246,7 @@ export const experience: Experience = {
   path: [
     {
       when: t('Since 2023', 'Depuis 2023'),
+      years: [2023, null],
       role: t('DevOps and SRE engineer', 'Ingénieur DevOps et SRE'),
       where: t(
         'A software publisher, in-house infrastructure team. An apprentice first, permanent since October 2024.',
@@ -251,6 +255,7 @@ export const experience: Experience = {
     },
     {
       when: t('2022 to 2023', '2022 à 2023'),
+      years: [2022, 2023],
       role: t('DevOps engineer, apprentice', 'Ingénieur DevOps en alternance'),
       where: t(
         'An adtech SME: applications moved to Docker and Kubernetes, a first Prometheus and Grafana monitoring.',
@@ -259,6 +264,7 @@ export const experience: Experience = {
     },
     {
       when: t('2021 to 2022', '2021 à 2022'),
+      years: [2021, 2022],
       role: t('Automation engineer, apprentice', 'Automaticien en alternance'),
       where: t(
         "The energy branch of a large construction group: the electrical distribution of a metro line's structures.",
@@ -270,7 +276,9 @@ export const experience: Experience = {
   education: [
     {
       when: t('2022 to 2024', '2022 à 2024'),
+      years: [2022, 2024],
       degree: t('MSc-level degree in DevOps and Cloud, Sup de Vinci', 'Mastère DevOps & Cloud, Sup de Vinci'),
+      short: t('MSc DevOps and Cloud', 'Mastère DevOps & Cloud'),
       note: t(
         'Thesis: monitoring and diagnosing problems in real time, to resolve incidents fast.',
         'Mémoire : surveiller et diagnostiquer les problèmes en temps réel, pour résoudre vite les incidents.',
@@ -278,12 +286,16 @@ export const experience: Experience = {
     },
     {
       when: t('2021 to 2022', '2021 à 2022'),
+      years: [2021, 2022],
       degree: t("Professional bachelor's degree in industrial IT, IUT de Ville-d'Avray", "Licence professionnelle I2AP, IUT de Ville-d'Avray"),
+      short: t("Bachelor's, industrial IT", 'Licence pro I2AP'),
       note: t('Industrial computing, automation and production.', 'Informatique industrielle, automatisme et productique.'),
     },
     {
       when: t('2019 to 2021', '2019 à 2021'),
+      years: [2019, 2021],
       degree: t("Two-year degree in electrical engineering and industrial IT, IUT de Ville-d'Avray", "DUT GEII, IUT de Ville-d'Avray"),
+      short: t('DUT GEII', 'DUT GEII'),
       note: t('A French technical degree, the DUT GEII.', 'Génie électrique et informatique industrielle.'),
     },
   ],

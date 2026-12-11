@@ -12,11 +12,13 @@ interface Props extends HTMLAttributes<'a'> {
   href: string;
   /** Primary for the one action a section leads to, ghost for the others. */
   variant?: 'primary' | 'ghost';
+  /** No arrow: the words say where it goes (the film of the home page). */
+  plain?: boolean;
 }
 
-const { href, variant = 'primary', class: className, ...rest } = Astro.props;
+const { href, variant = 'primary', plain = false, class: className, ...rest } = Astro.props;
 const elsewhere = /^https?:/.test(href);
-const icon = Astro.props.download ? 'download' : href.startsWith('#') ? 'arrow-down' : elsewhere ? 'arrow-up-right' : undefined;
+const icon = plain ? undefined : Astro.props.download ? 'download' : href.startsWith('#') ? 'arrow-down' : elsewhere ? 'arrow-up-right' : undefined;
 const lang = (Astro.currentLocale ?? 'en') as Lang;
 const newTab = elsewhere ? { target: '_blank', rel: 'noopener' } : {};
 // Printed after the words of a link to another site: its address, short.
@@ -30,57 +32,50 @@ const address = elsewhere ? { 'data-address': href.replace(/^https?:\/\/(www\.)?
 </a>
 
 <style>
+  /* As the button of the laptop in the film: a rectangle with soft corners,
+     words in Inter, medium; the one action a section leads to is lit, white
+     on black, the others edged with a thin line. */
   .btn {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
-    min-height: 44px;
-    padding: 0 var(--space-5);
+    gap: var(--space-3);
+    min-height: 48px;
+    padding: 0 20px;
     border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-    font: 700 0.98rem/1 var(--font-ui);
+    border-radius: 9px;
+    font: 500 0.96875rem/1 var(--font-ui);
+    letter-spacing: -0.005em;
     text-decoration: none;
     white-space: nowrap;
     transition:
-      translate 0.25s var(--ease-reveal),
       background-color 0.2s ease,
       border-color 0.2s ease,
-      box-shadow 0.25s ease;
+      box-shadow 0.3s ease;
   }
 
-  .btn:hover {
-    translate: 0 -2px;
-  }
-
-  /* The ink itself: dark by day, light by night. */
   .primary {
     background: var(--ink);
-    color: var(--surface);
-    box-shadow: var(--glow-cyan);
+    border-color: var(--ink);
+    color: var(--bg);
   }
 
   .primary:hover {
-    box-shadow: 0 18px 36px -14px color-mix(in srgb, var(--accent) 65%, transparent);
+    box-shadow: var(--glow-cyan);
   }
 
-  /* Frosted glass, edged with a line. */
   .ghost {
-    border-color: var(--line-soft);
-    background: var(--glass);
+    border-color: #ffffff55;
+    background: transparent;
     color: var(--ink);
   }
 
   .ghost:hover {
-    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    border-color: var(--ink-2);
   }
 
   @media (prefers-reduced-motion: reduce) {
     .btn {
       transition: none;
-    }
-
-    .btn:hover {
-      translate: none;
     }
   }
 

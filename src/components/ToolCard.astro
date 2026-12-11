@@ -37,8 +37,10 @@ const popover = { popover: 'auto' };
 </span>
 
 <style>
+  /* In black and white, as the rest of the site: a tool's kind keeps its
+     name, no longer a colour of its own. */
   .tool-card {
-    --tone: var(--cyan);
+    --tone: var(--ink);
     width: max-content;
     max-width: min(22rem, calc(100vw - 2 * var(--gutter)));
     padding: var(--space-4) var(--space-5) var(--space-5);
@@ -49,9 +51,7 @@ const popover = { popover: 'auto' };
     background:
       linear-gradient(180deg, color-mix(in srgb, var(--tone) 7%, transparent), transparent 42%),
       var(--surface);
-    box-shadow:
-      var(--shadow-panel),
-      0 24px 48px -28px color-mix(in srgb, var(--tone) 45%, transparent);
+    box-shadow: 0 24px 48px -20px #000;
     color: var(--ink-2);
     font: 400 var(--text-s) / 1.55 var(--font-ui);
     letter-spacing: normal;
@@ -79,18 +79,6 @@ const popover = { popover: 'auto' };
         display 0.18s allow-discrete,
         overlay 0.18s allow-discrete;
     }
-  }
-
-  .tool-card[data-tone='green'] {
-    --tone: var(--green);
-  }
-
-  .tool-card[data-tone='amber'] {
-    --tone: var(--amber);
-  }
-
-  .tool-card[data-tone='magenta'] {
-    --tone: var(--magenta);
   }
 
   /* A line of light along the top edge, in the colour of the tool's kind. */
@@ -137,7 +125,7 @@ const popover = { popover: 'auto' };
   .title {
     color: var(--ink);
     font-size: var(--text-m);
-    font-weight: 650;
+    font-weight: 500;
     letter-spacing: -0.01em;
     line-height: 1.2;
   }
@@ -148,9 +136,9 @@ const popover = { popover: 'auto' };
     gap: 6px;
     margin-left: auto;
     padding-left: var(--space-3);
-    color: var(--tone);
-    font: 700 0.6875rem / 1 var(--font-ui);
-    letter-spacing: 0.1em;
+    color: var(--muted);
+    font: 500 0.6875rem / 1 var(--font-mono);
+    letter-spacing: var(--label-track);
     text-transform: uppercase;
     white-space: nowrap;
   }
@@ -174,9 +162,9 @@ const popover = { popover: 'auto' };
   }
 
   .label {
-    color: var(--green);
-    font: 700 0.6875rem / 1.4 var(--font-ui);
-    letter-spacing: 0.12em;
+    color: var(--muted);
+    font: 500 0.6875rem / 1.4 var(--font-mono);
+    letter-spacing: var(--label-track);
     text-transform: uppercase;
   }
 

@@ -1,6 +1,6 @@
 ---
-// A tool's logo, drawn inline. It always sits next to the tool's name, so
-// screen readers skip it.
+// A tool's logo, drawn inline, in black and white on screen. It always sits
+// next to the tool's name, so screen readers skip it.
 import { logos, type LogoName } from '../logos';
 
 interface Props {
@@ -17,7 +17,16 @@ const width = Math.round(size * (logo.aspect ?? 1));
 <svg class="logo" viewBox={logo.viewBox} width={width} height={size} aria-hidden="true" focusable="false" set:html={logo.body} />
 
 <style>
+  /* On screen the site is black and white, as the film: a mark in one
+     colour is white (global.css), one in several turns grey. On paper, each
+     takes its colours back. */
   .logo {
     flex: none;
+  }
+
+  @media screen {
+    .logo {
+      filter: grayscale(1);
+    }
   }
 </style>

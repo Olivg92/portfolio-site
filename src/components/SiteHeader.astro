@@ -1,12 +1,12 @@
 ---
-// The top of every page, a pill of frosted glass: the name, which leads
-// home, the way to the projects, to the experience and to the contact
-// links, the switch to the same page in the other language, and the CV.
-// It stays at the top of the screen as the page scrolls, except in the
-// guided tour, whose drawing holds the top there.
+// The top of every page: the name, which leads home, the way to the
+// projects, to the experience and to the contact links, the switch to the
+// same page in the other language, and LinkedIn, the way to reach me, from
+// the first screen on. It stays at the top of the screen as the page
+// scrolls, except in the guided tour, whose drawing holds the top there.
 import { getRelativeLocaleUrl } from 'astro:i18n';
 import Icon from './Icon.astro';
-import { cvFile, cvPath } from '../cv';
+import { links } from '../links';
 import { languages, ui, type Lang } from '../i18n';
 
 interface Props {
@@ -15,22 +15,21 @@ interface Props {
   path: string;
   /** Whether the header stays at the top of the screen. */
   sticky?: boolean;
+  /** Drawn over the film's still at the top of the home page: clear there. */
+  over?: boolean;
 }
 
-const { lang, path, sticky = true } = Astro.props;
+const { lang, path, sticky = true, over = false } = Astro.props;
 const t = ui[lang];
 const codes = Object.keys(languages) as Lang[];
 // Printed beside the name, for a reader holding the page: where the site is.
 const address = new URL(getRelativeLocaleUrl(lang), Astro.site).href.replace(/^https?:\/\//, '');
 ---
 
-<header class:list={['top', { sticky }]}>
-  <div class="wrap">
-    <div class="bar" data-address={address}>
-      <a class="brand" href={getRelativeLocaleUrl(lang)}>
-        <span class="dot" aria-hidden="true"></span>
-        Olivier Guandalini
-      </a>
+<header class:list={['top', { sticky, over }]}>
+  <div class="bar">
+    <div class="wrap in" data-address={address}>
+      <a class="brand" href={getRelativeLocaleUrl(lang)}>Olivier Guandalini</a>
       <nav class="links" aria-label={t.pages}>
         <a class="link" href={`${getRelativeLocaleUrl(lang)}#projects`}>{t.projects}</a>
         <a class="link" href={getRelativeLocaleUrl(lang, 'experience/')} aria-current={path === 'experience/' ? 'page' : undefined}>
@@ -40,38 +39,44 @@ const address = new URL(getRelativeLocaleUrl(lang), Astro.site).href.replace(/^h
       </nav>
       <nav class="langs" aria-label={t.language}>
         {
-          codes.map((code) =>
-            code === lang ? (
-              <span class="lang" aria-current="true">{code.toUpperCase()}</span>
-            ) : (
-              <a class="lang" href={getRelativeLocaleUrl(code, path)} hreflang={code} lang={code}>
-                {code.toUpperCase()}
-              </a>
-            ),
-          )
+          codes.map((code, i) => (
+            <>
+              {i > 0 && (
+                <span class="slash" aria-hidden="true">
+                  /
+                </span>
+              )}
+              {code === lang ? (
+                <span class="lang" aria-current="true">
+                  {code.toUpperCase()}
+                </span>
+              ) : (
+                <a class="lang" href={getRelativeLocaleUrl(code, path)} hreflang={code} lang={code}>
+                  {code.toUpperCase()}
+                </a>
+              )}
+            </>
+          ))
         }
       </nav>
-      <a class="cv" href={cvPath(lang)} download={cvFile(lang)} aria-label={t.cv.download}>
-        CV
-        <Icon name="download" />
+      <a class="in-link" href={links.linkedin} target="_blank" rel="noopener">
+        LinkedIn<span class="visually-hidden">{t.newTab}</span>
+        <Icon name="arrow-up-right" />
       </a>
     </div>
   </div>
 </header>
 
 <style>
-  /* The glass is drawn on the bar inside, never on the header itself:
-     Safari on iPhone tints its own bars with the colour of an element stuck
-     to the edge of the screen. The bar is also what is named for the move
-     from page to page (global.css), so that it stays where it is while the
-     page under it changes: a name on the header would make it the edge of
-     what the bar's glass can see, and the glass would blur nothing.
-     backdrop-filter is written once, unprefixed, as the tiles' is: Chrome,
-     Firefox and Safari 18 or later read it. With the -webkit- version written
-     next to it, the build kept only that one, which Chrome ignores. */
+  /* The bar is drawn on an element inside the header, never on the header
+     itself: Safari on iPhone tints its own bars with the colour of an
+     element stuck to the edge of the screen. The bar is also what is named
+     for the move from page to page (global.css), so that it stays where it
+     is while the page under it changes. backdrop-filter is written once,
+     unprefixed: with the -webkit- version next to it, the build kept only
+     that one, which Chrome ignores. */
   .top {
     z-index: 20;
-    padding-block: var(--space-4);
   }
 
   .sticky {
@@ -81,51 +86,78 @@ const address = new URL(getRelativeLocaleUrl(lang), Astro.site).href.replace(/^h
 
   .bar {
     view-transition-name: site-header;
-    display: flex;
-    align-items: center;
-    gap: var(--space-5);
-    min-height: 60px;
-    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
-    border: 1px solid color-mix(in srgb, var(--surface) 80%, transparent);
-    border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--surface) 84%, transparent);
-    backdrop-filter: blur(18px) saturate(1.4);
-    box-shadow: 0 10px 30px -18px color-mix(in srgb, var(--ink) 30%, transparent);
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line-faint);
+    transition: opacity 0.4s ease;
   }
 
-  :global(.night) .bar {
-    border-color: var(--line-soft);
-    background: color-mix(in srgb, var(--surface) 78%, transparent);
+  /* On the home page, the bar is clear over the film's still at the top,
+     as the film has no bar; it darkens over the first 240 px of scroll.
+     Where the browser cannot tie this to the scroll, or for anyone who asks
+     for less motion, it is dark at once. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      .over .bar {
+        animation: bar-in linear both;
+      }
+
+      /* The timeline in a rule of its own, which wins: in the same rule,
+         the minifier folds it into the `animation` shorthand, which cannot
+         hold one, and the browser then drops the whole declaration. */
+      .top.over .bar {
+        animation-timeline: scroll(root);
+        animation-range: 0 240px;
+      }
+    }
+  }
+
+  /* Where the opening is pinned (Home.astro), it is four screens of scroll
+     under one that stays: the bar stays clear while it is on the screen,
+     and steps aside while the film fills it, unless a key brings the focus
+     into it. */
+  :global(html.on-opening) .over .bar {
+    animation: none;
+    border-bottom-color: transparent;
+    background-color: transparent;
+    backdrop-filter: none;
+  }
+
+  :global(html.on-film) .over:not(:focus-within) .bar {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @keyframes bar-in {
+    from {
+      border-bottom-color: transparent;
+      background-color: transparent;
+      backdrop-filter: blur(0);
+    }
+  }
+
+  .in {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    min-height: 68px;
   }
 
   .brand {
+    margin-right: auto;
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    text-decoration: none;
     display: inline-flex;
     align-items: center;
-    gap: var(--space-3);
     min-height: 44px;
-    color: var(--ink);
-    font: 700 1.05rem / 1 var(--font-display);
-    letter-spacing: -0.02em;
-    text-decoration: none;
-    white-space: nowrap;
-  }
-
-  /* A small disc of the aurora's colours: the mark of the site. */
-  .dot {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: conic-gradient(var(--sky-blue), var(--violet), var(--sky-pink), var(--sky-green), var(--sky-blue));
-  }
-
-  :global(.night) .dot {
-    background: conic-gradient(var(--cyan), var(--violet), var(--magenta), var(--green), var(--cyan));
   }
 
   .links {
     display: flex;
     gap: var(--space-5);
-    margin-left: auto;
   }
 
   .link {
@@ -133,48 +165,41 @@ const address = new URL(getRelativeLocaleUrl(lang), Astro.site).href.replace(/^h
     align-items: center;
     min-height: 44px;
     color: var(--ink-2);
-    font-size: 0.95rem;
-    font-weight: 500;
+    font-size: var(--text-s);
     text-decoration: none;
   }
 
   .link:hover,
   .link[aria-current] {
-    color: var(--accent);
+    color: var(--ink);
   }
 
-  /* On a phone the name, the links, the switch and the CV would not fit on
-     one line; the projects follow the introduction, and the foot of every
-     page links the projects, the experience and the contact. */
+  .link[aria-current] {
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+  }
+
   @media (max-width: 759px) {
     .links {
       display: none;
     }
-
-    .langs {
-      margin-left: auto;
-    }
   }
 
-  /* Two halves of one pill: the current language lit, the other a link. */
   .langs {
-    display: inline-flex;
-    padding: 3px;
-    border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--label);
+    letter-spacing: 0.1em;
   }
 
   .lang {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 36px;
-    padding: 0 var(--space-3);
-    border-radius: var(--radius-pill);
-    color: var(--ink-2);
-    font: 700 var(--label) / 1 var(--font-ui);
-    letter-spacing: 0.06em;
+    display: inline-grid;
+    place-items: center;
+    min-width: 32px;
+    min-height: 44px;
+    color: var(--muted);
     text-decoration: none;
   }
 
@@ -183,72 +208,44 @@ const address = new URL(getRelativeLocaleUrl(lang), Astro.site).href.replace(/^h
   }
 
   .lang[aria-current] {
-    background: var(--surface);
     color: var(--ink);
-    box-shadow: 0 2px 8px -4px color-mix(in srgb, var(--ink) 40%, transparent);
+    font-weight: 500;
   }
 
-  :global(.night) .lang[aria-current] {
-    background: color-mix(in srgb, var(--cyan) 18%, transparent);
-    box-shadow: none;
+  .slash {
+    color: var(--muted);
   }
 
-  .cv {
+  /* LinkedIn, edged with a thin line, as a ghost button, smaller. */
+  .in-link {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    min-height: 44px;
-    padding: 0 var(--space-4);
-    border-radius: var(--radius-pill);
-    background: var(--ink);
-    color: var(--surface);
-    font: 700 0.9rem / 1 var(--font-ui);
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px #ffffff55;
+    color: var(--ink);
+    font-size: var(--text-s);
+    font-weight: 500;
     text-decoration: none;
-    transition: transform 0.25s var(--ease-reveal);
   }
 
-  .cv:hover {
-    transform: translateY(-1px);
+  .in-link :global(.icon) {
+    width: 12px;
+    height: 12px;
   }
 
-  /* On a narrow phone, the CV leaves the bar: the contact section of every
-     page links it too. On the narrowest, the name and the switch tighten so
-     that the bar keeps to the screen. */
-  @media (max-width: 479px) {
-    .bar {
-      gap: var(--space-3);
-      padding-left: var(--space-4);
-    }
+  .in-link:hover {
+    box-shadow: inset 0 0 0 1px var(--ink-2);
+  }
 
-    .cv {
+  @media (max-width: 759px) {
+    .in-link {
       display: none;
     }
   }
 
-  @media (max-width: 359px) {
-    .bar {
-      gap: var(--space-2);
-      padding-left: var(--space-3);
-    }
-
-    .brand {
-      gap: var(--space-2);
-      font-size: 0.92rem;
-    }
-
-    .lang {
-      min-width: 38px;
-      padding: 0 var(--space-2);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .cv {
-      transition: none;
-    }
-  }
-
-  /* On paper: the name, and the address of the site instead of its links. */
   @media print {
     .top {
       position: static;
@@ -256,26 +253,28 @@ const address = new URL(getRelativeLocaleUrl(lang), Astro.site).href.replace(/^h
     }
 
     .bar {
-      min-height: 0;
-      padding: 0;
       border: 0;
       background: none;
-      box-shadow: none;
       backdrop-filter: none;
+    }
+
+    .in {
+      min-height: 0;
+      padding-inline: 0;
     }
 
     .links,
     .langs,
-    .cv,
-    .dot {
+    .in-link {
       display: none;
     }
 
     .brand {
       min-height: 0;
+      color: var(--ink);
     }
 
-    .bar::after {
+    .in::after {
       content: attr(data-address);
       margin-left: auto;
       color: var(--muted);

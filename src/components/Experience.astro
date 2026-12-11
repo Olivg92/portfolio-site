@@ -1,23 +1,27 @@
 ---
 // The Experience page, the same in both languages apart from its words: what
 // I do at work, told as problems solved, then the rest of the work, the tools
-// and where I use them, the path and the education. Each block is a tile of
-// frosted glass (Tile.astro), as on the home page. No script of its own, and
-// no entrance: its first screen is there at once.
+// and where I use them, the path and the education. As the home page, a line
+// of light runs down its margin (global.css, `.threaded`), from the top of
+// the page to « Let's talk. »: each section branches off it, the four figures
+// hang from it, and each problem sits on it on a point of light. No script of
+// its own, and no entrance: its first screen is there at once.
+//
+// Each problem gives its title and its result first, in white: what a
+// recruiter reads. Then the problem, under a red light, and what I did,
+// under a blue one, the colours of the failure and the restart in the film.
+// On a phone those two fold under « See the details ».
 //
 // Printed, or saved as a PDF, it is the CV: three A4 pages at most
 // (scripts/check-experience.mjs, scripts/cv-pdf.mjs). Its words are the PDF's
 // text, which a recruiter's software reads: a figure keeps the words it has
 // on screen ("~15 min"), with no spoken copy beside it.
-import { getRelativeLocaleUrl } from 'astro:i18n';
 import Base from '../layouts/Base.astro';
 import Button from './Button.astro';
-import Chip from './Chip.astro';
-import Icon from './Icon.astro';
-import Tile from './Tile.astro';
 import ToolChip from './ToolChip.astro';
 import { experience } from '../experience';
 import { cvFile, cvPath } from '../cv';
+import { kinds, tools, type ToolName } from '../tools';
 import { ui, type Lang } from '../i18n';
 
 interface Props {
@@ -31,8 +35,8 @@ const e = t.experience;
 const inline = (text: string) => text.split('`');
 const index = (i: number) => String(i + 1).padStart(2, '0');
 
-// A figure cut into what its tile styles: its digits, a sign (~ or +), and a
-// unit, smaller, which keeps the space before it, so that the figure still
+// A figure cut into what is drawn lighter: its digits, a sign (~ or +), and
+// a unit, smaller, which keeps the space before it, so that the figure still
 // reads "~15 min" to a screen reader and in the text of the PDF.
 const parts = (value: string) =>
   value
@@ -43,474 +47,492 @@ const parts = (value: string) =>
 // Words with a hyphen held whole: "on-prem" never breaks after its hyphen,
 // in the introduction or under a figure. Odd parts are those words.
 const whole = (text: string) => text.split(/(\S+-\S+)/);
+
+// The tools, by kind, in the order the list first names each kind.
+const families = (names: ToolName[]) => {
+  const byKind = new Map<string, ToolName[]>();
+  for (const name of names) {
+    const kind = tools[name].kind;
+    byKind.set(kind, [...(byKind.get(kind) ?? []), name]);
+  }
+  return [...byKind].map(([kind, names]) => ({ label: kinds[kind as keyof typeof kinds].label[lang], names }));
+};
+const columns = [
+  { title: e.atWork, context: 'work', families: families(experience.stack.work) },
+  { title: e.inProjects, context: 'projects', families: families(experience.stack.projects) },
+];
 ---
 
-<Base lang={lang} title={e.title} description={e.description} path="experience/" preview="experience">
-  <header class="intro wrap">
-    <div class="lead">
-      <p class="eyebrow">{e.eyebrow}</p>
-      <h1>{e.heading}</h1>
-      <p class="lede">{whole(experience.lede[lang]).map((part, k) => (k % 2 ? <span class="whole">{part}</span> : part))}</p>
-      <div class="cv">
-        <Button href={cvPath(lang)} download={cvFile(lang)}>{t.cv.download}</Button>
+<Base lang={lang} title={e.title} description={e.description} path="experience/" preview="experience" thread>
+  <header class="intro wrap threaded">
+    <div class="head">
+      <div>
+        <p class="eyebrow branch">{e.eyebrow}</p>
+        <h1>{e.heading}</h1>
+      </div>
+      <div class="lead">
+        <p class="lede">{whole(experience.lede[lang]).map((part, k) => (k % 2 ? <span class="whole">{part}</span> : part))}</p>
+        <p class="cv">
+          <Button href={cvPath(lang)} download={cvFile(lang)}>{t.cv.download}</Button>
+        </p>
       </div>
     </div>
-    <ul class="numbers" aria-label={e.numbers}>
-      {
-        experience.metrics.map((metric, i) => (
-          <Tile as="li" class="stat" n={i}>
-            <p class:list={['big', { grad: metric.id === 'servers' }]}>
-              {parts(metric.value[lang]).map((part) => (
-                <span class={part.kind}>{part.text}</span>
-              ))}
-            </p>
-            <p class="caption">{whole(metric.label[lang]).map((part, k) => (k % 2 ? <span class="whole">{part}</span> : part))}</p>
-          </Tile>
-        ))
-      }
-    </ul>
+    <div class="figures">
+      <span class="bar" aria-hidden="true"></span>
+      <ul class="numbers" aria-label={e.numbers}>
+        {
+          experience.metrics.map((metric) => (
+            <li>
+              <p class="eyebrow">{metric.cap[lang]}</p>
+              <p class="big">
+                {parts(metric.value[lang]).map((part) => (
+                  <span class={part.kind}>{part.text}</span>
+                ))}
+              </p>
+              <p class="caption">{whole(metric.label[lang]).map((part, k) => (k % 2 ? <span class="whole">{part}</span> : part))}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
   </header>
 
-  <section class="solved wrap" aria-labelledby="solved-title">
+  <section class="sec wrap threaded" id="solved" aria-labelledby="solved-title">
     <div class="head reveal">
-      <p class="eyebrow">{e.solvedEyebrow}</p>
-      <h2 id="solved-title">{e.solvedTitle}</h2>
+      <div>
+        <p class="eyebrow branch">{e.solvedEyebrow}</p>
+        <h2 id="solved-title">{e.solvedTitle}</h2>
+      </div>
       <p class="lede">{e.solvedLede}</p>
-      <p class="hint">{e.toolsHint}</p>
     </div>
     <ol class="problems">
       {
         experience.problems.map((problem, i) => (
           <li id={problem.id}>
-            <Tile as="article" class="problem reveal" n={0} aria-labelledby={`${problem.id}-title`}>
-              <div class="rail">
-                <span class="index" aria-hidden="true">
+            <article class="problem reveal" aria-labelledby={`${problem.id}-title`}>
+              <div class="title-side">
+                <p class="n" aria-hidden="true">
                   {index(i)}
-                </span>
+                </p>
                 <h3 id={`${problem.id}-title`}>{problem.title[lang]}</h3>
-                <ul class="cluster cascade" aria-label={t.stack}>
-                  {problem.stack.map((name, k) => (
-                    <li style={`--i: ${k}`}>
+                <ul class="words" aria-label={t.stack}>
+                  {problem.stack.map((name) => (
+                    <li>
                       <ToolChip name={name} context={problem.id} lang={lang} />
                     </li>
                   ))}
                 </ul>
               </div>
-              <details class="more">
-                <summary>
-                  <span class="label">
-                    <span class="show">{e.showDetails}</span>
-                    <span class="hide">{e.hideDetails}</span>
-                  </span>
-                  <span class="ring">
-                    <Icon name="chevron-down" />
-                  </span>
-                </summary>
-                <dl class="story">
-                  <div class="reveal-part">
-                    <dt>{e.problem}</dt>
-                    <dd>{problem.problem[lang]}</dd>
-                  </div>
-                  <div class="reveal-part">
-                    <dt>{e.did}</dt>
-                    <dd>{problem.did[lang]}</dd>
-                  </div>
-                  <div class="result reveal-part">
-                    <dt>{e.result}</dt>
-                    <dd>{inline(problem.result[lang]).map((part, k) => (k % 2 ? <code>{part}</code> : part))}</dd>
-                  </div>
+              <div class="tale">
+                <details class="more">
+                  <summary>
+                    <span class="label">
+                      <span class="show">{e.showDetails}</span>
+                      <span class="hide">{e.hideDetails}</span>
+                    </span>
+                    <span class="ring" aria-hidden="true" />
+                  </summary>
+                  <dl class="story">
+                    <div class="reveal-part">
+                      <dt class="eyebrow">
+                        <span class="led red" aria-hidden="true" />
+                        {e.problem}
+                      </dt>
+                      <dd>{problem.problem[lang]}</dd>
+                    </div>
+                    <div class="reveal-part">
+                      <dt class="eyebrow">
+                        <span class="led blue" aria-hidden="true" />
+                        {e.did}
+                      </dt>
+                      <dd>{problem.did[lang]}</dd>
+                    </div>
+                  </dl>
+                </details>
+                <dl class="result">
+                  <dt class="eyebrow">
+                    <span class="led" aria-hidden="true" />
+                    {e.result}
+                  </dt>
+                  <dd>{inline(problem.result[lang]).map((part, k) => (k % 2 ? <code>{part}</code> : part))}</dd>
                 </dl>
-              </details>
-            </Tile>
+              </div>
+            </article>
           </li>
         ))
       }
     </ol>
   </section>
 
-  <section class="also wrap" aria-labelledby="also-title">
-    <h2 id="also-title" class="reveal">{e.alsoTitle}</h2>
-    <Tile class="also-tile reveal" n={0}>
-      <ul class="lines">
-        {
-          experience.also.map((item) => (
-            <li>
-              {item.ongoing && (
-                <Chip tone="amber" live>
-                  {e.ongoing}
-                </Chip>
-              )}
-              <span>{item.text[lang]}</span>
-            </li>
-          ))
-        }
-      </ul>
-    </Tile>
+  <section class="sec wrap threaded" id="also" aria-labelledby="also-title">
+    <div class="head reveal">
+      <div>
+        <p class="eyebrow branch">{e.solvedEyebrow}</p>
+        <h2 id="also-title">{e.alsoTitle}</h2>
+      </div>
+    </div>
+    <ul class="also reveal">
+      {
+        experience.also.map((item) => (
+          <li>
+            {item.ongoing && (
+              <span class="ongoing eyebrow">
+                <span class="led" aria-hidden="true" />
+                {e.ongoing}
+              </span>
+            )}
+            {item.text[lang]}
+          </li>
+        ))
+      }
+    </ul>
   </section>
 
-  <section class="tools wrap" aria-labelledby="tools-title">
-    <h2 id="tools-title" class="reveal">{e.stackTitle}</h2>
+  <section class="sec wrap threaded" id="tools" aria-labelledby="tools-title">
+    <div class="head reveal">
+      <div>
+        <p class="eyebrow branch">{t.home.hero.tools}</p>
+        <h2 id="tools-title">{e.stackTitle}</h2>
+      </div>
+    </div>
     <div class="columns">
-      <Tile class="column reveal" n={0} data-tone="green">
-        <h3>{e.atWork}</h3>
-        <ul class="cluster cascade">
-          {
-            experience.stack.work.map((name, i) => (
-              <li style={`--i: ${i}`}>
-                <ToolChip name={name} context="work" lang={lang} />
-              </li>
-            ))
-          }
-        </ul>
-      </Tile>
-      <Tile class="column reveal" n={1} data-tone="cyan">
-        <h3>{e.inProjects}</h3>
-        <ul class="cluster cascade">
-          {
-            experience.stack.projects.map((name, i) => (
-              <li style={`--i: ${i}`}>
-                <ToolChip name={name} context="projects" lang={lang} />
-              </li>
-            ))
-          }
-        </ul>
-      </Tile>
+      {
+        columns.map((column) => (
+          <div class="column reveal">
+            <h3>
+              <span class="led" aria-hidden="true" />
+              {column.title}
+            </h3>
+            <dl class="families">
+              {column.families.map((family) => (
+                <div>
+                  <dt class="eyebrow">{family.label}</dt>
+                  <dd>
+                    <ul class="words">
+                      {family.names.map((name) => (
+                        <li>
+                          <ToolChip name={name} context={column.context} lang={lang} />
+                        </li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))
+      }
     </div>
   </section>
 
-  <div class="history wrap">
-    <section aria-labelledby="path-title">
-      <h2 id="path-title" class="reveal">{e.pathTitle}</h2>
-      <Tile class="history-tile reveal" n={0}>
-        <ol class="steps">
-          {
-            experience.path.map((step) => (
-              <li>
-                <p class="when">{step.when[lang]}</p>
+  <div class="sec wrap threaded history">
+    <section aria-labelledby="path-title" class="reveal">
+      <p class="eyebrow branch" aria-hidden="true">{t.home.career.eyebrow}</p>
+      <h2 id="path-title">{e.pathTitle}</h2>
+      <ol class="steps">
+        {
+          experience.path.map((step) => (
+            <li>
+              <p class="when">{step.when[lang]}</p>
+              <div>
                 <h3>{step.role[lang]}</h3>
                 <p class="where">{step.where[lang]}</p>
-              </li>
-            ))
-          }
-        </ol>
-      </Tile>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
     </section>
-    <section aria-labelledby="education-title">
-      <h2 id="education-title" class="reveal">{e.educationTitle}</h2>
-      <Tile class="history-tile reveal" n={1}>
-        <ol class="steps">
-          {
-            experience.education.map((degree) => (
-              <li>
-                <p class="when">{degree.when[lang]}</p>
+    <section aria-labelledby="education-title" class="reveal">
+      <p class="eyebrow" aria-hidden="true">{e.educationTitle}</p>
+      <h2 id="education-title">{e.educationTitle}</h2>
+      <ol class="steps">
+        {
+          experience.education.map((degree) => (
+            <li>
+              <p class="when">{degree.when[lang]}</p>
+              <div>
                 <h3>{degree.degree[lang]}</h3>
                 <p class="where">{degree.note[lang]}</p>
-              </li>
-            ))
-          }
-        </ol>
-        <p class="languages">
-          <span class="cap">{e.languages}</span>
-          <span>{experience.languages[lang]}</span>
-        </p>
-      </Tile>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="languages">
+        <span class="eyebrow">{e.languages}</span>
+        {experience.languages[lang]}
+      </p>
     </section>
   </div>
-
-  <section class="next wrap" aria-labelledby="next-title">
-    <Tile class="next-tile reveal" n={0}>
-      <h2 id="next-title">{e.nextTitle}</h2>
-      <p class="lede">{e.nextText}</p>
-      <div class="cluster actions">
-        <Button href={`${getRelativeLocaleUrl(lang)}#projects`}>{t.seeProjects}</Button>
-        <Button href={getRelativeLocaleUrl(lang, 'platform-eks-gitops/')} variant="ghost">{t.takeTour}</Button>
-      </div>
-    </Tile>
-  </section>
 </Base>
 
 <style>
-  /* The introduction: who, what, the CV, and four figures, each a tile. On
-     a laptop the figures stand two by two beside the words. */
+  /* ------------------------------------------------------------ the introduction
+     Who, what and the CV, then four figures hanging from a bar that leaves
+     the thread, as the 12 copies hang from AWS in the film's diagram. */
   .intro {
+    padding-top: 84px;
+  }
+
+  .head {
     display: grid;
-    gap: var(--space-6);
-    padding-block: var(--space-7) 0;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 64px;
+    align-items: end;
   }
 
-  .lead {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-5);
+  .head .eyebrow {
+    margin-bottom: 30px;
   }
 
-  .intro h1 {
-    font-size: clamp(2.25rem, 1.2rem + 4.4vw, 4.75rem);
-    max-width: 13em;
+  h1 {
+    max-width: 9.5em;
+    margin-left: -0.04em;
+    font-size: clamp(2.75rem, 1.2rem + 4.6vw, 5.25rem);
+    font-weight: 300;
+    line-height: 0.98;
+    letter-spacing: -0.048em;
+    text-wrap: balance;
   }
 
-  /* On a phone, closer to the header, as the home page's first tile is, so
-     that the first figures show above the fold of an iPhone. */
-  @media (max-width: 559px) {
-    .intro {
-      padding-block: var(--space-2) 0;
-      gap: var(--space-4);
-    }
-
-    .lead {
-      gap: var(--space-4);
-    }
-
-    .intro .lede {
-      font-size: var(--text-m);
-    }
-
-    /* With a larger default font, the button's words wrap rather than push
-       the page past a 320 px screen, as the home page's calls do. */
-    .cv :global(.btn) {
-      padding-block: var(--space-2);
-      line-height: 1.2;
-      white-space: normal;
-      text-align: center;
-    }
+  h2 {
+    max-width: 13.5em;
+    font-size: clamp(2.375rem, 1.2rem + 3.6vw, 3.875rem);
+    font-weight: 300;
+    line-height: 1.02;
+    letter-spacing: -0.042em;
+    text-wrap: balance;
   }
 
-  .numbers {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  @media (min-width: 720px) {
-    .numbers {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-
-  @media (min-width: 1000px) {
-    .intro {
-      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-      align-items: end;
-      column-gap: var(--space-7);
-    }
-
-    .numbers {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  /* A figure as on the home page: large, in the display face; its unit
-     smaller and grey. Its size is held to its tile's width too (36cqi: the
-     widest, "~15 min", takes about 2.6 em), so that it never runs past the
-     tile, whatever the screen or the reader's default font size. The tile
-     can be a size container: it holds no chip, so nothing in it opens a
-     card that the containment would catch. */
-  .tile.stat {
-    container-type: inline-size;
-    display: grid;
-    align-content: start;
-    gap: var(--space-2);
-  }
-
-  .big {
-    color: var(--ink);
-    font: 800 min(clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem), 36cqi) / 1 var(--font-display);
-    letter-spacing: -0.04em;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  .unit {
-    color: var(--muted);
-    font-size: 0.45em;
-    letter-spacing: 0;
-  }
-
-  /* The one figure in a gradient, as on the home page: every stop reads at
-     3:1 or more as large text, and `color` stays the accent, which is what
-     contrast checks read. Solid where colours are forced, and on paper. */
-  .grad {
-    color: var(--accent);
-    background: linear-gradient(
-      120deg,
-      var(--accent),
-      color-mix(in srgb, var(--violet) 55%, var(--accent)) 45%,
-      color-mix(in srgb, var(--cyan) 70%, var(--accent))
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  @media (forced-colors: active) {
-    .grad {
-      background: none;
-      -webkit-text-fill-color: currentColor;
-    }
-  }
-
-  .caption {
+  .lede {
+    max-width: 30em;
+    padding-bottom: 8px;
     color: var(--ink-2);
-    font-size: var(--text-s);
-    line-height: 1.45;
+    font-size: 1.25rem;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+  }
+
+  .lead .lede {
+    font-size: 1.15625rem;
   }
 
   .whole {
     white-space: nowrap;
   }
 
-  .solved,
-  .also,
-  .tools,
-  .history,
-  .next {
-    margin-top: var(--space-9);
+  .cv {
+    margin-top: 24px;
   }
 
-  @media (max-width: 559px) {
-    .solved,
-    .also,
-    .tools,
-    .history,
-    .next {
-      margin-top: var(--space-8);
-    }
+  .figures {
+    position: relative;
+    margin-top: 84px;
   }
 
-  .head {
+  .bar {
+    position: absolute;
+    top: 0;
+    left: calc(var(--rail) - var(--gutter));
+    right: 0;
+    height: var(--w);
+    background: #fff;
+    box-shadow: var(--glow);
+  }
+
+  .numbers {
     display: grid;
-    gap: var(--space-3);
-    margin-bottom: var(--space-6);
-  }
-
-  /* The chips open a card: said once, quietly, above them. */
-  .hint {
-    color: var(--muted);
-    font-size: var(--text-s);
-  }
-
-  .problems {
-    display: grid;
-    gap: var(--space-3);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  .numbers > li {
+    position: relative;
+    padding: 44px 40px 0 0;
+  }
+
+  .numbers > li::before,
+  .numbers > li::after {
+    content: '';
+    position: absolute;
+    background: #fff;
+  }
+
+  .numbers > li::before {
+    top: 0;
+    left: 0;
+    width: var(--w);
+    height: 26px;
+    box-shadow: var(--glow);
+  }
+
+  .numbers > li::after {
+    top: -3px;
+    left: -3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    box-shadow: 0 0 10px 2px #fff;
+  }
+
+  .big {
+    margin: 14px 0 12px -0.04em;
+    font-size: clamp(2.875rem, 1.2rem + 3.6vw, 4.25rem);
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+  }
+
+  .big .sign {
+    color: var(--ink-2);
+    font-weight: 200;
+  }
+
+  .big .unit {
+    margin-left: -0.1em;
+    color: var(--ink-2);
+    font-size: 0.32em;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+
+  .caption {
+    max-width: 230px;
+    color: var(--ink-2);
+    font-size: 0.96875rem;
+    line-height: 1.45;
+  }
+
+  /* ------------------------------------------------------------ the sections */
+  .sec {
+    padding-top: 150px;
+  }
+
+  /* The seven problems, each on the thread on a point of light, between
+     fine rules: the title, its number and its tools at the left; at the
+     right, the problem and what I did side by side, and the result under
+     them, larger, in white. */
+  .problems {
+    margin: 68px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
   .problems > li {
-    scroll-margin-top: var(--space-5);
+    scroll-margin-top: 80px;
   }
 
-  /* A problem reads as a case file: its number and title, its tools below,
-     the story told in three steps, the last one lit, since it is what
-     changed. Two classes, to weigh more than the tile's own rule. */
-  .tile.problem {
+  .problem {
+    position: relative;
     display: grid;
-    gap: var(--space-5);
-    padding: clamp(20px, 3vw, var(--space-6));
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 64px;
+    padding: 58px 0 62px;
+    border-top: 1px solid var(--line-soft);
   }
 
-  /* The number sits on the title's first line, a quiet mark in the accent;
-     the tools take the whole width below. */
-  .rail {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-content: start;
-    align-items: baseline;
-    justify-items: start;
-    gap: var(--space-4) var(--space-3);
+  .problems > li:last-child .problem {
+    border-bottom: 1px solid var(--line-soft);
   }
 
-  .rail > ul {
-    grid-column: 1 / -1;
+  .problem::before {
+    content: '';
+    position: absolute;
+    top: -4.5px;
+    left: calc(var(--rail) - var(--gutter) - 3px);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 10px 2px #ffffffd0;
   }
 
-  .index {
-    color: var(--accent);
-    font: 800 1rem / 1 var(--font-display);
-    font-variant-numeric: tabular-nums;
+  .n {
+    color: var(--muted);
+    font: 400 0.8125rem/1.4 var(--font-mono);
+    letter-spacing: 0.08em;
   }
 
-  .rail h3 {
-    font-size: clamp(1.375rem, 1.1rem + 1vw, 1.75rem);
-    font-weight: 800;
+  .problem h3 {
+    max-width: 11em;
+    margin: 16px 0 22px;
+    font-size: clamp(1.875rem, 1.3rem + 1.4vw, 2.5rem);
+    font-weight: 300;
+    line-height: 1.06;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+  }
+
+  .tale {
+    display: flex;
+    flex-direction: column;
+    gap: 34px;
   }
 
   .story {
     display: grid;
-    gap: var(--space-5);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 34px 44px;
     margin: 0;
   }
 
-  .story > div {
-    display: grid;
-    gap: var(--space-2);
-    padding-left: var(--space-4);
-    border-left: 2px solid var(--line-soft);
-  }
-
-  /* The labels of the story, as the tiles' small labels: grey caps. Scoped
-     here on purpose, never global: the guided tour has a `.cap` of its own. */
-  dt,
-  .cap {
-    color: var(--muted);
-    font: 700 var(--label) / 1.4 var(--font-ui);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
+  dl,
   dd {
     margin: 0;
+  }
+
+  dt.eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
     color: var(--ink-2);
   }
 
-  .story > .result {
-    border-left-color: var(--green);
+  .story dd {
+    color: var(--ink-2);
+    font-size: 1.0625rem;
+    line-height: 1.55;
   }
 
-  .result dt {
-    color: var(--green);
+  .result {
+    padding-top: 28px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .result dt.eyebrow {
+    color: var(--ink);
   }
 
   .result dd {
+    max-width: 26em;
+    font-size: clamp(1.25rem, 1rem + 0.7vw, 1.5625rem);
+    line-height: 1.32;
+    letter-spacing: -0.02em;
+  }
+
+  .result code {
     color: var(--ink);
-    font-weight: 650;
   }
 
-  /* The problem, what I did and the result, each as it comes into view
-     (reveal-part), one after the other when they arrive together. */
-  .story > div:nth-child(2) {
-    transition-delay: 0.12s;
-  }
-
-  .story > div:nth-child(3) {
-    transition-delay: 0.24s;
-  }
-
-  @media (min-width: 900px) {
-    .tile.problem {
-      grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
-      gap: var(--space-7);
-    }
-  }
-
-  /* On a phone, the story stacks under its title, and the seven problems
-     would take seven screens: each shows its number, title and tools, and
-     its story unfolds from a line at the foot of the card, its chevron in a
-     ring lit with the aurora. */
+  /* On a phone the story folds: a line « See the details » at the foot of
+     the card, with a chevron in a ring of light, opens it to its height as
+     it fades in, and folds it back the same way. A native <details>, with no
+     script. */
   .more > summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-3);
+    gap: 12px;
     min-height: 48px;
-    padding-top: var(--space-4);
+    padding-top: 16px;
     border-top: 1px solid var(--line-soft);
-    color: var(--accent);
-    font: 700 0.95rem / 1.3 var(--font-ui);
+    color: var(--ink);
+    font: 500 0.96875rem / 1.3 var(--font-ui);
     list-style: none;
     cursor: pointer;
     transition: margin-bottom 0.45s var(--ease-reveal);
@@ -522,40 +544,38 @@ const whole = (text: string) => text.split(/(\S+-\S+)/);
   }
 
   .ring {
-    display: grid;
-    place-items: center;
+    position: relative;
     flex: none;
-    width: 32px;
-    height: 32px;
-    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--surface) 70%, transparent);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--violet) 14%, transparent);
+    box-shadow:
+      inset 0 0 0 1px #ffffff66,
+      0 0 12px #ffffff30;
+  }
+
+  .ring::after {
+    content: '';
+    position: absolute;
+    top: 10.5px;
+    left: 12.5px;
+    width: 8px;
+    height: 8px;
+    border-right: 1.5px solid #fff;
+    border-bottom: 1.5px solid #fff;
+    transform: rotate(45deg);
     transition:
-      background-color 0.2s ease,
-      border-color 0.2s ease;
+      transform 0.3s var(--ease-reveal),
+      top 0.3s var(--ease-reveal);
   }
 
-  .ring :global(.icon) {
-    width: 14px;
-    height: 14px;
-    transition: rotate 0.3s var(--ease-reveal);
-  }
-
-  .more[open] .ring :global(.icon) {
-    rotate: 180deg;
-  }
-
-  /* Only under a mouse: on a phone, the hover would stay after the tap. */
-  @media (hover: hover) {
-    .more > summary:hover .ring {
-      border-color: var(--accent);
-      background: color-mix(in srgb, var(--accent) 8%, var(--surface));
-    }
+  .more[open] .ring::after {
+    top: 14px;
+    transform: rotate(225deg);
   }
 
   .more[open] > summary {
-    margin-bottom: var(--space-5);
+    margin-bottom: 22px;
   }
 
   .more[open] .show,
@@ -563,11 +583,10 @@ const whole = (text: string) => text.split(/(\S+-\S+)/);
     display: none;
   }
 
-  /* The story unfolds: it opens to its height as it fades in, and folds
-     back the same way. Its row grows from 0fr to 1fr, which every engine
-     animates, and its words stay shown until the folding ends. Folded, it
-     waits at the page's faintest opacity, as everything does here, never at
-     0; it holds no link or button, and is not drawn at all once folded. */
+  /* Its row grows from 0fr to 1fr, which every engine animates, and its
+     words stay shown until the folding ends. Folded, it waits at the page's
+     faintest opacity, never at 0; it holds no link or button, and is not
+     drawn at all once folded. */
   .more::details-content {
     display: grid;
     grid-template-rows: 0fr;
@@ -591,17 +610,16 @@ const whole = (text: string) => text.split(/(\S+-\S+)/);
   @media (prefers-reduced-motion: reduce) {
     .more > summary,
     .more::details-content,
-    .ring,
-    .ring :global(.icon) {
+    .ring::after {
       transition: none;
     }
   }
 
-  /* On a wide screen, the story reads beside its title, as it always has:
-     no button, the story shown whether the <details> is open or not. A
-     browser that cannot style its content keeps the button there too. */
+  /* On a wider screen the story reads beside the title, with nothing to
+     press: the <details> shows its content whether open or not. A browser
+     that cannot style that content keeps the line there too. */
   @supports selector(::details-content) {
-    @media (min-width: 900px) {
+    @media (min-width: 701px) {
       .more > summary {
         display: none;
       }
@@ -616,208 +634,335 @@ const whole = (text: string) => text.split(/(\S+-\S+)/);
     }
   }
 
-  .also h2,
-  .tools h2,
-  .history h2 {
-    margin-bottom: var(--space-5);
-  }
-
-  /* A word for a title ("Also", "Path", "Education") is set smaller than a
-     sentence, so that it does not stand like a poster over its tile. */
-  .also h2,
-  .history h2 {
-    font-size: clamp(1.75rem, 1.3rem + 1.4vw, 2.5rem);
-  }
-
-  /* The rest of the work, a line each, in one tile; two columns on a wide
-     screen. */
-  .lines {
+  /* The rest of the work, a line each, two columns. */
+  .also {
     display: grid;
-    gap: var(--space-5);
-    margin: 0;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 64px;
+    margin: 60px 0 0;
     padding: 0;
     list-style: none;
   }
 
-  @media (min-width: 900px) {
-    .lines {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: var(--space-7);
-    }
-  }
-
-  /* Each line hangs from a small dot of the accent; what is under way says
-     so first, its chip on the same line as its words, and the chip's own
-     dot is then the line's only mark. */
-  .lines li {
-    position: relative;
-    padding-left: var(--space-5);
+  .also > li {
+    padding: 24px 0 28px;
+    border-top: 1px solid var(--line-soft);
     color: var(--ink-2);
+    font-size: 1.03125rem;
+    line-height: 1.55;
   }
 
-  .lines li::before {
-    content: '';
-    position: absolute;
-    top: 0.6em;
-    left: 2px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+  .ongoing {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    color: var(--ink);
   }
 
-  .lines li:has(> :global(.chip))::before {
-    display: none;
-  }
-
-  .lines :global(.chip) {
-    margin-right: var(--space-2);
-  }
-
+  /* The tools by kind, at work in two columns, in my projects in one. */
   .columns {
     display: grid;
-    gap: var(--space-3);
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    gap: 64px;
+    margin-top: 68px;
   }
 
-  @media (min-width: 900px) {
-    .columns {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    }
-  }
-
-  .tile.column {
-    --tone: var(--green);
-    display: grid;
-    align-content: start;
-    gap: var(--space-4);
-  }
-
-  .tile.column[data-tone='cyan'] {
-    --tone: var(--cyan);
-  }
-
-  /* Where the tools are used, as a tile's small label, in the colour that
-     says it: green for production, cyan for the projects. */
   .column h3 {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
-    color: var(--tone);
-    font: 700 var(--label) / 1.4 var(--font-ui);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    gap: 12px;
+    margin-bottom: 22px;
+    font-size: 1.25rem;
+    font-weight: 400;
+    letter-spacing: -0.015em;
   }
 
-  .column h3::before {
-    content: '';
-    flex: none;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: currentColor;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 16%, transparent);
+  .families {
+    border-top: 1px solid var(--line-soft);
   }
 
+  /* Two columns of families, as a grid rather than CSS columns: WebKit
+     places a tool's card wrongly when its chip sits in a multi-column box. */
+  .column:first-child .families {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 48px;
+    border-top: 0;
+  }
+
+  .families > div {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line-faint);
+    break-inside: avoid;
+  }
+
+  .column:first-child .families > div {
+    border-top: 1px solid var(--line-faint);
+    border-bottom: 0;
+  }
+
+  .families dt {
+    padding-top: 4px;
+    letter-spacing: 0.1em;
+  }
+
+  .families .words {
+    font: inherit;
+  }
+
+  .families dd {
+    font-size: 0.96875rem;
+    line-height: 1.5;
+  }
+
+  .families :global(.chip.word) {
+    color: var(--ink);
+  }
+
+  /* The path and the education, side by side. */
   .history {
     display: grid;
-    gap: var(--space-8);
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
   }
 
-  /* Side by side on a wide screen, each tile as tall as the other. */
-  .history > section {
-    display: grid;
-    grid-template-rows: auto 1fr;
+  .history h2 {
+    margin: 26px 0 40px;
+    font-size: clamp(2.125rem, 1.6rem + 1.4vw, 2.75rem);
   }
 
-  @media (min-width: 900px) {
-    .history {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-3);
-    }
-  }
-
-  /* The path and the education as the home page's career shows the path:
-     when, in the display face and lit, then the role or the degree, then
-     where or what. Stacked, as the tiles are half as wide as the home's;
-     when a tile has the whole width of a tablet, `when` takes a column of
-     its own, as on the home page. */
   .steps {
-    display: grid;
-    gap: var(--space-5);
     margin: 0;
     padding: 0;
     list-style: none;
+    border-top: 1px solid var(--line-soft);
   }
 
-  .steps li {
+  .steps > li {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'when'
-      'role'
-      'where';
-    row-gap: var(--space-1);
-  }
-
-  @media screen and (min-width: 560px) and (max-width: 899px) {
-    .steps li {
-      grid-template-columns: 8rem minmax(0, 1fr);
-      grid-template-areas:
-        'when role'
-        '. where';
-      column-gap: var(--space-5);
-    }
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 24px;
+    padding: 26px 0;
+    border-bottom: 1px solid var(--line-soft);
   }
 
   .when {
-    grid-area: when;
-    color: var(--accent);
-    font: 800 1rem / 1.4 var(--font-display);
+    padding-top: 5px;
+    color: var(--muted);
+    font: 400 0.8125rem/1.5 var(--font-mono);
+    letter-spacing: 0.06em;
   }
 
   .steps h3 {
-    grid-area: role;
-    font-size: var(--text-l);
+    font-size: 1.375rem;
+    font-weight: 400;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
   }
 
   .where {
-    grid-area: where;
+    margin-top: 6px;
     color: var(--ink-2);
+    font-size: 1rem;
   }
 
   .languages {
-    display: grid;
-    gap: var(--space-1);
-    margin-top: var(--space-5);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--line-soft);
+    margin-top: 28px;
     color: var(--ink-2);
+    font-size: 1rem;
   }
 
-  .tile.next-tile {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-4);
-    padding: clamp(var(--space-5), 4vw, var(--space-7));
+  .languages .eyebrow {
+    display: block;
+    margin-bottom: 8px;
   }
 
-  .actions {
-    gap: var(--space-3);
-    margin-top: var(--space-2);
+  /* ------------------------------------------------------------ narrower */
+  @media screen and (max-width: 1099px) {
+    .head {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+
+    .numbers {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: 36px;
+    }
+
+    .problem {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 26px;
+    }
+
+    .columns {
+      grid-template-columns: 1fr;
+    }
+
+    /* Each kind above its tools: beside them, a long one (Kubernetes
+       (RKE2)) would run past its column at a larger text size. */
+    .families > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
   }
 
-  /* On paper, or saved as a PDF: a CV of a few A4 pages. Every story shows,
-     with nothing to press, each step's label running into its words; the
-     path and the education sit side by side; the hint about tools, the
-     button of the CV, which this paper is, and the links to the other pages
-     go. A fine rule between blocks rather than a frame around each, and a
-     page may turn between two steps of a story, never inside one. */
+  /* ------------------------------------------------------------ phone
+     The result shows first, under the title, and the problem and what I did
+     fold under it. On screen only: a sheet of A4 is as narrow, and keeps
+     its own layout below. */
+  @media screen and (max-width: 700px) {
+    /* The CV comes under the figures, so that the first two of them end
+       above the fold of an iPhone; it is the only thing that moves, and it
+       holds the only link of the introduction, so the order of the keys
+       does not change. */
+    .intro {
+      display: flex;
+      flex-direction: column;
+      padding-top: 32px;
+    }
+
+    .intro .head,
+    .intro .lead {
+      display: contents;
+    }
+
+    .intro .head > div:first-child {
+      margin-bottom: 20px;
+    }
+
+    .head .eyebrow {
+      margin-bottom: 18px;
+    }
+
+    .lead .lede {
+      padding-bottom: 0;
+      font-size: 1rem;
+    }
+
+    .figures {
+      order: 1;
+      margin-top: 44px;
+    }
+
+    .cv {
+      order: 2;
+      margin-top: 40px;
+    }
+
+    /* Its long words wrap on the narrowest phones, at a larger text size. */
+    .cv :global(.btn) {
+      max-width: 100%;
+      white-space: normal;
+    }
+
+    .numbers {
+      gap: 28px 0;
+    }
+
+    .numbers > li {
+      padding: 34px 16px 0 0;
+    }
+
+    .big {
+      font-size: min(2.875rem, 12.5vw);
+    }
+
+    .caption {
+      font-size: 0.90625rem;
+    }
+
+    .sec {
+      padding-top: 104px;
+    }
+
+    .lede {
+      font-size: 1.09375rem;
+    }
+
+    .problems {
+      margin-top: 40px;
+    }
+
+    .problem {
+      padding: 36px 0 40px;
+    }
+
+    .problem h3 {
+      margin: 12px 0 18px;
+    }
+
+    .tale {
+      gap: 0;
+    }
+
+    .story {
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+
+    .result {
+      order: -1;
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .result dd {
+      font-size: 1.25rem;
+    }
+
+    .more {
+      margin-top: 22px;
+    }
+
+    .also {
+      grid-template-columns: 1fr;
+      margin-top: 40px;
+    }
+
+    .columns {
+      margin-top: 40px;
+    }
+
+    .column:first-child .families {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .families > div,
+    .steps > li {
+      grid-template-columns: 1fr;
+      gap: 2px;
+    }
+
+    .history {
+      grid-template-columns: 1fr;
+      gap: 72px;
+    }
+
+    .history h2 {
+      margin: 20px 0 28px;
+    }
+
+    .steps > li {
+      padding: 20px 0;
+    }
+  }
+
+  /* ------------------------------------------------------------ paper
+     The CV, three A4 pages at most: no thread, no light, every story whole,
+     a fine rule between blocks, and a page may turn between two steps of a
+     story, never inside one. */
   @media print {
     .more > summary,
     .cv,
-    .hint,
-    .actions {
+    .bar,
+    .led,
+    .problem::before,
+    .numbers > li::before,
+    .numbers > li::after {
       display: none;
     }
 
@@ -829,173 +974,216 @@ const whole = (text: string) => text.split(/(\S+-\S+)/);
     }
 
     .intro {
-      gap: var(--space-3);
-      padding-block: 0;
+      padding-top: 0;
     }
 
-    .lead {
-      gap: var(--space-3);
+    .head {
+      grid-template-columns: 1fr;
+      gap: var(--space-2);
     }
 
-    /* Closer caps: at the page's 0.1em, the text layer of a PDF printed by
-       Chrome's headless shell cut words after a P ("EXP ERIENCE"). */
-    .intro .eyebrow {
+    .head .eyebrow {
+      margin-bottom: var(--space-2);
       letter-spacing: 0.04em;
     }
 
-    .intro h1 {
+    h1 {
       max-width: none;
       font-size: var(--text-h1);
+      font-weight: 500;
+    }
+
+    h2,
+    .history h2 {
+      margin: 0;
+      font-size: var(--text-h2);
+      font-weight: 500;
+    }
+
+    .lead .lede,
+    .lede {
+      font-size: var(--text-m);
+    }
+
+    .figures {
+      margin-top: var(--space-3);
     }
 
     .numbers {
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: var(--space-2);
-      margin-top: var(--space-2);
     }
 
-    .numbers .tile.stat {
-      gap: var(--space-1);
-      padding: var(--space-2) var(--space-3);
-      border-radius: var(--radius-m);
+    .numbers > li {
+      padding: var(--space-2) 0 0;
+      border-top: 1px solid var(--line-soft);
     }
 
     .big {
+      margin: var(--space-1) 0;
       font-size: 14pt;
+      font-weight: 500;
     }
 
-    .grad {
-      background: none;
-      -webkit-text-fill-color: currentColor;
+    .caption {
+      font-size: var(--text-s);
     }
 
-    .solved,
-    .also,
-    .tools,
-    .history,
-    .next {
-      margin-top: var(--space-8);
+    .sec {
+      padding-top: var(--space-6);
+    }
+
+    .problems {
+      margin-top: var(--space-3);
+    }
+
+    .problem {
+      grid-template-columns: 1fr;
+      gap: var(--space-2);
+      padding: var(--space-3) 0;
+      break-inside: auto;
+    }
+
+    .problems > li:last-child .problem {
+      border-bottom: 0;
+    }
+
+    .title-side {
+      break-after: avoid;
+      break-inside: avoid;
+    }
+
+    .problem h3 {
+      max-width: none;
+      margin: var(--space-1) 0;
+      font-size: 12pt;
+      font-weight: 500;
+    }
+
+    .n {
+      font-size: var(--text-s);
+    }
+
+    .tale {
+      gap: var(--space-2);
+    }
+
+    .story {
+      grid-template-columns: 1fr;
+      gap: var(--space-2);
+    }
+
+    .story > div,
+    .result {
+      break-inside: avoid;
+    }
+
+    .result {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    dt.eyebrow {
+      display: inline;
+      margin: 0 var(--space-2) 0 0;
+    }
+
+    .story dd,
+    .result dd {
+      display: inline;
+      font-size: var(--text-s);
+      line-height: 1.5;
+    }
+
+    .result dd {
+      font-weight: 500;
+    }
+
+    .also {
+      margin-top: var(--space-3);
+      gap: 0 var(--space-5);
+    }
+
+    .also > li {
+      padding: var(--space-2) 0;
+      font-size: var(--text-s);
+      break-inside: avoid;
     }
 
     /* The tools open a page, so that their title never ends the one before
        without them. Keeping them whole with break-inside: avoid did the same,
        but Chrome then wrote the French bookmark of that title twice. */
-    .tools {
+    #tools {
       break-before: page;
-    }
-
-    .also h2,
-    .history h2 {
-      font-size: var(--text-h2);
-    }
-
-    .head {
-      gap: var(--space-2);
-      margin-bottom: var(--space-4);
-    }
-
-    .problems,
-    .tile.problem {
-      gap: var(--space-3);
-    }
-
-    .problems .tile.problem,
-    .also .tile.also-tile,
-    .tools .tile.column,
-    .history .tile.history-tile,
-    .next .tile.next-tile {
-      padding: var(--space-4) 0 0;
-      border: 0;
-      border-top: 1px solid var(--line-soft);
-      border-radius: 0;
-      background: none;
-      break-inside: auto;
-    }
-
-    .history .tile.history-tile {
       padding-top: 0;
-      border-top: 0;
     }
 
-    .rail,
-    .story {
-      gap: var(--space-2);
+    .columns {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: var(--space-5);
+      margin-top: var(--space-3);
     }
 
-    .rail,
-    .story > div {
-      break-inside: avoid;
+    .column:first-child .families {
+      column-gap: var(--space-4);
     }
 
-    .rail {
-      break-after: avoid;
+    .column h3 {
+      margin-bottom: var(--space-2);
+      font-size: 12pt;
+      font-weight: 500;
     }
 
-    .index {
+    .families > div {
+      display: block;
+      padding: var(--space-1) 0;
+    }
+
+    .families dt {
+      display: inline;
+      margin-right: var(--space-1);
+      padding: 0;
+    }
+
+    .families dd,
+    .families .words,
+    .families .words > li {
+      display: inline;
       font-size: var(--text-s);
     }
 
-    .rail h3 {
-      font-size: 12pt;
+    .history {
+      gap: var(--space-5);
     }
 
-    .story > div {
-      display: block;
-      border-left-width: 1px;
+    .history .eyebrow {
+      display: none;
     }
 
-    dt {
-      display: inline;
-      margin-right: var(--space-2);
+    .history h2 {
+      margin-bottom: var(--space-2);
     }
 
-    dd {
-      display: inline;
-    }
-
-    .lines {
-      gap: var(--space-3);
-    }
-
-    .lines li,
-    .steps li {
+    .steps > li {
+      grid-template-columns: 1fr;
+      gap: 0;
+      padding: var(--space-2) 0;
       break-inside: avoid;
     }
 
-    .lines li::before {
-      top: 0.45em;
-      width: 6px;
-      height: 6px;
-      box-shadow: none;
+    .steps h3 {
+      font-size: 11pt;
+      font-weight: 500;
     }
 
-    /* No ring on paper, where the tile has no padding left: the page's edge
-       would cut it in half. */
-    .column h3::before {
-      box-shadow: none;
-    }
-
-    .history {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-6);
-    }
-
-    .steps {
-      gap: var(--space-3);
-    }
-
-    .steps li {
-      row-gap: 0;
-    }
-
-    .when {
+    .when,
+    .where {
       font-size: var(--text-s);
     }
 
     .languages {
-      margin-top: var(--space-4);
-      padding-top: 0;
-      border-top: 0;
+      margin-top: var(--space-3);
+      font-size: var(--text-s);
     }
   }
 </style>

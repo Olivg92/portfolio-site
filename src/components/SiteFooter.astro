@@ -2,33 +2,92 @@
 // The bottom of every page, and its contact section: the header's "Contact"
 // link lands here, whatever the page. Its links to the pages are the way
 // around on a phone, where the header has no room for them.
+//
+// On the pages the thread runs down (`thread`), it is the film's last shot,
+// drawn in lines rather than shown (Schema.astro), then « Let's talk. » in
+// large: the thread comes into the diagram's « Code » box, then turns at
+// the very end to underline those words.
+//
+// On the home page it is the last chapter (`chapter`, styles/chapters.css),
+// after the diagram, which ends chapter 04: « Let's talk. » centred over a
+// whole screen, on the film's desk, blurred and darkened so that nothing on
+// it can be read and the buttons stand out, with the sentence and the
+// buttons under it. The curtain's bar of light runs across its top as it
+// arrives, as in every chapter.
 import { getRelativeLocaleUrl } from 'astro:i18n';
+import { Image } from 'astro:assets';
 import Button from './Button.astro';
+import Schema from './Schema.astro';
+import desk from '../assets/film/bureau.jpg';
 import { links } from '../links';
 import { cvFile, cvPath } from '../cv';
 import { ui, type Lang } from '../i18n';
 
 interface Props {
   lang: Lang;
+  /** The page's thread runs down to here, and ends under « Let's talk. ». */
+  thread?: boolean;
+  /** The contact is the last chapter of the home page: its number, out of
+   *  how many. */
+  chapter?: { n: number; of: number };
 }
 
-const { lang } = Astro.props;
+const { lang, thread = false, chapter } = Astro.props;
+const pad = (n: number) => String(n).padStart(2, '0');
 const t = ui[lang];
 const year = new Date().getFullYear();
 ---
 
 <footer class="foot" id="contact" aria-labelledby="contact-title">
-  <div class="wrap">
-    <div class="reach reveal">
-      <h2 id="contact-title" class="eyebrow">{t.contact}</h2>
-      <p class="talk">{t.talk}</p>
-      <p class="text">{t.contactText}</p>
-      <ul class="cluster">
-        <li><Button href={links.linkedin}>LinkedIn</Button></li>
-        <li><Button href={links.github} variant="ghost">GitHub</Button></li>
-        <li class="cv"><Button href={cvPath(lang)} variant="ghost" download={cvFile(lang)}>{t.cv.short}</Button></li>
-      </ul>
-    </div>
+  {
+    chapter ? (
+      <div class="ch ch-contact">
+        <div class="rep" aria-hidden="true">
+          <p>
+            <b>{pad(chapter.n)}</b> / {pad(chapter.of)} · {t.contact}
+          </p>
+          <ol>
+            {Array.from({ length: chapter.of }, (_, k) => (
+              <li class:list={{ on: k === chapter.n - 1 }} />
+            ))}
+          </ol>
+        </div>
+        <div class="carton end">
+          <Image class="shot" src={desk} alt="" widths={[960, 1440, 1920]} sizes="100vw" loading="lazy" />
+          <div class="say">
+            <p class="eyebrow">
+              <span aria-hidden="true">{pad(chapter.n)} · </span>
+              {t.contact}
+            </p>
+            <h2 id="contact-title">{t.talk}</h2>
+            <p class="lede">{t.contactText}</p>
+            <ul class="cluster reach-links">
+              <li><Button href={links.linkedin}>LinkedIn</Button></li>
+              <li><Button href={links.github} variant="ghost">GitHub</Button></li>
+              <li class="cv"><Button href={cvPath(lang)} variant="ghost" download={cvFile(lang)}>{t.cv.short}</Button></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    ) : (
+      <>
+        <div class:list={['contact wrap', { threaded: thread }]}>
+          <h2 id="contact-title" class:list={['eyebrow', { branch: thread }]}>{t.contact}</h2>
+          <Schema lang={lang} />
+          <p class="talk">{t.talk}</p>
+        </div>
+        <div class="wrap reach">
+          <p class="text">{t.contactText}</p>
+          <ul class="cluster">
+            <li><Button href={links.linkedin}>LinkedIn</Button></li>
+            <li><Button href={links.github} variant="ghost">GitHub</Button></li>
+            <li class="cv"><Button href={cvPath(lang)} variant="ghost" download={cvFile(lang)}>{t.cv.short}</Button></li>
+          </ul>
+        </div>
+      </>
+    )
+  }
+  <div class:list={['wrap base', { after: chapter }]}>
     <nav class="pages" aria-label={t.pages}>
       <a href={`${getRelativeLocaleUrl(lang)}#projects`}>{t.projects}</a>
       <a href={getRelativeLocaleUrl(lang, 'experience/')}>{t.experience.nav}</a>
@@ -46,62 +105,204 @@ const year = new Date().getFullYear();
 
 <style>
   .foot {
-    margin-top: var(--space-9);
-    padding-block: 0 var(--space-6);
-    scroll-margin-top: var(--space-5);
+    scroll-margin-top: 0;
   }
 
-  /* The contact, as one large tile washed with the aurora's colours. */
-  .reach {
-    display: grid;
-    gap: var(--space-4);
-    justify-items: start;
-    padding: clamp(var(--space-6), 5vw, 56px);
-    border: 1px solid color-mix(in srgb, var(--surface) 85%, transparent);
-    border-radius: var(--radius-xl);
-    background: linear-gradient(
-      130deg,
-      color-mix(in srgb, var(--violet) 28%, var(--surface)),
-      color-mix(in srgb, var(--sky-blue) 24%, var(--surface)) 60%,
-      color-mix(in srgb, var(--sky-pink) 20%, var(--surface))
-    );
-    box-shadow: var(--shadow-panel);
+  /* No margin above: on the pages it runs down, the thread goes on from
+     the last section into this one without a gap. */
+  .contact {
+    --thread-bottom: 20px;
+    padding-top: 150px;
   }
 
-  :global(.night) .reach {
-    border-color: var(--line-soft);
+  .contact :global(.plan) {
+    margin-top: 56px;
   }
 
-  .eyebrow {
-    line-height: 1.6;
+  /* The thread comes into the diagram's « Code » box, from the margin. */
+  .threaded :global(.wide)::before {
+    content: '';
+    position: absolute;
+    top: 54.5%;
+    left: calc(var(--rail) - var(--gutter));
+    width: calc(var(--gutter) - var(--rail));
+    height: var(--w);
+    margin-top: -1px;
+    background: #fff;
+    box-shadow: var(--glow);
   }
 
+  /* « Let's talk. », in large, the last words of the page, underlined by a
+     line of light onto a point. Where the thread runs down, the line is the
+     thread itself: it turns at the foot of the margin and comes under the
+     words. */
   .talk {
-    font: 800 clamp(2.75rem, 1.4rem + 5vw, 5.25rem) / 0.95 var(--font-display);
+    position: relative;
+    width: fit-content;
+    margin: 110px 0 0 -0.05em;
+    padding-bottom: 20px;
+    font-size: clamp(3.875rem, 0.6rem + 10.4vw, 9.25rem);
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.055em;
+  }
+
+  .talk::after,
+  .talk::before {
+    content: '';
+    position: absolute;
+    background: #fff;
+  }
+
+  .talk::after {
+    left: 0.05em;
+    right: -40px;
+    bottom: 4px;
+    height: var(--w);
+    box-shadow: var(--glow);
+  }
+
+  .talk::before {
+    z-index: 1;
+    right: -44px;
+    bottom: 1px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    box-shadow: 0 0 14px 4px #fff;
+  }
+
+  .threaded .talk::after {
+    left: calc(var(--rail) + 16px - var(--gutter) + 0.05em);
+  }
+
+  .threaded::after {
+    content: '';
+    position: absolute;
+    left: var(--rail);
+    bottom: 4px;
+    width: 16px;
+    height: 16px;
+    border: var(--w) solid #fff;
+    border-top: 0;
+    border-right: 0;
+    border-bottom-left-radius: 14px;
+    filter: drop-shadow(0 0 5px #ffffffcc);
+  }
+
+  .reach {
+    padding-top: 54px;
+  }
+
+  /* The last chapter of the home page: a whole screen, the film's desk
+     under it, darker at the middle, under the words, and faded into the
+     page at the top and the foot. */
+  .ch-contact .end {
+    display: grid;
+    place-content: center;
+    place-items: center;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: 96px var(--edge);
+    overflow: hidden;
+    text-align: center;
+  }
+
+  .shot {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .end::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background:
+      radial-gradient(
+        ellipse at 50% 50%,
+        color-mix(in srgb, var(--bg) 55%, transparent),
+        color-mix(in srgb, var(--bg) 85%, transparent) 70%
+      ),
+      linear-gradient(180deg, var(--bg), transparent 22%, transparent 78%, var(--bg));
+  }
+
+  .say {
+    display: grid;
+    justify-items: center;
+  }
+
+  .ch-contact .eyebrow {
+    margin-top: 0;
+  }
+
+  .ch-contact h2 {
+    margin-top: 18px;
+    font-size: clamp(3.5rem, 2rem + 5.4vw, 7rem);
+    font-weight: 300;
+    line-height: 1;
     letter-spacing: -0.045em;
+  }
+
+  .ch-contact .lede {
+    max-width: 30em;
+    margin-top: 28px;
+    color: var(--ink);
+    font-size: 1.375rem;
+    text-wrap: balance;
+  }
+
+  .reach-links {
+    justify-content: center;
+    gap: 12px;
+    margin-top: 44px;
   }
 
   .text {
     max-width: 30em;
-    color: var(--ink-2);
-    font-size: var(--text-l);
+    font-size: 1.25rem;
     line-height: 1.5;
-    text-wrap: balance;
+    letter-spacing: -0.01em;
   }
 
   .reach .cluster {
-    margin-top: var(--space-3);
+    gap: 12px;
+    margin-top: 32px;
+  }
+
+  .base {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-6);
+    margin-top: 120px;
+    padding-block: 28px 44px;
+    border-top: 1px solid var(--line-faint);
+    background-clip: content-box;
+    font: 400 0.75rem/1.6 var(--font-mono);
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+
+  .base.after {
+    margin-top: 0;
   }
 
   .pages {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
-    margin-top: var(--space-8);
-    font-size: var(--text-s);
+    gap: var(--space-2) 28px;
+    font: 400 0.90625rem/1.6 var(--font-ui);
+    letter-spacing: 0;
   }
 
-  .pages a {
+  .pages a,
+  .meta a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -111,49 +312,120 @@ const year = new Date().getFullYear();
   .meta {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
-    margin-top: var(--space-4);
-    color: var(--muted);
-    font-size: var(--text-s);
+    align-items: center;
+    gap: 0 var(--space-5);
   }
 
-  .meta a {
-    color: var(--ink-2);
+  /* On a phone, the diagram stands upright (Schema.astro), and the buttons
+     go two by two. */
+  @media screen and (max-width: 700px) {
+    .contact {
+      padding-top: 104px;
+    }
+
+    .threaded :global(.tall)::before {
+      content: '';
+      position: absolute;
+      top: 11%;
+      left: calc(var(--rail) - var(--gutter));
+      width: calc(var(--gutter) - var(--rail) + 20px);
+      height: var(--w);
+      background: #fff;
+      box-shadow: var(--glow);
+    }
+
+    .talk {
+      margin-top: 64px;
+    }
+
+    .talk::after {
+      right: -18px;
+    }
+
+    .talk::before {
+      right: -21px;
+    }
+
+    .reach {
+      padding-top: 40px;
+    }
+
+    .ch-contact .end {
+      padding: 72px var(--edge);
+    }
+
+    .ch-contact .lede {
+      font-size: 1.125rem;
+    }
+
+    .reach .cluster > li,
+    .reach-links > li {
+      flex: 1 1 40%;
+    }
+
+    .reach .cluster :global(.btn),
+    .reach-links :global(.btn) {
+      justify-content: center;
+      width: 100%;
+      min-height: 52px;
+    }
+
+    .base {
+      flex-direction: column;
+      gap: 18px;
+      margin-top: 72px;
+    }
+
+    .base.after {
+      margin-top: 0;
+    }
+
+    .meta {
+      line-height: 1.9;
+    }
   }
 
   /* On paper, the contact only: where to write, with the addresses, and not
      the CV, which the paper already is. */
   @media print {
-    .cv {
+    .contact {
+      padding-top: var(--space-7);
+    }
+
+    .talk,
+    .cv,
+    .base,
+    .shot,
+    .end::after,
+    .threaded::after {
       display: none;
     }
 
     .foot {
-      margin-top: var(--space-7);
-      padding-block: var(--space-5) 0;
       break-inside: avoid;
     }
 
-    .reach {
-      gap: var(--space-2);
-      padding: 0;
-      border: 0;
-      background: none;
-      box-shadow: none;
+    .ch-contact .end {
+      display: block;
+      min-height: 0;
+      padding: var(--space-7) 0 0;
+      text-align: left;
     }
 
-    .talk {
-      display: none;
+    .say {
+      justify-items: start;
+    }
+
+    .reach-links {
+      justify-content: start;
+    }
+
+    .reach {
+      padding-top: var(--space-2);
     }
 
     .text {
-      color: var(--ink);
       font-size: var(--text-l);
-    }
-
-    .pages,
-    .meta {
-      display: none;
     }
   }
 </style>
