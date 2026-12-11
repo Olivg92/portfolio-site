@@ -67,7 +67,8 @@ type Strings = {
       pause: string;
       play: string;
       sound: string;
-      soundOn: string;
+      /** The sound's button once the sound is on: what it does then. */
+      soundOff: string;
       next: string;
       about: string;
     };
@@ -194,7 +195,7 @@ export const ui: Record<Lang, Strings> = {
         pause: 'Pause the film',
         play: 'Play the film',
         sound: 'Turn the sound on',
-        soundOn: 'Sound on',
+        soundOff: 'Turn the sound off',
         next: 'Continue',
         about:
           'A one-minute film in black and white. At night, at a desk: a terminal types terraform apply. In the server room, a line of light lights everything: the network, 12 servers, the vault, 12 copies of the app, the visitors. One copy fails; Kubernetes restarts it on its own. Seen from above, the room becomes a diagram, and the line underlines the name.',
@@ -352,7 +353,7 @@ export const ui: Record<Lang, Strings> = {
         pause: 'Mettre le film en pause',
         play: 'Lire le film',
         sound: 'Activer le son',
-        soundOn: 'Son activé',
+        soundOff: 'Couper le son',
         next: 'Continuer',
         about:
           "Un film d'une minute en noir et blanc. La nuit, à un bureau\u00a0: un terminal tape terraform apply. Dans la salle des serveurs, un trait de lumière allume tout\u00a0: le réseau, 12 serveurs, le coffre, 12 copies de l'appli, les visiteurs. Une copie tombe\u00a0; Kubernetes la relance tout seul. Vu d'en haut, la salle devient un schéma, et le trait souligne le nom.",

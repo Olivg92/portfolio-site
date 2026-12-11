@@ -176,7 +176,7 @@ const look = (page) =>
       sources: [...video.querySelectorAll('source')].map((source) => new URL(source.src).pathname),
       playable: video.canPlayType('video/mp4; codecs="avc1.640028, mp4a.40.34"') !== '' || video.canPlayType('video/mp4') !== '',
       video: { paused: video.paused, muted: video.muted },
-      sound: { pressed: sound.getAttribute('aria-pressed'), label: sound.querySelector('.label').textContent, on: sound.dataset.on },
+      sound: { state: sound.dataset.sound, label: sound.getAttribute('aria-label'), title: sound.title, off: sound.dataset.off, on: sound.dataset.on },
       pause: { label: pause.getAttribute('aria-label'), play: pause.dataset.play, pause: pause.dataset.pause },
       big: !$('film-play').hidden && shown($('film-play')),
       buttons: [...document.querySelectorAll('#film-ctrl button')].map((b) => ({
@@ -278,7 +278,7 @@ const visit = async ({ name, engine }, [size, options, pins], lang) => {
     );
     const file = `/film/${lang}/film-${s.wide ? '1440-web' : '1080'}.mp4`;
     expect(s.sources.length === 1 && s.sources[0] === file, `${label}: the video is asked for, ${file}${s.sources[0] === file ? '' : ` (${s.sources.join(', ') || 'none'})`}`);
-    expect(s.video.muted && s.sound.pressed === 'false', `${label}: the film starts without its sound`);
+    expect(s.video.muted && s.sound.state === 'off' && s.sound.label === s.sound.off && s.sound.title === s.sound.off, `${label}: the film starts without its sound, and its button says it turns it on`);
     expect(s.classes.includes('on-film') && s.header.hidden, `${label}: the header steps aside for the film`);
     expect(
       s.buttons.length === 2 && s.buttons.every((b) => b.shown && b.named && b.inside),
@@ -299,7 +299,7 @@ const visit = async ({ name, engine }, [size, options, pins], lang) => {
     await page.locator('#film-sound').click();
     await page.waitForTimeout(300);
     s = await look(page);
-    expect(!s.video.muted && s.sound.pressed === 'true' && s.sound.label === s.sound.on, `${label}: Sound turns the sound on, and says so`);
+    expect(!s.video.muted && s.sound.state === 'on' && s.sound.label === s.sound.on && s.sound.title === s.sound.on, `${label}: Sound turns the sound on, and its button now says it turns it off`);
 
     await page.evaluate(() => window.jump(document.getElementById('chapters').getBoundingClientRect().top + scrollY));
     await landed(page);

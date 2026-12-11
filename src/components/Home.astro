@@ -314,12 +314,19 @@ const lanes = [
       </noscript>
 
       <div class="ctrl" id="film-ctrl">
-        <button type="button" class="round" id="film-pause" aria-label={f.pause} data-pause={f.pause} data-play={f.play}>
-          <span class="glyph" aria-hidden="true"></span>
+        <button type="button" class="round" id="film-pause" aria-label={f.pause} title={f.pause} data-pause={f.pause} data-play={f.play}>
+          <svg class="icon-pause" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25"><path d="M9 5.5v13M15 5.5v13" /></svg>
+          <svg class="icon-play" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
         </button>
-        <button type="button" class="round" id="film-sound" aria-pressed="false" data-off={f.sound} data-on={f.soundOn}>
-          <span class="note" aria-hidden="true">♪</span>
-          <span class="label visually-hidden">{f.sound}</span>
+        <button type="button" class="round" id="film-sound" aria-label={f.sound} title={f.sound} data-sound="off" data-off={f.sound} data-on={f.soundOff}>
+          <svg class="icon-on" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3.5 9.5h3.5l5-4v13l-5-4H3.5z" />
+            <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" />
+          </svg>
+          <svg class="icon-off" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3.5 9.5h3.5l5-4v13l-5-4H3.5z" />
+            <path d="M3 3.5l17.5 17" />
+          </svg>
         </button>
       </div>
       <a class="next eyebrow" id="film-next" href="#work">{f.next} <span aria-hidden="true">↓</span></a>
@@ -392,14 +399,20 @@ const lanes = [
       let held = false;
       let asked = false;
       let started = false;
+      // Each button is named for what it does now, and its title says the
+      // same to the mouse.
+      const tell = (button, words) => {
+        button.setAttribute('aria-label', words);
+        button.title = words;
+      };
       const label = () => {
-        pause.setAttribute('aria-label', video.paused ? pause.dataset.play : pause.dataset.pause);
+        tell(pause, video.paused ? pause.dataset.play : pause.dataset.pause);
         ctrl.classList.toggle('paused', video.paused);
       };
       const withSound = (on) => {
         video.muted = !on;
-        sound.setAttribute('aria-pressed', String(on));
-        sound.querySelector('.label').textContent = on ? sound.dataset.on : sound.dataset.off;
+        sound.dataset.sound = on ? 'on' : 'off';
+        tell(sound, on ? sound.dataset.on : sound.dataset.off);
       };
       video.addEventListener('play', label);
       video.addEventListener('pause', label);
@@ -1740,8 +1753,10 @@ const lanes = [
     display: inline-flex;
   }
 
+  /* Two round buttons of the same size, each with its icon. */
   .ctrl .round {
     justify-content: center;
+    width: 44px;
     padding: 0;
   }
 
@@ -1750,42 +1765,29 @@ const lanes = [
     border-color: #cfcfcf;
   }
 
-  .ctrl button[aria-pressed='true'] {
+  /* Sound on: the button is lit. */
+  #film-sound[data-sound='on'] {
     border-color: var(--ink);
     background: var(--ink);
     color: var(--bg);
   }
 
-  .glyph {
-    width: 10px;
-    height: 12px;
-    border-inline: 3px solid currentColor;
+  /* Each button shows the icon of what it does now: pause or play, the
+     speaker with its waves, or struck through when the sound is off. */
+  .ctrl svg {
+    display: block;
+    flex: none;
   }
 
-  .ctrl.paused .glyph {
-    width: 0;
-    height: 0;
-    border-inline: 0;
-    border-left: 10px solid currentColor;
-    border-block: 6px solid transparent;
+  .ctrl .icon-play,
+  .ctrl.paused .icon-pause,
+  #film-sound[data-sound='off'] .icon-on,
+  #film-sound[data-sound='on'] .icon-off {
+    display: none;
   }
 
-  /* Muted, the note is struck through. */
-  .note {
-    position: relative;
-    font-size: 1rem;
-    line-height: 1;
-  }
-
-  #film-sound[aria-pressed='false'] .note::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: -4px;
-    right: -4px;
-    height: 1.5px;
-    background: currentColor;
-    rotate: -40deg;
+  .ctrl.paused .icon-play {
+    display: block;
   }
 
   /* Over the film, while it plays and nothing moves, the buttons step aside
@@ -2421,7 +2423,6 @@ const lanes = [
       display: none;
     }
 
-    .ctrl button,
     :global(html.motion) .next {
       height: 40px;
       min-width: 40px;
