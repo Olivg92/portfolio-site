@@ -78,8 +78,9 @@ and the education.
   counting up, a bar of light fills on the door, splits in two lines that part like a curtain,
   and the film « D'un seul trait » opens from its first shot to the largest 16:9 the screen
   holds. It starts without its sound, with Pause and Sound (WCAG 2.2.2), and pauses out of
-  sight. The video is asked for on the first scroll only, never as the page loads: the 1440p
-  where the screen is more than 1920 real pixels wide, the 1080p elsewhere, in the page's
+  sight. The video is asked for on the first scroll only, never as the page loads: the 720p
+  up to 820 CSS pixels wide, the 1440p where the screen is more than 1920 real pixels wide,
+  the 1080p elsewhere, all with AAC sound, in the page's
   language, as its words are burned into the picture ([`src/film.ts`](src/film.ts),
   `public/film/en/` and `public/film/fr/`, with subtitles and posters). « Watch the film » goes
   to it and
@@ -210,7 +211,7 @@ Every pull request runs them, and a failure blocks the merge:
 | The CV, as a PDF | [`scripts/cv-pdf.mjs`](scripts/cv-pdf.mjs) in Chrome, from the served build, before the dead-link check: one PDF per language, exactly one A4 page, the site's fonts embedded and no other, links only to the site, LinkedIn and GitHub, none of the names in the `CV_FORBIDDEN` secret, no bookmark reading its title twice; and the experience page printed on three A4 pages at most |
 | Links to other sites | [`scripts/check-new-tab.mjs`](scripts/check-new-tab.mjs), reading the built pages: every link to another site opens in a new tab, with `rel="noopener"`, and says so to screen readers; no link within the site does |
 | The experience page: its solved problems folded on a phone, and the page at rest | [`scripts/check-experience.mjs`](scripts/check-experience.mjs) with Playwright, in Chrome and in WebKit, on a wide screen and on a phone: on a phone, each problem folded, unfolded whole by a tap, lit as it comes into view, folded again by a second tap; every story beside its title on a wide screen, and on paper; saved as a PDF in Chrome, three A4 pages at most; in Chrome, screen readers get the stories and skip a folded one; no entrance of its own: the title, its words, the CV and the four figures there and still from the first moment, with all they hold, the first figures above the fold of an iPhone, no block fully transparent, nothing in 3D once still (Safari would paint it over the sticky header), no figure past its column from 320 to 1000 px at 100 % and 125 % text; for a reader who asks for less motion nothing moves and everything is there, and so without script (in Chrome) |
-| The opening and the chapters of the home page | [`scripts/check-motion.mjs`](scripts/check-motion.mjs) with Playwright, in Chrome and in WebKit, on a wide screen, a tablet upright and on its side, a phone upright and on its side, and a 320 px phone, in both languages: pinned at the top with the name whole under the header, the video not asked for before the first scroll; the figures counting up to the values of the HTML; the film opening to the largest 16:9 the screen holds, one MP4 in the page's language (1440p above 1920 real pixels, 1080p elsewhere), without its sound, the header out of its way, Pause and Sound on the screen and working; past the opening, the header back and the film paused; « Watch the film » plays it with its sound; at rest, with a still and its button, where the screen is too short or the reader asks for less motion, and without script its last shot, a link to the video file, the video still not asked for; nothing runs forever, nothing reaches past the sides. The chapters: each arrival plays once, however often the reader scrolls back, the mark at the right follows, their words fade in as they come into view and are never hidden for good, and without script or with less motion nothing is armed and nothing plays |
+| The opening and the chapters of the home page | [`scripts/check-motion.mjs`](scripts/check-motion.mjs) with Playwright, in Chrome and in WebKit, on a wide screen, a tablet upright and on its side, a phone upright and on its side, and a 320 px phone, in both languages: pinned at the top with the name whole under the header, the video not asked for before the first scroll; the figures counting up to the values of the HTML; the film opening to the largest 16:9 the screen holds, one MP4 in the page's language (720p up to 820 CSS pixels, 1440p above 1920 real pixels, 1080p elsewhere), without its sound, the header out of its way, Pause, Sound and Full screen on the screen, Pause and Sound working; past the opening, the header back and the film paused; « Watch the film » plays it with its sound; at rest, with a still and its button, where the screen is too short or the reader asks for less motion, and without script its last shot, a link to the video file, the video still not asked for; nothing runs forever, nothing reaches past the sides. The chapters: each arrival plays once, however often the reader scrolls back, the mark at the right follows, their words fade in as they come into view and are never hidden for good, and without script or with less motion nothing is armed and nothing plays |
 | Performance, accessibility, best practices, SEO | Lighthouse CI on every page, in both languages, 90 or more on each |
 
 Actions are pinned by commit, and Dependabot raises the pull requests that move them. The tour
@@ -284,7 +285,7 @@ scripts/
 ├── og-images.mjs         # the pictures of link previews
 └── lib/cdp.mjs           # a minimal Chrome DevTools client
 public/og/                # the pictures, one per page and language
-public/film/              # the film, one folder per language: 1440p and 1080p MP4, subtitles, posters
+public/film/              # the film, one folder per language: 1440p, 1080p and 720p MP4, subtitles, posters
 .github/workflows/
 ├── ci.yml                # the checks above
 └── deploy.yml            # build, then publish to GitHub Pages
