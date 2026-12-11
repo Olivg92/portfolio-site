@@ -33,13 +33,15 @@
 // After the film, the page goes on in chapters (styles/chapters.css), each
 // opening on a title card that plays its arrival once.
 // - Each chapter's arrival plays once: the bar of light runs once per
-//   chapter, the contact's diagram draws itself once, however often the
-//   visitor scrolls back and forth (each animation of the first pass is
+//   chapter, the diagram that ends chapter 04 draws itself once, however
+//   often the visitor scrolls back and forth (each animation of the first pass is
 //   named, and none other may appear: WebKit sends no animationstart for
 //   the lines of an SVG); the mark at the right names the chapter on the
 //   screen.
-// - Their words are never hidden: before, during and after an arrival,
-//   every word of a chapter is fully there.
+// - Their words fade in as they come into view: before, none is hidden
+//   for good (a thousandth of opacity, never 0); once a chapter has
+//   arrived, its words on the screen are there; after a scroll through the
+//   whole page, every word is there.
 // - Without script, or for anyone who asks for less motion, nothing of it
 //   happens: no arrival, nothing armed, every still there.
 //
@@ -377,9 +379,18 @@ const rest = async ({ name, engine }, lang) => {
 // Every word of the chapters on the screen or not, as the page draws it:
 // those whose own layout hides them (the phone's shorter rows, a decoration
 // for screen readers only) left out, those hidden by any fade counted.
-const words = () =>
-  [...document.querySelectorAll('.ch :is(h2, h3, p, li, a, b)')]
+// The words of the chapters that are not there: under `min` of opacity, or
+// hidden; within `id`'s chapter and above the line where the fades start
+// (8 % from the bottom of the screen), if `id` is given.
+const words = ([min, id] = [0.99]) =>
+  [...document.querySelectorAll(id ? `#${id}.ch, #${id} .ch` : '.ch')]
+    .flatMap((ch) => [...ch.querySelectorAll(':is(h2, h3, p, li, a, b)')])
     .filter((el) => !el.closest('svg, [aria-hidden="true"]') && el.textContent.trim())
+    .filter((el) => {
+      if (!id) return true;
+      const box = el.getBoundingClientRect();
+      return box.bottom > 0 && box.top < innerHeight * 0.9;
+    })
     .filter((el) => {
       for (let node = el; node && node !== document.body; node = node.parentElement) if (getComputedStyle(node).display === 'none') return false;
       return true;
@@ -387,7 +398,7 @@ const words = () =>
     .filter((el) => {
       for (let node = el; node && node !== document.body; node = node.parentElement) {
         const style = getComputedStyle(node);
-        if (style.visibility === 'hidden' || Number(style.opacity) < 0.99) return true;
+        if (style.visibility === 'hidden' || Number(style.opacity) < min) return true;
       }
       return false;
     })
@@ -408,8 +419,10 @@ const chapters = async ({ name, engine }, [size, options], lang) => {
     const ids = await page.evaluate(() => [...document.querySelectorAll('.ch')].map((ch) => ch.id || ch.closest('[id]').id));
     const armed = await page.evaluate(() => document.documentElement.classList.contains('chapters') && [...document.querySelectorAll('.ch')].every((ch) => ch.classList.contains('armed')));
     expect(armed && ids.join(' ') === 'work projects strengths career contact', `${label}: five chapters, armed (${ids.join(', ')})`);
-    let hidden = await page.evaluate(words);
-    expect(hidden.length === 0, `${label}: before their arrival, every word of the chapters is there${hidden.length ? ` (not ${hidden.slice(0, 3).join(' | ')})` : ''}`);
+    // Before they come into view, the words wait at a thousandth of
+    // opacity, never at 0 (an iPhone would drop a tap on them).
+    let hidden = await page.evaluate(words, [0.0005]);
+    expect(hidden.length === 0, `${label}: before their arrival, no word of the chapters is hidden for good${hidden.length ? ` (not ${hidden.slice(0, 3).join(' | ')})` : ''}`);
     const fixed = page.viewportSize().width > 700;
     const pass = async (round) => {
       for (const [i, id] of ids.entries()) {
@@ -419,12 +432,11 @@ const chapters = async ({ name, engine }, [size, options], lang) => {
         }, id);
         await landed(page);
         await frames(page);
-        await page.waitForTimeout(150);
+        await page.waitForTimeout(1600);
         if (round === 1) {
-          hidden = await page.evaluate(words);
-          expect(hidden.length === 0, `${label}: as ${id} arrives, its words are there${hidden.length ? ` (not ${hidden.slice(0, 3).join(' | ')})` : ''}`);
+          hidden = await page.evaluate(words, [0.99, id]);
+          expect(hidden.length === 0, `${label}: as ${id} arrives, its words on the screen have faded in${hidden.length ? ` (not ${hidden.slice(0, 3).join(' | ')})` : ''}`);
         }
-        await page.waitForTimeout(1400);
         if (round === 1 && fixed) {
           const mark = await page.evaluate(() => {
             const rep = document.querySelector('.rep-fixed');
@@ -435,8 +447,17 @@ const chapters = async ({ name, engine }, [size, options], lang) => {
       }
     };
     await pass(1);
+    // A reader scrolls through the whole page, where the jumps above skipped
+    // some of it: each part fades in as it comes into view.
+    await page.evaluate(async () => {
+      const top = document.getElementById('chapters').getBoundingClientRect().top + scrollY;
+      for (let y = top; y < document.documentElement.scrollHeight; y += innerHeight * 0.5) {
+        window.jump(y);
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      }
+    });
     // Then on to the end of the page, as a reader goes on to the contact's
-    // buttons, where its diagram is in full view; WebKit's build for tests
+    // buttons, past the diagram that ends chapter 04; WebKit's build for tests
     // may see the last arrival a little late.
     await page.evaluate(() => window.jump(document.documentElement.scrollHeight));
     await landed(page);
@@ -455,7 +476,7 @@ const chapters = async ({ name, engine }, [size, options], lang) => {
         .filter((el) => !el.classList.contains('arrived'))
         .map((el) => `${el.id || el.className} at ${Math.round(el.getBoundingClientRect().top)} of ${innerHeight}`),
     );
-    expect(arrived, `${label}: every chapter has arrived, the contact's diagram too${late.length ? ` (not ${late.join(', ')})` : ''}`);
+    expect(arrived, `${label}: every chapter has arrived, the diagram of 04 too${late.length ? ` (not ${late.join(', ')})` : ''}`);
     await page.waitForTimeout(1600);
     // Every animation of the chapters so far, named « first », and counted
     // by chapter and by name.
@@ -469,8 +490,8 @@ const chapters = async ({ name, engine }, [size, options], lang) => {
     });
     const bars = ids.map((id) => first.filter((s) => s === `${id} ch-bar`).length);
     expect(bars.every((n) => n === 1), `${label}: the bar of light ran once in each chapter (${bars.join(', ')})`);
-    const traced = first.filter((s) => s === 'contact ch-trace').length;
-    expect(traced >= 31, `${label}: the contact's diagram drew itself (${traced} lines)`);
+    const traced = first.filter((s) => s === 'career ch-trace').length;
+    expect(traced >= 31, `${label}: the diagram at the end of 04 drew itself (${traced} lines)`);
     hidden = await page.evaluate(words);
     expect(hidden.length === 0, `${label}: after their arrival, every word of the chapters is there${hidden.length ? ` (not ${hidden.slice(0, 3).join(' | ')})` : ''}`);
     await page.evaluate(() => window.jump(document.getElementById('chapters').getBoundingClientRect().top + scrollY));
