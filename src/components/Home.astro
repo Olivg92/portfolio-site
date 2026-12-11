@@ -382,6 +382,21 @@ const lanes = [
       // thousandth, as everywhere on the site: Safari on iPhone drops the
       // click of a tap on one that turns visible from 0.
       const faint = (v) => String(Math.max(0.001, v));
+      // Out of focus by r px. With a mouse, a blur filter. On a touch
+      // screen, no filter (Safari on iPhone draws a magenta line at the edge
+      // of a blurred block): the letters go clear and their shadow, in
+      // their own colour, blurs them (`.soft`); the shadow's radius is
+      // twice a filter's, for the same blur. Lines and borders only fade.
+      // Sharp again, nothing is left.
+      const mouse = matchMedia('(hover: hover) and (pointer: fine)');
+      const soften = (el, r) => {
+        const on = r > 0.02;
+        const shade = on && !mouse.matches;
+        el.style.filter = on && !shade ? `blur(${r}px)` : '';
+        el.classList.toggle('soft', shade);
+        if (shade) el.style.setProperty('--soft', `${2 * r}px`);
+        else el.style.removeProperty('--soft');
+      };
 
       // The video: its source is added the first time it is needed, the
       // 720p for a screen up to 820 CSS pixels wide, the 1440p for one more
@@ -543,10 +558,8 @@ const lanes = [
         const H = stage.clientHeight;
         const phone = narrow.matches;
         // 1. The name goes back into the aisle, towards the door at its end,
-        //    and fades. Each of its lines scales about the same point, under
-        //    the name. No blur: stopped half-way, the words would stay out of
-        //    focus, and Safari on iPhone draws a coloured line at the edge of
-        //    a blurred block.
+        //    and blurs as the room. Each of its lines scales about the same
+        //    point, under the name.
         const a = ease(seg(q, 0.02, 0.2));
         const ox = who.clientWidth / 2;
         const oy = name.offsetTop + name.offsetHeight;
@@ -555,6 +568,7 @@ const lanes = [
           el.style.scale = a ? String(1 - 0.14 * a) : '';
           el.style.transformOrigin = a ? `${ox - el.offsetLeft}px ${oy - el.offsetTop}px` : '';
           el.style.visibility = a > 0.99 ? 'hidden' : '';
+          soften(el, 10 * a);
         }
         cue.style.opacity = String(1 - seg(q, 0, 0.05));
         // 2. The figures rise, one after the other, then go, and the buttons
@@ -564,6 +578,7 @@ const lanes = [
         const bOut = ease(seg(q, 0.41, 0.49));
         band.style.opacity = String(bIn * (1 - bOut));
         band.style.transform = `translateY(${-bOut * 60}px)`;
+        soften(band, (1 - bIn) * 6 + bOut * 8);
         band.style.visibility = bIn === 0 || bOut === 1 ? 'hidden' : 'visible';
         items.forEach((item, i) => {
           const k = ease(seg(q, 0.12 + i * 0.02, 0.2 + i * 0.02));
@@ -731,7 +746,10 @@ const lanes = [
       query.addEventListener('change', () => {
         root.classList.toggle('motion', query.matches);
         root.classList.remove('on-opening', 'on-film');
-        for (const el of [scene, night, black, cue, band, screen, peek, gauge, fill, ctrl, next, cta, ...words, ...items]) el.removeAttribute('style');
+        for (const el of [scene, night, black, cue, band, screen, peek, gauge, fill, ctrl, next, cta, ...words, ...items]) {
+          el.removeAttribute('style');
+          el.classList.remove('soft');
+        }
         stage.style.removeProperty('--cta-top');
         settle();
         if (!pinned() && !video.paused && !video.controls) video.pause();
@@ -1552,6 +1570,16 @@ const lanes = [
 
     100% {
       transform: translateY(100%);
+    }
+  }
+
+  /* Out of focus on a touch screen, as the name goes back and the figures
+     come (the script): clear letters, blurred by their shadow in their own
+     colour. Never where the system forces its colours. */
+  @media not (forced-colors: active) {
+    .soft {
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 var(--soft) currentColor;
     }
   }
 
