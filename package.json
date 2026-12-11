@@ -30,5 +30,10 @@
   },
   "allowScripts": {
     "esbuild": true
+  },
+  "overrides": {
+    "linkinator": {
+      "glob": "^14.0.6"
+    }
   }
 }
