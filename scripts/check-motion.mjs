@@ -14,8 +14,9 @@
 //   having counted up on the way.
 // - Scrolled to nine tenths, the film fills the screen at the largest 16:9
 //   it holds, nothing of it cut; the video has been asked for, one MP4 in
-//   the page's language, the 1440p where the screen is more than 1920 real
-//   pixels wide, the 1080p elsewhere; it has no sound; the header has
+//   the page's language, the 720p where the screen is up to 820 CSS pixels
+//   wide, the 1440p where it is more than 1920 real pixels wide, the 1080p
+//   elsewhere; it has no sound; the header has
 //   stepped aside, and the film's buttons (pause, sound, full screen) are on the screen
 //   once the mouse moves (they step aside while it plays and nothing
 //   moves), named for screen readers. Sound turns the sound on; Pause pauses the
@@ -165,6 +166,7 @@ const look = (page) =>
       W: innerWidth,
       H: stage.clientHeight,
       wide: innerWidth * devicePixelRatio > Number(video.dataset.above),
+      small: innerWidth <= Number(video.dataset.smallUpTo),
       scrollWidth: root.scrollWidth,
       sticky: getComputedStyle(stage).position === 'sticky',
       header: { bottom: box(bar).bottom, hidden: Number(getComputedStyle(bar).opacity) < 0.1 },
@@ -276,7 +278,7 @@ const visit = async ({ name, engine }, [size, options, pins], lang) => {
       s.screen.shown && fits,
       `${label}: open, the film fills the screen at the largest 16:9, nothing cut (${Math.round(s.screen.width)}×${Math.round(s.screen.height)} at ${Math.round(s.screen.left)},${Math.round(s.screen.top)}; ${Math.round(fw)}×${Math.round(fh)} expected)`,
     );
-    const file = `/film/${lang}/film-${s.wide ? '1440-web' : '1080'}.mp4`;
+    const file = `/film/${lang}/film-${s.small ? '720' : s.wide ? '1440-web' : '1080'}.mp4`;
     expect(s.sources.length === 1 && s.sources[0] === file, `${label}: the video is asked for, ${file}${s.sources[0] === file ? '' : ` (${s.sources.join(', ') || 'none'})`}`);
     expect(s.video.muted && s.sound.state === 'off' && s.sound.label === s.sound.off && s.sound.title === s.sound.off, `${label}: the film starts without its sound, and its button says it turns it on`);
     expect(s.classes.includes('on-film') && s.header.hidden, `${label}: the header steps aside for the film`);

@@ -290,7 +290,9 @@ const lanes = [
           preload="none"
           data-large={film.large}
           data-medium={film.medium}
+          data-small={film.small}
           data-above={film.largeAbove}
+          data-small-up-to={film.smallUpTo}
           data-first={first.src}
           data-poster={film.poster}
           data-poster-small={film.posterSmall}
@@ -382,7 +384,8 @@ const lanes = [
       const faint = (v) => String(Math.max(0.001, v));
 
       // The video: its source is added the first time it is needed, the
-      // 1440p for a screen more than 1920 real pixels wide. Pinned, the
+      // 720p for a screen up to 820 CSS pixels wide, the 1440p for one more
+      // than 1920 real pixels wide, the 1080p elsewhere. Pinned, the
       // still it waits on is the film's first shot, so that the curtain
       // always opens on the desk.
       let loaded = false;
@@ -391,7 +394,8 @@ const lanes = [
         loaded = true;
         if (pinned()) video.poster = video.dataset.first;
         const source = document.createElement('source');
-        source.src = innerWidth * devicePixelRatio > Number(video.dataset.above) ? video.dataset.large : video.dataset.medium;
+        const { small, medium, large, above, smallUpTo } = video.dataset;
+        source.src = innerWidth <= Number(smallUpTo) ? small : innerWidth * devicePixelRatio > Number(above) ? large : medium;
         source.type = 'video/mp4';
         video.prepend(source);
         video.preload = 'auto';
