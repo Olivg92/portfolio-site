@@ -17,7 +17,8 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 export const film = (lang: Lang) => {
   const dir = `${base}film/${lang}/`;
   return {
-    /** H.264 and MP3, 2560 x 1440, about 37 MB. */
+    /** H.264 and AAC (Safari on iPhone plays no MP3 sound in an MP4),
+     *  2560 x 1440, about 37 MB. */
     large: `${dir}film-1440-web.mp4`,
     /** The same, 1920 x 1080, about 19 MB. */
     medium: `${dir}film-1080.mp4`,

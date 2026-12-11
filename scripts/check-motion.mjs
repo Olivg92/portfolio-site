@@ -16,7 +16,7 @@
 //   it holds, nothing of it cut; the video has been asked for, one MP4 in
 //   the page's language, the 1440p where the screen is more than 1920 real
 //   pixels wide, the 1080p elsewhere; it has no sound; the header has
-//   stepped aside, and the film's buttons (pause, sound) are on the screen
+//   stepped aside, and the film's buttons (pause, sound, full screen) are on the screen
 //   once the mouse moves (they step aside while it plays and nothing
 //   moves), named for screen readers. Sound turns the sound on; Pause pauses the
 //   film, wherever the browser can play it (Playwright's Chromium has no
@@ -281,8 +281,8 @@ const visit = async ({ name, engine }, [size, options, pins], lang) => {
     expect(s.video.muted && s.sound.state === 'off' && s.sound.label === s.sound.off && s.sound.title === s.sound.off, `${label}: the film starts without its sound, and its button says it turns it on`);
     expect(s.classes.includes('on-film') && s.header.hidden, `${label}: the header steps aside for the film`);
     expect(
-      s.buttons.length === 2 && s.buttons.every((b) => b.shown && b.named && b.inside),
-      `${label}: the film's buttons, pause and sound, are on the screen and named`,
+      s.buttons.length === 3 && s.buttons.every((b) => b.shown && b.named && b.inside),
+      `${label}: the film's buttons, pause, sound and full screen, are on the screen and named`,
     );
     expect(s.forever.length === 0, `${label}: still nothing runs forever`);
 

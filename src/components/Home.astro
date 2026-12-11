@@ -315,7 +315,7 @@ const lanes = [
 
       <div class="ctrl" id="film-ctrl">
         <button type="button" class="round" id="film-pause" aria-label={f.pause} title={f.pause} data-pause={f.pause} data-play={f.play}>
-          <svg class="icon-pause" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25"><path d="M9 5.5v13M15 5.5v13" /></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5v13M15 5.5v13" /></svg>
           <svg class="icon-play" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
         </button>
         <button type="button" class="round" id="film-sound" aria-label={f.sound} title={f.sound} data-sound="off" data-off={f.sound} data-on={f.soundOff}>
@@ -327,6 +327,9 @@ const lanes = [
             <path d="M3.5 9.5h3.5l5-4v13l-5-4H3.5z" />
             <path d="M3 3.5l17.5 17" />
           </svg>
+        </button>
+        <button type="button" class="round" id="film-full" aria-label={f.full} title={f.full}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg>
         </button>
       </div>
       <a class="next eyebrow" id="film-next" href="#work">{f.next} <span aria-hidden="true">↓</span></a>
@@ -362,6 +365,7 @@ const lanes = [
       const next = $('film-next');
       const pause = $('film-pause');
       const sound = $('film-sound');
+      const full = $('film-full');
       const big = $('film-play');
       const words = [...who.children].filter((el) => el !== cta);
       const dots = [...opening.querySelectorAll('.dots i')];
@@ -436,12 +440,32 @@ const lanes = [
         if (held) video.pause();
         else video.play().catch(() => {});
       });
+      // The sound comes on, and play() is called, in the same tap: Safari on
+      // iPhone keeps a film's sound only when both come from the gesture.
       sound.addEventListener('click', () => {
         withSound(video.muted);
-        if (video.paused) {
-          held = false;
-          video.play().catch(() => {});
+        if (video.paused) held = false;
+        video.play().catch(() => {});
+      });
+
+      // Full screen: the film alone, with the browser's own controls while
+      // it lasts. Safari on iPhone has no full screen for an element but
+      // the video's own, which brings its player.
+      let lent = false;
+      full.addEventListener('click', () => {
+        if (video.requestFullscreen) {
+          if (!video.controls) lent = video.controls = true;
+          video.requestFullscreen().catch(() => {
+            if (lent) lent = video.controls = false;
+          });
+        } else {
+          try {
+            video.webkitEnterFullscreen?.();
+          } catch {}
         }
+      });
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement && lent) lent = video.controls = false;
       });
 
       // At rest, the button on the still: the film plays from the start,
@@ -515,8 +539,10 @@ const lanes = [
         const H = stage.clientHeight;
         const phone = narrow.matches;
         // 1. The name goes back into the aisle, towards the door at its end,
-        //    and blurs as the room. Each of its lines scales about the same
-        //    point, under the name, so that the buttons can stay.
+        //    and fades. Each of its lines scales about the same point, under
+        //    the name. No blur: stopped half-way, the words would stay out of
+        //    focus, and Safari on iPhone draws a coloured line at the edge of
+        //    a blurred block.
         const a = ease(seg(q, 0.02, 0.2));
         const ox = who.clientWidth / 2;
         const oy = name.offsetTop + name.offsetHeight;
@@ -524,27 +550,26 @@ const lanes = [
           el.style.opacity = String(1 - a);
           el.style.scale = a ? String(1 - 0.14 * a) : '';
           el.style.transformOrigin = a ? `${ox - el.offsetLeft}px ${oy - el.offsetTop}px` : '';
-          el.style.filter = a > 0.001 ? `blur(${10 * a}px)` : '';
           el.style.visibility = a > 0.99 ? 'hidden' : '';
         }
         cue.style.opacity = String(1 - seg(q, 0, 0.05));
         // 2. The figures rise, one after the other, then go, and the buttons
-        //    with them.
+        //    with them; on a phone, where the figures fill the screen, the
+        //    buttons go with the name.
         const bIn = ease(seg(q, 0.12, 0.28));
         const bOut = ease(seg(q, 0.41, 0.49));
-        const blur = (1 - bIn) * 6 + bOut * 8;
         band.style.opacity = String(bIn * (1 - bOut));
         band.style.transform = `translateY(${-bOut * 60}px)`;
-        band.style.filter = blur > 0.01 ? `blur(${blur}px)` : '';
         band.style.visibility = bIn === 0 || bOut === 1 ? 'hidden' : 'visible';
         items.forEach((item, i) => {
-          const k = ease(seg(q, 0.12 + i * 0.03, 0.24 + i * 0.03));
+          const k = ease(seg(q, 0.12 + i * 0.02, 0.2 + i * 0.02));
           item.style.opacity = String(k);
           item.style.transform = `translateY(${(1 - k) * 36}px)`;
         });
         if (bIn > 0 && !counted) count();
-        cta.style.opacity = faint(1 - bOut);
-        cta.style.visibility = bOut > 0.99 ? 'hidden' : '';
+        const gone = phone ? a : bOut;
+        cta.style.opacity = faint(1 - gone);
+        cta.style.visibility = gone > 0.99 ? 'hidden' : '';
         night.style.opacity = String(bIn);
         // 3. The film. A bar of light fills on the line of the door, where
         //    the name was, then splits in two lines that part like a curtain.
@@ -675,6 +700,14 @@ const lanes = [
         },
         { passive: true },
       );
+      // Once the opening has left the screen, the header is back, even if a
+      // fling on a phone ended without the scroll event that says so.
+      new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) root.classList.remove('on-opening', 'on-film');
+        },
+        { rootMargin: '-80px 0px 0px 0px' },
+      ).observe(opening);
       addEventListener('resize', () => {
         measure();
         draw((shown = target()));
@@ -1037,6 +1070,9 @@ const lanes = [
       const chapters = [...document.querySelectorAll('.ch')];
       const fixed = document.querySelector('.rep-fixed');
       const plan = document.querySelector('.ch .plan');
+      // On a phone, a chapter arrives as soon as it comes in: its card is
+      // dark until then, and fills the screen.
+      const phone = matchMedia('(max-width: 700px)').matches;
       try {
         root.classList.add('chapters');
         for (const chapter of chapters) chapter.classList.add('armed');
@@ -1065,7 +1101,7 @@ const lanes = [
             }
             mark();
           },
-          { rootMargin: '0px 0px -35% 0px' },
+          { rootMargin: phone ? '0px 0px -10% 0px' : '0px 0px -35% 0px' },
         );
         for (const chapter of chapters) watch.observe(chapter);
         // The words, items, cards and buttons of the chapters fade in as
@@ -1102,6 +1138,30 @@ const lanes = [
           part.classList.add('fade');
           fade.observe(part);
         }
+        // Whatever the observers missed (a fling that jumps past a block,
+        // a browser that holds them back), anything above the bottom of the
+        // screen ends up shown: a chapter arrived, its words in.
+        let sweeping = 0;
+        const sweep = () => {
+          sweeping = 0;
+          let k = 0;
+          let left = 0;
+          for (const chapter of chapters) {
+            if (chapter.classList.contains('arrived')) continue;
+            if (chapter.getBoundingClientRect().top < innerHeight) chapter.classList.add('arrived');
+            else left++;
+          }
+          for (const part of document.querySelectorAll('.fade:not(.is-in)')) {
+            if (part.getBoundingClientRect().top < innerHeight) {
+              part.style.setProperty('--k', k++);
+              part.classList.add('is-in');
+              fade.unobserve(part);
+            } else left++;
+          }
+          if (!left) removeEventListener('scroll', soon);
+        };
+        const soon = () => (sweeping ||= setTimeout(sweep, 250));
+        addEventListener('scroll', soon, { passive: true });
         if (plan) {
           const finale = new IntersectionObserver(
             (entries) => {
@@ -1420,31 +1480,34 @@ const lanes = [
   /* The entrance: the still is there, and the name too, still out of focus,
      as the room. In 0.9 s it comes into focus; the role, then the tools
      rise; at 1.9 s the buttons have come. Opacity, movement and blur only,
-     played once; the name reads from the first frame. */
+     played once; the name reads from the first frame. Each holds its first
+     frame while it waits, and nothing once it is over: a blur of 0 left on
+     the name would keep it on a layer of its own, which Safari on iPhone
+     blurs as the scroll then scales it. */
   @media screen and (prefers-reduced-motion: no-preference) {
     .still {
       transform-origin: 50% 55%;
-      animation: back 2.4s cubic-bezier(0.16, 0.8, 0.3, 1) both;
+      animation: back 2.4s cubic-bezier(0.16, 0.8, 0.3, 1) backwards;
     }
 
     h1 {
-      animation: focus 1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+      animation: focus 1s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
     }
 
     .role,
     .place {
-      animation: rise 0.8s 0.45s both;
+      animation: rise 0.8s 0.45s backwards;
     }
 
     .rule,
     .title-tools {
-      animation: rise 0.8s 0.8s both;
+      animation: rise 0.8s 0.8s backwards;
     }
 
     .pitch,
     .cta,
     .cue .eyebrow {
-      animation: rise 0.8s 1.1s both;
+      animation: rise 0.8s 1.1s backwards;
     }
 
     .cue i::after {
