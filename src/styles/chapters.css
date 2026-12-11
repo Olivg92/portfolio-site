@@ -1,6 +1,6 @@
 /* The home page after the film, in chapters, as a film is cut: 01 At work,
-   02 Projects, 03 Strengths, 04 Career, 05 Contact (the footer,
-   SiteFooter.astro). Each opens on a title card: a large number, the title,
+   02 Projects, 03 Strengths, 04 Career (ending on the film's diagram),
+   05 Contact (the footer, SiteFooter.astro). Each opens on a title card: a large number, the title,
    a still of the film for its light, and three facts to keep. Imported by
    Home.astro only, so it is served on the home pages alone.
 
@@ -14,9 +14,10 @@
    The arrival of a chapter (`.arrived`, once, set by Home.astro's script):
    in 920 ms, the curtain's bar of light runs across the top of the card,
    the number lights up, the still comes out of black (in chapter 01, the
-   red of the failure, then the blue of the restart). The words are never
-   hidden: only the still, the number, the bar and the drawing move, and
-   only once the script has armed the page (`html.chapters`, `.armed`). */
+   red of the failure, then the blue of the restart). The words, items,
+   cards and buttons fade in as they come into view (the fades, at the
+   end). Nothing moves until the script has armed the page
+   (`html.chapters`, `.armed`). */
 
 .toc,
 .ch {
@@ -515,8 +516,9 @@
     }
   }
 
-  /* The contact's diagram (SiteFooter.astro) draws itself, from the code to
-     the visitors, line by line, then its words and its points: 1.24 s. */
+  /* The diagram at the end of chapter 04 (Schema.astro) draws itself, from
+     the code to the visitors, line by line, then its words and its points:
+     1.24 s. */
   html.chapters .plan.armed:not(.arrived) .schema :is(rect, path) {
     stroke-dasharray: 1 1.5;
     stroke-dashoffset: 1.05;
@@ -682,5 +684,34 @@
 
   .body {
     padding: var(--space-4) 0 0;
+  }
+}
+
+/* ------------------------------------------------------------ the fades
+   As on the rest of the site (global.css, `.reveal-part`), each title,
+   sentence, item, card and button of the chapters fades in as it comes
+   into view, sliding up a little; those that come in together follow one
+   another, 90 ms apart (`--k`, up to the ninth). Home.astro's script picks
+   them (`.fade`) and marks them once (`.is-in`): without script, or for
+   anyone who asks for less motion, they are simply there. One on its way
+   waits at a thousandth of opacity, never at 0 (global.css says why). */
+@media (prefers-reduced-motion: no-preference) {
+  html.chapters .fade {
+    transition:
+      opacity 0.7s var(--ease-reveal),
+      translate 0.7s var(--ease-reveal);
+    transition-delay: calc(min(var(--k, 0), 8) * 0.09s);
+  }
+
+  html.chapters .fade:not(.is-in) {
+    opacity: var(--reveal-faint);
+    translate: 0 20px;
+  }
+}
+
+@media print {
+  html.chapters .fade {
+    opacity: 1 !important;
+    translate: none !important;
   }
 }

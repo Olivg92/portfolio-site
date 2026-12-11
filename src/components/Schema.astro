@@ -1,0 +1,194 @@
+---
+// The film's last shot, drawn in lines rather than shown: the server room
+// seen from above, become a diagram (upright on a phone), with its legend.
+// On the pages the thread runs down, it is the contact's (SiteFooter.astro);
+// on the home page, it ends chapter 04, just before the contact, and draws
+// itself once, line by line, from the code to the visitors, as it comes on
+// the screen (Home.astro's script arms it, styles/chapters.css plays it;
+// without script, or for anyone who asks for less motion, it is there at
+// once). One per page: its glows have ids.
+import { ui, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const s = ui[lang].schema;
+
+// The diagram as the film draws it: the vault, the code, Terraform and
+// Argo CD from it to AWS, the 12 copies hanging from AWS above and below,
+// and the visitors coming in at the right.
+const columns = [311, 458, 605, 751, 898, 1045];
+const rows = [164, 218, 272, 326, 380, 434];
+// Each line is drawn in turn (`--i`, pathLength 1), each word after it
+// (`--j`): the order of the trace.
+const line = (i: number) => ({ pathLength: 1, style: `--i: ${i}` });
+const word = (j: number) => ({ style: `--j: ${j}` });
+---
+
+<div class="plan">
+  <div class="wide">
+    <svg class="schema" viewBox="0 0 1280 352" role="img" aria-label={s.label}>
+      <defs>
+        <filter id="glow-wide" x="-10%" y="-30%" width="120%" height="160%">
+          <feGaussianBlur stdDeviation="3.2" result="b"></feGaussianBlur>
+          <feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
+        </filter>
+      </defs>
+      <g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" filter="url(#glow-wide)">
+        <rect {...line(0)} x="24" y="52" width="52" height="52" fill="#ffffff0d"></rect>
+        <path {...line(1)} d="M50 104V152"></path>
+        <rect {...line(2)} x="0" y="152" width="120" height="80" fill="#ffffff08"></rect>
+        <path {...line(3)} d="M120 172H264"></path>
+        <path {...line(4)} d="M120 212H264"></path>
+        <rect {...line(5)} x="264" y="148" width="880" height="88" rx="16" fill="#ffffff07"></rect>
+        {
+          columns.map((x, k) => (
+            <>
+              <rect {...line(6 + 4 * k)} x={x} y="44" width="52" height="76" fill="#ffffff12" />
+              <path {...line(7 + 4 * k)} d={`M${x + 26} 120V148`} />
+              <rect {...line(8 + 4 * k)} x={x} y="264" width="52" height="76" fill="#ffffff12" />
+              <path {...line(9 + 4 * k)} d={`M${x + 26} 236V264`} />
+            </>
+          ))
+        }
+        <path {...line(30)} d="M1144 192H1280"></path>
+      </g>
+      <g fill="#fff">
+        <circle cx="50" cy="152" r="3.4"></circle>
+        <circle cx="264" cy="172" r="3.4"></circle>
+        <circle cx="264" cy="212" r="3.4"></circle>
+        <circle cx="1144" cy="192" r="3.4"></circle>
+        {
+          columns.map((x) => (
+            <>
+              <circle cx={x + 26} cy="148" r="3.4" />
+              <circle cx={x + 26} cy="236" r="3.4" />
+            </>
+          ))
+        }
+        {[1176, 1202, 1228, 1254].map((x) => <circle cx={x} cy="192" r="3.4" />)}
+      </g>
+      <text {...word(0)} x="24" y="38" font-size="19">Vault</text>
+      <text {...word(1)} x="60" y="199" font-size="20" text-anchor="middle">Code</text>
+      <text {...word(2)} x="192" y="160" font-size="17" text-anchor="middle">Terraform</text>
+      <text {...word(3)} x="192" y="236" font-size="17" text-anchor="middle">Argo CD</text>
+      <text {...word(4)} x="704" y="200" font-size="24" text-anchor="middle">AWS</text>
+      <text {...word(5)} x="704" y="26" font-size="19" text-anchor="middle">Kubernetes · {s.replicas}</text>
+      <text {...word(6)} x="1160" y="174" font-size="19">{s.visitors}</text>
+    </svg>
+  </div>
+  <div class="tall">
+    <svg class="schema" viewBox="0 0 327 560" role="img" aria-label={s.labelTall}>
+      <defs>
+        <filter id="glow-tall" x="-20%" y="-10%" width="140%" height="120%">
+          <feGaussianBlur stdDeviation="2.6" result="b"></feGaussianBlur>
+          <feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
+        </filter>
+      </defs>
+      <g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" filter="url(#glow-tall)">
+        <rect {...line(0)} x="20" y="40" width="44" height="44" fill="#ffffff14"></rect>
+        <path {...line(1)} d="M64 62H104"></path>
+        <rect {...line(2)} x="104" y="30" width="120" height="60" fill="#ffffff10"></rect>
+        <path {...line(3)} d="M136 90V154"></path>
+        <path {...line(4)} d="M192 90V154"></path>
+        <rect {...line(5)} x="120" y="154" width="88" height="326" rx="14" fill="#ffffff0c"></rect>
+        {
+          rows.map((y, k) => (
+            <>
+              <rect {...line(6 + 4 * k)} x="24" y={y} width="58" height="36" fill="#ffffff12" />
+              <path {...line(7 + 4 * k)} d={`M82 ${y + 18}H120`} />
+              <rect {...line(8 + 4 * k)} x="246" y={y} width="58" height="36" fill="#ffffff12" />
+              <path {...line(9 + 4 * k)} d={`M208 ${y + 18}H246`} />
+            </>
+          ))
+        }
+        <path {...line(30)} d="M164 480V548"></path>
+      </g>
+      <g fill="#fff">
+        <circle cx="104" cy="62" r="3"></circle>
+        <circle cx="136" cy="154" r="3"></circle>
+        <circle cx="192" cy="154" r="3"></circle>
+        <circle cx="164" cy="480" r="3"></circle>
+        {
+          rows.map((y) => (
+            <>
+              <circle cx="120" cy={y + 18} r="3" />
+              <circle cx="208" cy={y + 18} r="3" />
+            </>
+          ))
+        }
+        {[498, 514, 530].map((y) => <circle cx="164" cy={y} r="3" />)}
+      </g>
+      <text {...word(0)} x="20" y="28" font-size="15">Vault</text>
+      <text {...word(1)} x="164" y="66" font-size="17" text-anchor="middle">Code</text>
+      <text {...word(2)} x="128" y="128" font-size="14" text-anchor="end">Terraform</text>
+      <text {...word(3)} x="200" y="128" font-size="14">Argo CD</text>
+      <text {...word(4)} x="164" y="322" font-size="18" text-anchor="middle">AWS</text>
+      <text {...word(5)} x="24" y="504" font-size="14">Kubernetes</text>
+      <text {...word(6)} x="304" y="504" font-size="14" text-anchor="end">{s.replicas}</text>
+      <text {...word(7)} x="178" y="536" font-size="15">{s.visitors}</text>
+    </svg>
+  </div>
+  <p class="legend">{s.legend}</p>
+</div>
+
+<style>
+  .plan {
+    position: relative;
+  }
+
+  .tall {
+    display: none;
+  }
+
+  .wide,
+  .tall {
+    position: relative;
+  }
+
+  .schema {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .schema text {
+    fill: #f4f4f4;
+    font-family: var(--font-ui);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  .legend {
+    margin-top: 40px;
+    color: var(--ink-2);
+    font-size: 1.25rem;
+    letter-spacing: -0.01em;
+  }
+
+  /* On a phone, the diagram stands upright. */
+  @media screen and (max-width: 700px) {
+    .wide {
+      display: none;
+    }
+
+    .tall {
+      display: block;
+      max-width: 400px;
+    }
+
+    .legend {
+      margin-top: 28px;
+      font-size: 1.09375rem;
+    }
+  }
+
+  @media print {
+    .plan {
+      display: none;
+    }
+  }
+</style>

@@ -22,7 +22,8 @@
 // After the film, the page goes on in chapters (styles/chapters.css): 01 At
 // work, the seven problems, each with what it was and what it changed;
 // 02 Projects, the flagship with the real output of its terminal; 03
-// Strengths; 04 Career, on a timeline; 05 Contact, the footer.
+// Strengths; 04 Career, on a timeline, ending on the film's last shot drawn
+// in lines (Schema.astro); 05 Contact, the footer, a whole screen.
 import { getRelativeLocaleUrl } from 'astro:i18n';
 import { getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
@@ -30,6 +31,7 @@ import Button from './Button.astro';
 import Icon from './Icon.astro';
 import Still from './Still.astro';
 import ToolChip from './ToolChip.astro';
+import Schema from './Schema.astro';
 import { experience, type MetricId } from '../experience';
 import { projects } from '../projects';
 import { cvFile, cvPath } from '../cv';
@@ -48,8 +50,7 @@ import terminalEn from '../assets/film/chapters/terminal-en.jpg';
 import terminalFr from '../assets/film/chapters/terminal-fr.jpg';
 import racks from '../assets/film/chapters/racks.jpg';
 import above from '../assets/film/chapters/above.jpg';
-import diagramEn from '../assets/film/chapters/diagram-en.jpg';
-import diagramFr from '../assets/film/chapters/diagram-fr.jpg';
+import desk from '../assets/film/bureau.jpg';
 import '../styles/chapters.css';
 import verify from '../tour/transcripts/local-verify.txt?raw';
 
@@ -160,7 +161,7 @@ const chapters = [
   { id: 'projects', name: t.projects, stills: [fr ? terminalFr : terminalEn] },
   { id: 'strengths', name: t.home.strengths.eyebrow, stills: [racks] },
   { id: 'career', name: t.home.career.eyebrow, stills: [above] },
-  { id: 'contact', name: t.contact, stills: [fr ? diagramFr : diagramEn] },
+  { id: 'contact', name: t.contact, stills: [desk] },
 ];
 const of = String(chapters.length).padStart(2, '0');
 const card = (i: number) => ({ widths: [480, 960, 1440], sizes: chapters[i]!.stills.length > 1 ? '(max-width: 700px) 50vw, 25vw' : '(max-width: 700px) 100vw, 50vw' });
@@ -974,6 +975,7 @@ const lanes = [
       <p class="more">
         <a class="go-link" href={experiencePage}>{more.slice(0, lastWord)}<span class="tail">{more.slice(lastWord)}<Icon name="arrow-right" /></span></a>
       </p>
+      <Schema lang={lang} />
     </div>
     <p class="next-ch">
       <a href="#contact"><span class="eyebrow">{t.tour.next}</span><b>05 · {chapters[4]!.name}</b><span class="arrow" aria-hidden="true">↓</span></a>
@@ -989,9 +991,9 @@ const lanes = [
     // until this script has armed the page: without it, or for anyone who
     // asks for less motion, everything stays visible and still. A chapter
     // arrives when its top passes 65 % of the screen, once; the mark at the
-    // right follows the lowest chapter past that line. The contact's
-    // drawing traces itself once it is on the screen (SiteFooter.astro):
-    // it comes after this script, so the page is armed once it is read.
+    // right follows the lowest chapter past that line. The diagram at the
+    // end of chapter 04 (Schema.astro) traces itself once it is on the
+    // screen.
     const arm = () => {
       const root = document.documentElement;
       if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1029,6 +1031,40 @@ const lanes = [
           { rootMargin: '0px 0px -35% 0px' },
         );
         for (const chapter of chapters) watch.observe(chapter);
+        // The words, items, cards and buttons of the chapters fade in as
+        // they come into view; those that come in together, one after the
+        // other (chapters.css, `.fade`).
+        const fade = new IntersectionObserver(
+          (entries) => {
+            let k = 0;
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              entry.target.style.setProperty('--k', k++);
+              entry.target.classList.add('is-in');
+              fade.unobserve(entry.target);
+            }
+          },
+          { rootMargin: '0px 0px -8% 0px' },
+        );
+        const parts = [
+          '.carton-t > *',
+          '.keep > li',
+          '.body > .key',
+          '.problems > li',
+          '.more',
+          '.project > div > *',
+          '.project > figure',
+          '.strengths > li',
+          '.timeline',
+          '.roles > li',
+          '.next-ch',
+          '.say > :not(ul)',
+          '.reach-links > li',
+        ];
+        for (const part of document.querySelectorAll(parts.map((p) => `.ch ${p}`).join())) {
+          part.classList.add('fade');
+          fade.observe(part);
+        }
         if (plan) {
           const finale = new IntersectionObserver(
             (entries) => {
@@ -2008,6 +2044,11 @@ const lanes = [
     color: var(--ink-2);
     font-size: 0.96875rem;
     line-height: 1.55;
+  }
+
+  /* The end of 04: the film's last shot, drawn, before the contact. */
+  #career :global(.plan) {
+    margin-top: 128px;
   }
 
   /* 04, the career: a timeline, studies above and work below, then each

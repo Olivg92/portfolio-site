@@ -1,19 +1,24 @@
 ---
 // The bottom of every page, and its contact section: the header's "Contact"
-// link lands here, whatever the page. It is the film's last shot, drawn in
-// lines rather than shown: the server room seen from above, become a diagram
-// (upright on a phone), then « Let's talk. » in large. On the pages the
-// thread runs down (`thread`), it comes into the diagram's « Code » box, then
-// turns at the very end to underline those words. Its links to the pages are
-// the way around on a phone, where the header has no room for them.
+// link lands here, whatever the page. Its links to the pages are the way
+// around on a phone, where the header has no room for them.
 //
-// On the home page it is the last chapter (`chapter`, styles/chapters.css):
-// a title card, « Let's talk. » as its title, then the diagram, which draws
-// itself once, line by line, from the code to the visitors, as it comes on
-// the screen (Home.astro's script arms it; without script, or for anyone who
-// asks for less motion, it is there at once).
+// On the pages the thread runs down (`thread`), it is the film's last shot,
+// drawn in lines rather than shown (Schema.astro), then « Let's talk. » in
+// large: the thread comes into the diagram's « Code » box, then turns at
+// the very end to underline those words.
+//
+// On the home page it is the last chapter (`chapter`, styles/chapters.css),
+// after the diagram, which ends chapter 04: « Let's talk. » centred over a
+// whole screen, on the film's desk, blurred and darkened so that nothing on
+// it can be read and the buttons stand out, with the sentence and the
+// buttons under it. The curtain's bar of light runs across its top as it
+// arrives, as in every chapter.
 import { getRelativeLocaleUrl } from 'astro:i18n';
+import { Image } from 'astro:assets';
 import Button from './Button.astro';
+import Schema from './Schema.astro';
+import desk from '../assets/film/bureau.jpg';
 import { links } from '../links';
 import { cvFile, cvPath } from '../cv';
 import { ui, type Lang } from '../i18n';
@@ -30,184 +35,59 @@ interface Props {
 const { lang, thread = false, chapter } = Astro.props;
 const pad = (n: number) => String(n).padStart(2, '0');
 const t = ui[lang];
-const s = t.schema;
 const year = new Date().getFullYear();
-
-// The diagram as the film draws it: the vault, the code, Terraform and
-// Argo CD from it to AWS, the 12 copies hanging from AWS above and below,
-// and the visitors coming in at the right.
-const columns = [311, 458, 605, 751, 898, 1045];
-const rows = [164, 218, 272, 326, 380, 434];
-// Each line is drawn in turn (`--i`, pathLength 1), each word after it
-// (`--j`): the order of the trace on the home page.
-const line = (i: number) => ({ pathLength: 1, style: `--i: ${i}` });
-const word = (j: number) => ({ style: `--j: ${j}` });
 ---
 
 <footer class="foot" id="contact" aria-labelledby="contact-title">
-  <div class:list={chapter ? 'ch ch-contact' : ['contact wrap', { threaded: thread }]}>
-    {
-      chapter ? (
-        <>
-          <div class="rep" aria-hidden="true">
-            <p>
-              <b>{pad(chapter.n)}</b> / {pad(chapter.of)} · {t.contact}
+  {
+    chapter ? (
+      <div class="ch ch-contact">
+        <div class="rep" aria-hidden="true">
+          <p>
+            <b>{pad(chapter.n)}</b> / {pad(chapter.of)} · {t.contact}
+          </p>
+          <ol>
+            {Array.from({ length: chapter.of }, (_, k) => (
+              <li class:list={{ on: k === chapter.n - 1 }} />
+            ))}
+          </ol>
+        </div>
+        <div class="carton end">
+          <Image class="shot" src={desk} alt="" widths={[960, 1440, 1920]} sizes="100vw" loading="lazy" />
+          <div class="say">
+            <p class="eyebrow">
+              <span aria-hidden="true">{pad(chapter.n)} · </span>
+              {t.contact}
             </p>
-            <ol>
-              {Array.from({ length: chapter.of }, (_, k) => (
-                <li class:list={{ on: k === chapter.n - 1 }} />
-              ))}
-            </ol>
+            <h2 id="contact-title">{t.talk}</h2>
+            <p class="lede">{t.contactText}</p>
+            <ul class="cluster reach-links">
+              <li><Button href={links.linkedin}>LinkedIn</Button></li>
+              <li><Button href={links.github} variant="ghost">GitHub</Button></li>
+              <li class="cv"><Button href={cvPath(lang)} variant="ghost" download={cvFile(lang)}>{t.cv.short}</Button></li>
+            </ul>
           </div>
-          <header class="carton">
-            <div class="carton-t">
-              <p class="num" aria-hidden="true">
-                <b>{pad(chapter.n)}</b>
-                <span>/ {pad(chapter.of)}</span>
-              </p>
-              <p class="eyebrow">{t.contact}</p>
-              <h2 id="contact-title">{t.talk}</h2>
-              <p class="lede">{t.contactText}</p>
-            </div>
-          </header>
-        </>
-      ) : (
-        <h2 id="contact-title" class:list={['eyebrow', { branch: thread }]}>{t.contact}</h2>
-      )
-    }
-    <div class:list={{ body: chapter }}>
-      <div class="plan">
-        <div class="wide">
-          <svg class="schema" viewBox="0 0 1280 352" role="img" aria-label={s.label}>
-            <defs>
-              <filter id="glow-wide" x="-10%" y="-30%" width="120%" height="160%">
-                <feGaussianBlur stdDeviation="3.2" result="b"></feGaussianBlur>
-                <feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
-              </filter>
-            </defs>
-            <g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" filter="url(#glow-wide)">
-              <rect {...line(0)} x="24" y="52" width="52" height="52" fill="#ffffff0d"></rect>
-              <path {...line(1)} d="M50 104V152"></path>
-              <rect {...line(2)} x="0" y="152" width="120" height="80" fill="#ffffff08"></rect>
-              <path {...line(3)} d="M120 172H264"></path>
-              <path {...line(4)} d="M120 212H264"></path>
-              <rect {...line(5)} x="264" y="148" width="880" height="88" rx="16" fill="#ffffff07"></rect>
-              {
-                columns.map((x, k) => (
-                  <>
-                    <rect {...line(6 + 4 * k)} x={x} y="44" width="52" height="76" fill="#ffffff12" />
-                    <path {...line(7 + 4 * k)} d={`M${x + 26} 120V148`} />
-                    <rect {...line(8 + 4 * k)} x={x} y="264" width="52" height="76" fill="#ffffff12" />
-                    <path {...line(9 + 4 * k)} d={`M${x + 26} 236V264`} />
-                  </>
-                ))
-              }
-              <path {...line(30)} d="M1144 192H1280"></path>
-            </g>
-            <g fill="#fff">
-              <circle cx="50" cy="152" r="3.4"></circle>
-              <circle cx="264" cy="172" r="3.4"></circle>
-              <circle cx="264" cy="212" r="3.4"></circle>
-              <circle cx="1144" cy="192" r="3.4"></circle>
-              {
-                columns.map((x) => (
-                  <>
-                    <circle cx={x + 26} cy="148" r="3.4" />
-                    <circle cx={x + 26} cy="236" r="3.4" />
-                  </>
-                ))
-              }
-              {[1176, 1202, 1228, 1254].map((x) => <circle cx={x} cy="192" r="3.4" />)}
-            </g>
-            <text {...word(0)} x="24" y="38" font-size="19">Vault</text>
-            <text {...word(1)} x="60" y="199" font-size="20" text-anchor="middle">Code</text>
-            <text {...word(2)} x="192" y="160" font-size="17" text-anchor="middle">Terraform</text>
-            <text {...word(3)} x="192" y="236" font-size="17" text-anchor="middle">Argo CD</text>
-            <text {...word(4)} x="704" y="200" font-size="24" text-anchor="middle">AWS</text>
-            <text {...word(5)} x="704" y="26" font-size="19" text-anchor="middle">Kubernetes · {s.replicas}</text>
-            <text {...word(6)} x="1160" y="174" font-size="19">{s.visitors}</text>
-          </svg>
         </div>
-        <div class="tall">
-          <svg class="schema" viewBox="0 0 327 560" role="img" aria-label={s.labelTall}>
-            <defs>
-              <filter id="glow-tall" x="-20%" y="-10%" width="140%" height="120%">
-                <feGaussianBlur stdDeviation="2.6" result="b"></feGaussianBlur>
-                <feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
-              </filter>
-            </defs>
-            <g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" filter="url(#glow-tall)">
-              <rect {...line(0)} x="20" y="40" width="44" height="44" fill="#ffffff14"></rect>
-              <path {...line(1)} d="M64 62H104"></path>
-              <rect {...line(2)} x="104" y="30" width="120" height="60" fill="#ffffff10"></rect>
-              <path {...line(3)} d="M136 90V154"></path>
-              <path {...line(4)} d="M192 90V154"></path>
-              <rect {...line(5)} x="120" y="154" width="88" height="326" rx="14" fill="#ffffff0c"></rect>
-              {
-                rows.map((y, k) => (
-                  <>
-                    <rect {...line(6 + 4 * k)} x="24" y={y} width="58" height="36" fill="#ffffff12" />
-                    <path {...line(7 + 4 * k)} d={`M82 ${y + 18}H120`} />
-                    <rect {...line(8 + 4 * k)} x="246" y={y} width="58" height="36" fill="#ffffff12" />
-                    <path {...line(9 + 4 * k)} d={`M208 ${y + 18}H246`} />
-                  </>
-                ))
-              }
-              <path {...line(30)} d="M164 480V548"></path>
-            </g>
-            <g fill="#fff">
-              <circle cx="104" cy="62" r="3"></circle>
-              <circle cx="136" cy="154" r="3"></circle>
-              <circle cx="192" cy="154" r="3"></circle>
-              <circle cx="164" cy="480" r="3"></circle>
-              {
-                rows.map((y) => (
-                  <>
-                    <circle cx="120" cy={y + 18} r="3" />
-                    <circle cx="208" cy={y + 18} r="3" />
-                  </>
-                ))
-              }
-              {[498, 514, 530].map((y) => <circle cx="164" cy={y} r="3" />)}
-            </g>
-            <text {...word(0)} x="20" y="28" font-size="15">Vault</text>
-            <text {...word(1)} x="164" y="66" font-size="17" text-anchor="middle">Code</text>
-            <text {...word(2)} x="128" y="128" font-size="14" text-anchor="end">Terraform</text>
-            <text {...word(3)} x="200" y="128" font-size="14">Argo CD</text>
-            <text {...word(4)} x="164" y="322" font-size="18" text-anchor="middle">AWS</text>
-            <text {...word(5)} x="24" y="504" font-size="14">Kubernetes</text>
-            <text {...word(6)} x="304" y="504" font-size="14" text-anchor="end">{s.replicas}</text>
-            <text {...word(7)} x="178" y="536" font-size="15">{s.visitors}</text>
-          </svg>
-        </div>
-        <p class="legend">{s.legend}</p>
       </div>
-      {
-        chapter ? (
-          <ul class="cluster reach-links">
+    ) : (
+      <>
+        <div class:list={['contact wrap', { threaded: thread }]}>
+          <h2 id="contact-title" class:list={['eyebrow', { branch: thread }]}>{t.contact}</h2>
+          <Schema lang={lang} />
+          <p class="talk">{t.talk}</p>
+        </div>
+        <div class="wrap reach">
+          <p class="text">{t.contactText}</p>
+          <ul class="cluster">
             <li><Button href={links.linkedin}>LinkedIn</Button></li>
             <li><Button href={links.github} variant="ghost">GitHub</Button></li>
             <li class="cv"><Button href={cvPath(lang)} variant="ghost" download={cvFile(lang)}>{t.cv.short}</Button></li>
           </ul>
-        ) : (
-          <p class="talk">{t.talk}</p>
-        )
-      }
-    </div>
-  </div>
-  {
-    !chapter && (
-      <div class="wrap reach">
-        <p class="text">{t.contactText}</p>
-        <ul class="cluster">
-          <li><Button href={links.linkedin}>LinkedIn</Button></li>
-          <li><Button href={links.github} variant="ghost">GitHub</Button></li>
-          <li class="cv"><Button href={cvPath(lang)} variant="ghost" download={cvFile(lang)}>{t.cv.short}</Button></li>
-        </ul>
-      </div>
+        </div>
+      </>
     )
   }
-  <div class="wrap base">
+  <div class:list={['wrap base', { after: chapter }]}>
     <nav class="pages" aria-label={t.pages}>
       <a href={`${getRelativeLocaleUrl(lang)}#projects`}>{t.projects}</a>
       <a href={getRelativeLocaleUrl(lang, 'experience/')}>{t.experience.nav}</a>
@@ -235,36 +115,12 @@ const word = (j: number) => ({ style: `--j: ${j}` });
     padding-top: 150px;
   }
 
-  .plan {
-    position: relative;
+  .contact :global(.plan) {
     margin-top: 56px;
   }
 
-  .tall {
-    display: none;
-  }
-
-  .wide,
-  .tall {
-    position: relative;
-  }
-
-  .schema {
-    display: block;
-    width: 100%;
-    height: auto;
-    overflow: visible;
-  }
-
-  .schema text {
-    fill: #f4f4f4;
-    font-family: var(--font-ui);
-    font-weight: 500;
-    letter-spacing: -0.01em;
-  }
-
   /* The thread comes into the diagram's « Code » box, from the margin. */
-  .threaded .wide::before {
+  .threaded :global(.wide)::before {
     content: '';
     position: absolute;
     top: 54.5%;
@@ -274,13 +130,6 @@ const word = (j: number) => ({ style: `--j: ${j}` });
     margin-top: -1px;
     background: #fff;
     box-shadow: var(--glow);
-  }
-
-  .legend {
-    margin-top: 40px;
-    color: var(--ink-2);
-    font-size: 1.25rem;
-    letter-spacing: -0.01em;
   }
 
   /* « Let's talk. », in large, the last words of the page, underlined by a
@@ -345,42 +194,72 @@ const word = (j: number) => ({ style: `--j: ${j}` });
     padding-top: 54px;
   }
 
-  /* The last chapter of the home page: a card with no still, since the
-     diagram is its light, and the buttons under it. */
-  .ch-contact .carton {
-    min-height: 0;
-    padding-top: 56px;
+  /* The last chapter of the home page: a whole screen, the film's desk
+     under it, darker at the middle, under the words, and faded into the
+     page at the top and the foot. */
+  .ch-contact .end {
+    display: grid;
+    place-content: center;
+    place-items: center;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: 96px var(--edge);
+    overflow: hidden;
+    text-align: center;
   }
 
-  .ch-contact .carton-t {
-    max-width: none;
+  .shot {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
-  .ch-contact h2 {
-    font-size: clamp(4rem, 7.8vw, 7.25rem);
-    letter-spacing: -0.055em;
+  .end::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background:
+      radial-gradient(
+        ellipse at 50% 50%,
+        color-mix(in srgb, var(--bg) 55%, transparent),
+        color-mix(in srgb, var(--bg) 85%, transparent) 70%
+      ),
+      linear-gradient(180deg, var(--bg), transparent 22%, transparent 78%, var(--bg));
   }
 
-  .ch-contact .lede {
-    font-size: 1.375rem;
+  .say {
+    display: grid;
+    justify-items: center;
   }
 
-  .ch-contact .body {
-    padding-top: 32px;
-  }
-
-  .ch-contact .plan {
+  .ch-contact .eyebrow {
     margin-top: 0;
   }
 
-  .ch-contact .legend {
+  .ch-contact h2 {
+    margin-top: 18px;
+    font-size: clamp(3.5rem, 2rem + 5.4vw, 7rem);
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+
+  .ch-contact .lede {
+    max-width: 30em;
     margin-top: 28px;
-    font-size: 1.1875rem;
+    color: var(--ink);
+    font-size: 1.375rem;
+    text-wrap: balance;
   }
 
   .reach-links {
+    justify-content: center;
     gap: 12px;
-    margin-top: 40px;
+    margin-top: 44px;
   }
 
   .text {
@@ -410,6 +289,10 @@ const word = (j: number) => ({ style: `--j: ${j}` });
     color: var(--muted);
   }
 
+  .base.after {
+    margin-top: 0;
+  }
+
   .pages {
     display: flex;
     flex-wrap: wrap;
@@ -433,22 +316,14 @@ const word = (j: number) => ({ style: `--j: ${j}` });
     gap: 0 var(--space-5);
   }
 
-  /* On a phone, the diagram stands upright, and the buttons go two by two. */
+  /* On a phone, the diagram stands upright (Schema.astro), and the buttons
+     go two by two. */
   @media screen and (max-width: 700px) {
     .contact {
       padding-top: 104px;
     }
 
-    .wide {
-      display: none;
-    }
-
-    .tall {
-      display: block;
-      max-width: 400px;
-    }
-
-    .threaded .tall::before {
+    .threaded :global(.tall)::before {
       content: '';
       position: absolute;
       top: 11%;
@@ -457,11 +332,6 @@ const word = (j: number) => ({ style: `--j: ${j}` });
       height: var(--w);
       background: #fff;
       box-shadow: var(--glow);
-    }
-
-    .legend {
-      margin-top: 28px;
-      font-size: 1.09375rem;
     }
 
     .talk {
@@ -480,8 +350,8 @@ const word = (j: number) => ({ style: `--j: ${j}` });
       padding-top: 40px;
     }
 
-    .ch-contact h2 {
-      font-size: 3.5rem;
+    .ch-contact .end {
+      padding: 72px var(--edge);
     }
 
     .ch-contact .lede {
@@ -506,6 +376,10 @@ const word = (j: number) => ({ style: `--j: ${j}` });
       margin-top: 72px;
     }
 
+    .base.after {
+      margin-top: 0;
+    }
+
     .meta {
       line-height: 1.9;
     }
@@ -518,17 +392,32 @@ const word = (j: number) => ({ style: `--j: ${j}` });
       padding-top: var(--space-7);
     }
 
-    .plan,
     .talk,
     .cv,
-    .ch-contact .num,
     .base,
+    .shot,
+    .end::after,
     .threaded::after {
       display: none;
     }
 
     .foot {
       break-inside: avoid;
+    }
+
+    .ch-contact .end {
+      display: block;
+      min-height: 0;
+      padding: var(--space-7) 0 0;
+      text-align: left;
+    }
+
+    .say {
+      justify-items: start;
+    }
+
+    .reach-links {
+      justify-content: start;
     }
 
     .reach {
