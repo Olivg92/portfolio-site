@@ -317,9 +317,9 @@ const lanes = [
         <button type="button" class="round" id="film-pause" aria-label={f.pause} data-pause={f.pause} data-play={f.play}>
           <span class="glyph" aria-hidden="true"></span>
         </button>
-        <button type="button" id="film-sound" aria-pressed="false" data-off={f.sound} data-on={f.soundOn}>
-          <span aria-hidden="true">♪</span>
-          <span class="label">{f.sound}</span>
+        <button type="button" class="round" id="film-sound" aria-pressed="false" data-off={f.sound} data-on={f.soundOn}>
+          <span class="note" aria-hidden="true">♪</span>
+          <span class="label visually-hidden">{f.sound}</span>
         </button>
       </div>
       <a class="next eyebrow" id="film-next" href="#work">{f.next} <span aria-hidden="true">↓</span></a>
@@ -404,6 +404,20 @@ const lanes = [
       video.addEventListener('play', label);
       video.addEventListener('pause', label);
       label();
+      // Over the film, its buttons step aside while it plays, 2.5 s after
+      // the last move of the mouse, touch or key; any of those brings them
+      // back, and a focus on one keeps them. In its last seconds, as the
+      // name comes, the sound's goes (the film then starts again).
+      let still = 0;
+      const rouse = () => {
+        ctrl.classList.remove('idle');
+        clearTimeout(still);
+        if (!video.paused) still = setTimeout(() => ctrl.classList.add('idle'), 2500);
+      };
+      for (const type of ['pointermove', 'pointerdown', 'keydown']) addEventListener(type, rouse, { passive: true });
+      video.addEventListener('play', rouse);
+      video.addEventListener('pause', rouse);
+      video.addEventListener('timeupdate', () => ctrl.classList.toggle('ending', video.duration - video.currentTime < 4));
       pause.addEventListener('click', () => {
         held = !video.paused;
         if (held) video.pause();
@@ -467,6 +481,10 @@ const lanes = [
       // while the film fills the screen.
       let shut = true;
       let filled = false;
+      // The width of « Continue », read once, and again when the screen
+      // changes size.
+      let nextWidth = 0;
+      addEventListener('resize', () => (nextWidth = 0));
       const follow = () => {
         if (!pinned()) return;
         const bottom = opening.getBoundingClientRect().bottom;
@@ -576,14 +594,20 @@ const lanes = [
         shut = slit === 0;
         filled = open > 0.5;
         follow();
-        // Its buttons: in the film on a computer, under it on a phone once
-        // it is open, « Continue » on a line of its own.
+        // Its buttons: in the film's bottom right corner, at the left of
+        // « Continue », away from the name its last shot shows at the
+        // bottom left; under it on a phone once it is open, « Continue » on
+        // a line of its own.
         const below = phone && open > 0.5;
-        ctrl.style.left = `${x + (phone ? 12 : 24)}px`;
+        const edge = W - x - w + (phone ? 12 : 24);
+        nextWidth ||= next.offsetWidth;
+        ctrl.classList.toggle('over', !below);
+        ctrl.style.left = below ? `${x + 12}px` : '';
+        ctrl.style.right = below ? '' : `${edge + nextWidth + 10}px`;
         ctrl.style.top = below ? `${y + h + 18}px` : `${y + h - (phone ? 52 : 66)}px`;
         ctrl.style.opacity = faint(seg(slit, 0.85, 1));
         ctrl.style.visibility = slit > 0.85 ? 'visible' : 'hidden';
-        next.style.right = `${W - x - w + (phone ? 12 : 24)}px`;
+        next.style.right = `${edge}px`;
         next.style.top = below ? `${y + h + 70}px` : ctrl.style.top;
         next.style.opacity = faint(seg(open, 0.95, 1) * (1 - seg(q, 0.97, 1)));
         next.style.visibility = open > 0.95 && q < 0.995 ? 'visible' : 'hidden';
@@ -1744,6 +1768,40 @@ const lanes = [
     border-inline: 0;
     border-left: 10px solid currentColor;
     border-block: 6px solid transparent;
+  }
+
+  /* Muted, the note is struck through. */
+  .note {
+    position: relative;
+    font-size: 1rem;
+    line-height: 1;
+  }
+
+  #film-sound[aria-pressed='false'] .note::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -4px;
+    right: -4px;
+    height: 1.5px;
+    background: currentColor;
+    rotate: -40deg;
+  }
+
+  /* Over the film, while it plays and nothing moves, the buttons step aside
+     (to a thousandth, never 0, as everywhere on the site); in its last
+     seconds, the sound's goes. */
+  .ctrl button {
+    transition: opacity 0.4s ease;
+  }
+
+  .ctrl.over.idle:not(:focus-within) button {
+    opacity: var(--reveal-faint);
+    pointer-events: none;
+  }
+
+  .ctrl.ending #film-sound {
+    display: none;
   }
 
   :global(html.motion) .next {

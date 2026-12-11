@@ -16,8 +16,9 @@
 //   it holds, nothing of it cut; the video has been asked for, one MP4 in
 //   the page's language, the 1440p where the screen is more than 1920 real
 //   pixels wide, the 1080p elsewhere; it has no sound; the header has
-//   stepped aside, and the film's buttons (pause, sound) are on the screen,
-//   named for screen readers. Sound turns the sound on; Pause pauses the
+//   stepped aside, and the film's buttons (pause, sound) are on the screen
+//   once the mouse moves (they step aside while it plays and nothing
+//   moves), named for screen readers. Sound turns the sound on; Pause pauses the
 //   film, wherever the browser can play it (Playwright's Chromium has no
 //   H.264: there, only the buttons' names are checked).
 // - Past the opening, the header is back, and the film is paused.
@@ -256,6 +257,11 @@ const visit = async ({ name, engine }, [size, options, pins], lang) => {
         { polling: 100, timeout: 8000 },
       )
       .catch(() => {});
+    // The film's buttons step aside while it plays and nothing moves: a move
+    // of the mouse brings them back.
+    await page.mouse.move(20, 20);
+    await page.mouse.move(60, 60);
+    await page.waitForTimeout(500);
     s = await look(page);
     const fw = s.W / s.H < 16 / 9 ? s.W : (s.H * 16) / 9;
     const fh = (fw * 9) / 16;
