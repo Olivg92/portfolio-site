@@ -25,8 +25,3 @@ npm-debug.log*
 # repository; its entry only keeps a stray copy from being committed.
 CLAUDE.local.md
 PLAN.md
-
-# The film's files (src/film.ts), until its new cut is rendered: served
-# locally from here, then committed once, all at the same time.
-public/film/en/
-public/film/fr/
