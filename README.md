@@ -15,8 +15,8 @@ the door at the end of the aisle, the four figures rise in its place, counting u
 of light on the door parts like a curtain on the film, from its first shot at the desk. Then
 the page goes on in five chapters, each opening on a title card with a still of the film: the
 seven problems solved at work, the two projects (the flagship with the real output of its
-terminal), the strengths, the career, and the contact, where the film's diagram draws itself
-in lines. The guided tour of platform-eks-gitops walks through the project command by
+terminal), the strengths, the career, which ends as the film's diagram draws itself in lines,
+and the contact, « Let's talk. » over the film's desk, blurred. The guided tour of platform-eks-gitops walks through the project command by
 command. The experience page tells what I do at work as problems solved, then the tools, the path
 and the education.
 
@@ -81,23 +81,28 @@ and the education.
   sight. The video is asked for on the first scroll only, never as the page loads: the 1440p
   where the screen is more than 1920 real pixels wide, the 1080p elsewhere, in the page's
   language, as its words are burned into the picture ([`src/film.ts`](src/film.ts),
-  `public/film/en/` and `public/film/fr/`, with subtitles; not in git until the film's new cut
-  is rendered). « Watch the film » goes to it and
+  `public/film/en/` and `public/film/fr/`, with subtitles and posters). « Watch the film » goes
+  to it and
   plays it from the start with its sound. For anyone who asks for less motion, on a screen too
   short (a phone on its side), or without script, nothing is pinned and nothing plays by
   itself: the name, the figures, then the film as a still with a button (without script, its
   last shot, a link to the video file, so that nothing of the video loads with the page).
 - **Chapters.** After the film, the home page is cut as a film is
   ([`src/styles/chapters.css`](src/styles/chapters.css)): a contents strip with a still for
-  each chapter, then 01 At work, 02 Projects, 03 Strengths, 04 Career and 05 Contact (the
-  footer, [`src/components/SiteFooter.astro`](src/components/SiteFooter.astro)), each opening on
-  a title card: a large number, the title, a still of the film and the figures to keep. One
+  each chapter, then 01 At work, 02 Projects, 03 Strengths, 04 Career, ending on the film's
+  last shot drawn in lines ([`src/components/Schema.astro`](src/components/Schema.astro)), each
+  opening on a title card: a large number, the title, a still of the film and the figures to
+  keep; and 05 Contact (the footer,
+  [`src/components/SiteFooter.astro`](src/components/SiteFooter.astro)): « Let's talk. »
+  centred over a whole screen, on the film's desk, blurred and darkened so that nothing on it
+  reads and the buttons stand out, with the sentence and the three buttons under it. One
   mark at the right edge says where the reader is (on a phone, a bar at the top of each
   chapter). As a chapter arrives, once, in about 920 ms: the curtain's bar of light runs across
   its card, the number lights up, and the still comes out of black (in chapter 01, the red of
-  the failure, then the blue of the restart); in the contact, the film's diagram draws itself,
-  line by line, in 1.24 s. The words are never hidden; without script, or for anyone who asks
-  for less motion, nothing of it plays. On a phone, each problem shows its title and its result.
+  the failure, then the blue of the restart); at the end of 04, the film's diagram draws
+  itself, line by line, in 1.24 s. Each title, sentence, item, card and button fades in, sliding
+  up a little, as it comes into view, those that come in together one after the other; without
+  script, or for anyone who asks for less motion, nothing of it plays and everything is there. On a phone, each problem shows its title and its result.
 - **The thread.** On the experience page, a line of white light runs down the margin
   ([`src/styles/global.css`](src/styles/global.css), `.threaded`): each block draws its own
   length of it, a section's label branches off it on a point of light, the figures hang from
@@ -205,7 +210,7 @@ Every pull request runs them, and a failure blocks the merge:
 | The CV, as a PDF | [`scripts/cv-pdf.mjs`](scripts/cv-pdf.mjs) in Chrome, from the served build, before the dead-link check: one PDF per language, exactly one A4 page, the site's fonts embedded and no other, links only to the site, LinkedIn and GitHub, none of the names in the `CV_FORBIDDEN` secret, no bookmark reading its title twice; and the experience page printed on three A4 pages at most |
 | Links to other sites | [`scripts/check-new-tab.mjs`](scripts/check-new-tab.mjs), reading the built pages: every link to another site opens in a new tab, with `rel="noopener"`, and says so to screen readers; no link within the site does |
 | The experience page: its solved problems folded on a phone, and the page at rest | [`scripts/check-experience.mjs`](scripts/check-experience.mjs) with Playwright, in Chrome and in WebKit, on a wide screen and on a phone: on a phone, each problem folded, unfolded whole by a tap, lit as it comes into view, folded again by a second tap; every story beside its title on a wide screen, and on paper; saved as a PDF in Chrome, three A4 pages at most; in Chrome, screen readers get the stories and skip a folded one; no entrance of its own: the title, its words, the CV and the four figures there and still from the first moment, with all they hold, the first figures above the fold of an iPhone, no block fully transparent, nothing in 3D once still (Safari would paint it over the sticky header), no figure past its column from 320 to 1000 px at 100 % and 125 % text; for a reader who asks for less motion nothing moves and everything is there, and so without script (in Chrome) |
-| The opening and the chapters of the home page | [`scripts/check-motion.mjs`](scripts/check-motion.mjs) with Playwright, in Chrome and in WebKit, on a wide screen, a tablet upright and on its side, a phone upright and on its side, and a 320 px phone, in both languages: pinned at the top with the name whole under the header, the video not asked for before the first scroll; the figures counting up to the values of the HTML; the film opening to the largest 16:9 the screen holds, one MP4 in the page's language (1440p above 1920 real pixels, 1080p elsewhere), without its sound, the header out of its way, Pause and Sound on the screen and working; past the opening, the header back and the film paused; « Watch the film » plays it with its sound; at rest, with a still and its button, where the screen is too short or the reader asks for less motion, and without script its last shot, a link to the video file, the video still not asked for; nothing runs forever, nothing reaches past the sides. The chapters: each arrival plays once, however often the reader scrolls back, the mark at the right follows, their words are never hidden, and without script or with less motion nothing is armed and nothing plays |
+| The opening and the chapters of the home page | [`scripts/check-motion.mjs`](scripts/check-motion.mjs) with Playwright, in Chrome and in WebKit, on a wide screen, a tablet upright and on its side, a phone upright and on its side, and a 320 px phone, in both languages: pinned at the top with the name whole under the header, the video not asked for before the first scroll; the figures counting up to the values of the HTML; the film opening to the largest 16:9 the screen holds, one MP4 in the page's language (1440p above 1920 real pixels, 1080p elsewhere), without its sound, the header out of its way, Pause and Sound on the screen and working; past the opening, the header back and the film paused; « Watch the film » plays it with its sound; at rest, with a still and its button, where the screen is too short or the reader asks for less motion, and without script its last shot, a link to the video file, the video still not asked for; nothing runs forever, nothing reaches past the sides. The chapters: each arrival plays once, however often the reader scrolls back, the mark at the right follows, their words fade in as they come into view and are never hidden for good, and without script or with less motion nothing is armed and nothing plays |
 | Performance, accessibility, best practices, SEO | Lighthouse CI on every page, in both languages, 90 or more on each |
 
 Actions are pinned by commit, and Dependabot raises the pull requests that move them. The tour
@@ -250,7 +255,8 @@ src/
 │   ├── Tour.astro        # the guided tour, and the one script of the site
 │   ├── TourScene.astro   # the drawing of the tour
 │   ├── SiteHeader.astro  # name, pages, EN/FR switch, LinkedIn
-│   ├── SiteFooter.astro  # the contact section: the film's diagram in lines, « Let's talk. », on every page; chapter 05 on the home page
+│   ├── SiteFooter.astro  # the contact section: the film's diagram, « Let's talk. »; on the home page, chapter 05, a whole screen
+│   ├── Schema.astro      # the film's last shot, drawn in lines: in the contact, and at the end of chapter 04 on the home page
 │   ├── Button.astro      # a link styled as a button, primary or ghost
 │   ├── Chip.astro        # a short label: a technology with its logo, a status
 │   ├── Terminal.astro    # a transcript, coloured as a terminal shows it
@@ -278,7 +284,7 @@ scripts/
 ├── og-images.mjs         # the pictures of link previews
 └── lib/cdp.mjs           # a minimal Chrome DevTools client
 public/og/                # the pictures, one per page and language
-public/film/              # the film, one folder per language: 1440p and 1080p MP4, subtitles, posters (not in git yet)
+public/film/              # the film, one folder per language: 1440p and 1080p MP4, subtitles, posters
 .github/workflows/
 ├── ci.yml                # the checks above
 └── deploy.yml            # build, then publish to GitHub Pages
