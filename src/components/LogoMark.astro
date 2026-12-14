@@ -1,0 +1,101 @@
+---
+// The logo, in the header beside the name (src/logo.ts): a dark tile, the
+// loop of my initials in white, the red light at the end of the G's bar and
+// the blue one where it opens. It sits next to the name, so screen readers
+// skip it.
+//
+// Once a visit, on the first page, it plays a one-second wink: the line
+// draws the infinity sign of DevOps, which then turns into the initials, and
+// the two lights come on. The drawing in the page is the logo at rest; the
+// script only adds SMIL animations to it, so without a script, with less
+// motion asked for, or on any later page of the visit, the logo is simply
+// there. Nothing moves after that.
+import { initials, infinity, lights } from '../logo';
+
+interface Props {
+  size?: number;
+}
+
+const { size = 28 } = Astro.props;
+---
+
+<svg class="mark" viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" focusable="false">
+  <rect class="tile" x="0.5" y="0.5" width="63" height="63" rx="14" />
+  <g transform="translate(32 32) scale(0.86) translate(-32 -32)">
+    <path class="line" d={initials} data-infinity={infinity} pathLength="1" />
+    <circle class="red" cx={lights.red.x} cy={lights.red.y} r="5" />
+    <circle class="blue" cx={lights.blue.x} cy={lights.blue.y} r="5" />
+  </g>
+</svg>
+
+<script is:inline>
+  // The wink, once per visit, only where motion is welcome. Inline, right
+  // after the drawing, so that it starts before the first paint: the logo at
+  // rest never flashes before the line draws itself.
+  (() => {
+    const mark = document.currentScript.previousElementSibling;
+    const line = mark && mark.querySelector('.line');
+    let seen = true;
+    try {
+      seen = sessionStorage.getItem('logo-wink') === '1';
+      sessionStorage.setItem('logo-wink', '1');
+    } catch {
+      // Storage refused: no wink, rather than one on every page.
+    }
+    if (!line || seen || !matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+    const animate = (target, attrs) => {
+      const a = document.createElementNS('http://www.w3.org/2000/svg', 'animate');
+      for (const [k, v] of Object.entries({ begin: 'indefinite', fill: 'freeze', ...attrs })) a.setAttribute(k, v);
+      target.appendChild(a);
+      return a;
+    };
+    const ease = '0.65 0 0.35 1';
+    const og = line.getAttribute('d');
+    const inf = line.dataset.infinity;
+    // Where the wink starts, until the SVG timeline does (some browsers start
+    // it only once the page has loaded): no line yet, no lights.
+    line.setAttribute('stroke-dasharray', '1 1');
+    line.setAttribute('stroke-dashoffset', '1');
+    line.setAttribute('d', inf);
+    for (const dot of mark.querySelectorAll('.red, .blue')) dot.setAttribute('opacity', '0');
+    const wink = [
+      // 0 - 0.6 s: the infinity sign draws itself
+      animate(line, { attributeName: 'stroke-dashoffset', values: '1;0', dur: '0.6s', calcMode: 'spline', keyTimes: '0;1', keySplines: ease }),
+      // 0.75 - 1.45 s: it turns into the initials
+      animate(line, { attributeName: 'd', values: `${inf};${inf};${og}`, dur: '1.45s', calcMode: 'spline', keyTimes: '0;0.52;1', keySplines: `0 0 1 1;${ease}` }),
+      // then the red light, and the blue one
+      animate(mark.querySelector('.red'), { attributeName: 'opacity', values: '0;0;1', dur: '1.6s', keyTimes: '0;0.9;1' }),
+      animate(mark.querySelector('.blue'), { attributeName: 'opacity', values: '0;0;1', dur: '1.75s', keyTimes: '0;0.91;1' }),
+    ];
+    for (const a of wink) a.beginElement();
+  })();
+</script>
+
+<style>
+  .mark {
+    flex: none;
+    display: block;
+  }
+
+  .tile {
+    fill: color-mix(in srgb, var(--ink) 6%, var(--bg));
+    stroke: var(--line-soft);
+    stroke-width: 1;
+  }
+
+  .line {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 5.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .red {
+    fill: var(--red-light);
+  }
+
+  .blue {
+    fill: var(--blue-light);
+  }
+</style>
