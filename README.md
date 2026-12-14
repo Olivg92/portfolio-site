@@ -43,14 +43,17 @@ and the education.
   while the film fills the screen. Tools are words, each with a
   dotted underline that opens its card: no pills, no logos.
 - **The logo.** The DevOps loop that is also my initials: two loops that touch, the O and a
-  G, one line through both, from a red light at the end of the G's bar to a blue one where
-  it opens, the outage and the restart of the film ([`src/logo.ts`](src/logo.ts), drawn at
+  G, one white line through both, with a soft glow ([`src/logo.ts`](src/logo.ts), drawn at
   build time). In the header it sits on a dark tile beside the name, and once a visit, on
   the first page, it winks for about a second: the line draws the infinity sign, which turns
-  into the initials, and the lights come on (SMIL animations added by a few inline lines;
-  nothing without script or with less motion, nothing on the next pages). The tab's icon is
-  the same drawing (`favicon.svg`, from `src/pages/favicon.svg.ts`), and an iPhone's home
-  screen shows it on the film's aisle (`public/apple-touch-icon.png`).
+  into the initials, the G's bar growing last (SMIL animations added by a few inline lines).
+  On the home page the name itself tells that story instead, once a visit: the line draws
+  the infinity sign over it, which becomes the initials, then the O and the G part, land on
+  the O and the G of the name, and its other letters come out of them, one after the other
+  (about 2.6 s; the rest of the first screen follows). Nothing of either without script or
+  with less motion, nor on the next pages of the visit. The tab's icon is the same drawing
+  (`favicon.svg`, from `src/pages/favicon.svg.ts`), and an iPhone's home screen shows it on
+  the film's aisle (`public/apple-touch-icon.png`).
 - **Drawings computed at build time.** The logos in
   [`src/logos.ts`](src/logos.ts) come from Simple Icons, the AWS Architecture Icons and the
   External Secrets repository, inline so that they cost no request.
@@ -220,7 +223,7 @@ Every pull request runs them, and a failure blocks the merge:
 | The CV, as a PDF | [`scripts/cv-pdf.mjs`](scripts/cv-pdf.mjs) in Chrome, from the served build, before the dead-link check: one PDF per language, exactly one A4 page, the site's fonts embedded and no other, links only to the site, LinkedIn and GitHub, none of the names in the `CV_FORBIDDEN` secret, no bookmark reading its title twice; and the experience page printed on three A4 pages at most |
 | Links to other sites | [`scripts/check-new-tab.mjs`](scripts/check-new-tab.mjs), reading the built pages: every link to another site opens in a new tab, with `rel="noopener"`, and says so to screen readers; no link within the site does |
 | The experience page: its solved problems folded on a phone, and the page at rest | [`scripts/check-experience.mjs`](scripts/check-experience.mjs) with Playwright, in Chrome and in WebKit, on a wide screen and on a phone: on a phone, each problem folded, unfolded whole by a tap, lit as it comes into view, folded again by a second tap; every story beside its title on a wide screen, and on paper; saved as a PDF in Chrome, three A4 pages at most; in Chrome, screen readers get the stories and skip a folded one; no entrance of its own: the title, its words, the CV and the four figures there and still from the first moment, with all they hold, the first figures above the fold of an iPhone, no block fully transparent, nothing in 3D once still (Safari would paint it over the sticky header), no figure past its column from 320 to 1000 px at 100 % and 125 % text; for a reader who asks for less motion nothing moves and everything is there, and so without script (in Chrome) |
-| The opening and the chapters of the home page | [`scripts/check-motion.mjs`](scripts/check-motion.mjs) with Playwright, in Chrome and in WebKit, on a wide screen, a tablet upright and on its side, a phone upright and on its side, and a 320 px phone, in both languages: pinned at the top with the name whole under the header, the video not asked for before the first scroll; the figures counting up to the values of the HTML; the film opening to the largest 16:9 the screen holds, one MP4 in the page's language (720p up to 820 CSS pixels, 1440p above 1920 real pixels, 1080p elsewhere), without its sound, the header out of its way, Pause, Sound and Full screen on the screen, Pause and Sound working; past the opening, the header back and the film paused; « Watch the film » plays it with its sound; at rest, with a still and its button, where the screen is too short or the reader asks for less motion, and without script its last shot, a link to the video file, the video still not asked for; nothing runs forever, nothing reaches past the sides. The logo winks once a visit and ends as the initials with both lights on, and not on the next page nor with less motion. The chapters: each arrival plays once, however often the reader scrolls back, the mark at the right follows, their words fade in as they come into view and are never hidden for good, and without script or with less motion nothing is armed and nothing plays |
+| The opening and the chapters of the home page | [`scripts/check-motion.mjs`](scripts/check-motion.mjs) with Playwright, in Chrome and in WebKit, on a wide screen, a tablet upright and on its side, a phone upright and on its side, and a 320 px phone, in both languages: pinned at the top with the name whole under the header, the video not asked for before the first scroll; the figures counting up to the values of the HTML; the film opening to the largest 16:9 the screen holds, one MP4 in the page's language (720p up to 820 CSS pixels, 1440p above 1920 real pixels, 1080p elsewhere), without its sound, the header out of its way, Pause, Sound and Full screen on the screen, Pause and Sound working; past the opening, the header back and the film paused; « Watch the film » plays it with its sound; at rest, with a still and its button, where the screen is too short or the reader asks for less motion, and without script its last shot, a link to the video file, the video still not asked for; nothing runs forever, nothing reaches past the sides. The logo: the header's wink once a visit, ending as the initials, never on the home page; the name's entrance on the home page, once a visit, ending as the whole name, one word again; neither with less motion. The chapters: each arrival plays once, however often the reader scrolls back, the mark at the right follows, their words fade in as they come into view and are never hidden for good, and without script or with less motion nothing is armed and nothing plays |
 | Performance, accessibility, best practices, SEO | Lighthouse CI on every page, in both languages, 90 or more on each |
 
 Actions are pinned by commit, and Dependabot raises the pull requests that move them. The tour
@@ -266,7 +269,7 @@ src/
 │   ├── Tour.astro        # the guided tour, and the one script of the site
 │   ├── TourScene.astro   # the drawing of the tour
 │   ├── SiteHeader.astro  # logo and name, pages, EN/FR switch, LinkedIn
-│   ├── LogoMark.astro    # the logo on its tile, and its wink once a visit
+│   ├── LogoMark.astro    # the logo on its tile, and its wink once a visit (the home page's name has its own entrance, in Home.astro)
 │   ├── SiteFooter.astro  # the contact section: the film's diagram, « Let's talk. »; on the home page, chapter 05, a whole screen
 │   ├── Schema.astro      # the film's last shot, drawn in lines: in the contact, and at the end of chapter 04 on the home page
 │   ├── Button.astro      # a link styled as a button, primary or ghost
