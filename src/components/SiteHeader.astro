@@ -30,7 +30,7 @@ const address = new URL(getRelativeLocaleUrl(lang), Astro.site).href.replace(/^h
 <header class:list={['top', { sticky, over }]}>
   <div class="bar">
     <div class="wrap in" data-address={address}>
-      <a class="brand" href={getRelativeLocaleUrl(lang)}><LogoMark />Olivier Guandalini</a>
+      <a class="brand" href={getRelativeLocaleUrl(lang)}><LogoMark wink={!over} />Olivier Guandalini</a>
       <nav class="links" aria-label={t.pages}>
         <a class="link" href={`${getRelativeLocaleUrl(lang)}#projects`}>{t.projects}</a>
         <a class="link" href={getRelativeLocaleUrl(lang, 'experience/')} aria-current={path === 'experience/' ? 'page' : undefined}>

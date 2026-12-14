@@ -1,13 +1,14 @@
 // The site's logo: the DevOps loop that is also my initials. Its two loops
-// touch, the left one is the O, the right one opens into a G, and one line
-// runs through both, from a red light at the end of the G's bar to a blue
-// one where the G opens: the red of the outage and the blue of the restart,
-// as in the film. Drawn on a 64 x 64 grid, at build time.
+// touch, the left one is the O, the right one opens into a G, and one white
+// line runs through both, with a soft glow. Drawn on a 64 x 64 grid, at
+// build time.
 //
 // The same line also exists as the infinity sign, with the same number of
 // points in the same order, so that the header can turn one into the other
-// (LogoMark.astro). Each shape is three pieces laid end to end: the lower
-// half of the G, the whole O, the upper half of the G.
+// (LogoMark.astro), and as the G without its bar, which the infinity sign
+// becomes first, so that the bar grows into the G last instead of curling
+// out of the loop. Each shape is four pieces laid end to end: the bar of
+// the G, the lower half of the G, the whole O, the upper half of the G.
 
 type Point = [number, number];
 
@@ -39,23 +40,32 @@ function resample(pts: Point[], n: number): Point[] {
   return out;
 }
 
-/** One path through the pieces, each resampled to the same number of points. */
-const path = (pieces: Point[][]) =>
-  'M' + pieces.map((piece) => resample(piece, POINTS).map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(' L')).join(' L');
+/** One path through the pieces, each resampled to its number of points. */
+const path = (pieces: [Point[], number][]) =>
+  'M' + pieces.map(([piece, n]) => resample(piece, n).map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(' L')).join(' L');
+
+const BAR_POINTS = 8;
+/** The same point, as many times as the bar has points: a bar not grown yet. */
+const still = (p: Point): [Point[], number] => [[p, p], BAR_POINTS];
 
 // The initials: two circles that touch at the middle of the grid.
 const R = 12.2;
 const O_CENTRE: Point = [19.8, 32];
 const G_CENTRE: Point = [44.2, 32];
 const BAR: Point = [47, 32];
+const TIP: Point = [G_CENTRE[0] + R, 32]; // where the bar meets the G
 const OPENS = 318; // where the G opens, in degrees, clockwise from 3 o'clock
+const loops: [Point[], number][] = [
+  [arc(G_CENTRE, R, 0, 180), POINTS],
+  [arc(O_CENTRE, R, 0, -360), POINTS],
+  [arc(G_CENTRE, R, 180, OPENS), POINTS],
+];
 
 /** The logo, as the initials. */
-export const initials = path([
-  [BAR, [G_CENTRE[0] + R, 32], ...arc(G_CENTRE, R, 0, 180)],
-  arc(O_CENTRE, R, 0, -360),
-  arc(G_CENTRE, R, 180, OPENS),
-]);
+export const initials = path([[[BAR, TIP], BAR_POINTS], ...loops]);
+
+/** The initials before the G's bar has grown. */
+export const bare = path([still(TIP), ...loops]);
 
 /** The same line as the infinity sign of DevOps (a lemniscate), closed. */
 const lemniscate = (t: number): Point => {
@@ -63,11 +73,5 @@ const lemniscate = (t: number): Point => {
   const d = 1 + Math.sin(t) ** 2;
   return [32 + (a * Math.cos(t)) / d, 32 + (1.25 * a * Math.sin(t) * Math.cos(t)) / d];
 };
-const sweep = (from: number, to: number) => Array.from({ length: 121 }, (_, i) => lemniscate(from + ((to - from) * i) / 120));
-export const infinity = path([sweep(0, Math.PI / 2), sweep(Math.PI / 2, (3 * Math.PI) / 2), sweep((3 * Math.PI) / 2, 2 * Math.PI)]);
-
-/** The red light, at the end of the G's bar, and the blue one, where the G opens. */
-export const lights = {
-  red: { x: BAR[0], y: BAR[1] },
-  blue: { x: +(G_CENTRE[0] + R * Math.cos(rad(OPENS))).toFixed(2), y: +(G_CENTRE[1] + R * Math.sin(rad(OPENS))).toFixed(2) },
-};
+const sweep = (from: number, to: number): [Point[], number] => [Array.from({ length: 121 }, (_, i) => lemniscate(from + ((to - from) * i) / 120)), POINTS];
+export const infinity = path([still(lemniscate(0)), sweep(0, Math.PI / 2), sweep(Math.PI / 2, (3 * Math.PI) / 2), sweep((3 * Math.PI) / 2, 2 * Math.PI)]);
