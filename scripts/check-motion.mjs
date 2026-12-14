@@ -48,6 +48,12 @@
 //   happens: no arrival, nothing armed, every still there.
 //
 // And on the other pages, nothing of the opening, nothing past the sides.
+//
+// The logo in the header (LogoMark.astro) winks once a visit, on its first
+// page: its line draws the infinity sign, turns into the initials, and its
+// two lights come on. It ends as the logo at rest, the initials with both
+// lights on, and winks on no other page of the visit, nor for anyone who
+// asks for less motion.
 // Run against a served build, with Playwright and its two browsers:
 //   npm install --no-save playwright@1.60.0
 //   npx playwright install --with-deps chromium webkit
@@ -572,6 +578,44 @@ const others = async ({ name, engine }) => {
   }
 };
 
+const logo = async ({ name, engine }) => {
+  const label = `${name}, logo`;
+  if (only && !only.test(label)) return;
+  const browser = await engine.launch();
+  try {
+    // The line's box, as drawn (the initials span 7.6 to 56.4 of the 64 grid,
+    // the infinity sign 1 to 63), how much of it is drawn, and its lights.
+    const state = (page) =>
+      page.evaluate(() => {
+        const mark = document.querySelector('.brand .mark');
+        const line = mark.querySelector('.line');
+        const box = line.getBBox();
+        return {
+          winks: mark.querySelectorAll('animate').length,
+          initials: box.x > 5 && box.width < 52,
+          drawn: (parseFloat(getComputedStyle(line).strokeDashoffset) || 0) === 0,
+          lit: [...mark.querySelectorAll('.red, .blue')].every((dot) => Number(getComputedStyle(dot).opacity) === 1),
+        };
+      });
+    const atRest = (s) => s.initials && s.drawn && s.lit;
+    const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' })).newPage();
+    await page.goto(base, { waitUntil: 'load' });
+    expect((await state(page)).winks > 0, `${label}: winks on the first page of a visit`);
+    await page.waitForTimeout(2500);
+    let s = await state(page);
+    expect(atRest(s), `${label}: ends as the initials, drawn whole, both lights on (${JSON.stringify(s)})`);
+    await page.goto(`${base}experience/`, { waitUntil: 'load' });
+    s = await state(page);
+    expect(s.winks === 0 && atRest(s), `${label}: no wink on the next page of the visit, the logo at rest`);
+    const calm = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' })).newPage();
+    await calm.goto(base, { waitUntil: 'load' });
+    s = await state(calm);
+    expect(s.winks === 0 && atRest(s), `${label}: with less motion, no wink, the logo at rest`);
+  } finally {
+    await browser.close();
+  }
+};
+
 // WebKit's build for tests sometimes crashes on a page, even on main: a
 // visit that crashes is run once more, and one that crashes twice is noted,
 // not failed, as it says nothing of the page.
@@ -612,6 +656,7 @@ for (const engine of engines) {
   }
   await tryTwice(() => chaptersAtRest(engine, 'en'), `${engine.name}, chapters at rest`, engine.name);
   await tryTwice(() => others(engine), `${engine.name}, other pages`, engine.name);
+  await tryTwice(() => logo(engine), `${engine.name}, logo`, engine.name);
 }
 
 if (unchecked) note(`${unchecked} WebKit visit${unchecked === 1 ? '' : 's'} not checked`);
