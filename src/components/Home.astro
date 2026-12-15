@@ -10,7 +10,9 @@
 // on the door, splits in two lines that part like a curtain, and the film
 // « D'un seul trait » opens, from its first shot at the desk, to the largest
 // 16:9 the screen holds. It starts without its sound, with Pause and Sound
-// (WCAG 2.2.2), and pauses out of sight. The video is asked for on the first
+// (WCAG 2.2.2), and pauses out of sight. Last, the film goes dark and the
+// logo closes it, as a title card: its line draws the infinity sign, which
+// turns into the initials, as the scroll goes. The video is asked for on the first
 // scroll only, never as the page loads; « Watch the film » goes to it and
 // plays it from the start with its sound.
 //
@@ -36,6 +38,7 @@ import { experience, type MetricId } from '../experience';
 import { projects } from '../projects';
 import { cvFile, cvPath } from '../cv';
 import { film as films } from '../film';
+import { infinity, bare, initials } from '../logo';
 import { jsonLd, profilePage } from '../structured';
 import { ui, type Lang, type NumberId, type StrengthId } from '../i18n';
 import type { ToolName } from '../tools';
@@ -351,6 +354,18 @@ const lanes = [
         </button>
       </div>
       <a class="next eyebrow" id="film-next" href="#work">{f.next} <span aria-hidden="true">↓</span></a>
+
+      <div class="card" id="card" aria-hidden="true">
+        <svg viewBox="0 0 64 64">
+          <defs>
+            <filter id="card-glow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="1.1" result="glow" />
+              <feMerge><feMergeNode in="glow" /><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+          </defs>
+          <path d={infinity} data-infinity={infinity} data-bare={bare} data-initials={initials} pathLength="1" filter="url(#card-glow)" />
+        </svg>
+      </div>
     </div>
   </section>
   <script is:inline>
@@ -625,12 +640,16 @@ const lanes = [
       const sound = $('film-sound');
       const full = $('film-full');
       const big = $('film-play');
+      const card = $('card');
+      const mark = card.querySelector('path');
       const words = [...who.children].filter((el) => el !== cta);
       const dots = [...opening.querySelectorAll('.dots i')];
       const items = [...band.querySelectorAll('.figs > li')];
       const query = matchMedia('screen and (prefers-reduced-motion: no-preference) and (min-height: 520px)');
       const narrow = matchMedia('(max-width: 700px)');
       const pinned = () => root.classList.contains('motion');
+      // The film's share of the opening: the rest is the logo's card.
+      const FILM = 0.8;
       const clamp = (v) => Math.min(1, Math.max(0, v));
       const seg = (v, a, b) => clamp((v - a) / (b - a));
       const ease = (v) => ((v = clamp(v)), v < 0.5 ? 4 * v * v * v : 1 - (-2 * v + 2) ** 3 / 2);
@@ -793,6 +812,7 @@ const lanes = [
       // while the film fills the screen.
       let shut = true;
       let filled = false;
+      let dark = false;
       // The width of « Continue », read once, and again when the screen
       // changes size.
       let nextWidth = 0;
@@ -800,7 +820,7 @@ const lanes = [
       const follow = () => {
         if (!pinned()) return;
         const bottom = opening.getBoundingClientRect().bottom;
-        const seen = !shut && bottom > 80;
+        const seen = !shut && !dark && bottom > 80;
         if (seen) asked = false;
         if (seen && !held && video.paused) video.play().catch(() => {});
         if (!seen && !asked && !video.paused) video.pause();
@@ -808,8 +828,32 @@ const lanes = [
         root.classList.toggle('on-film', filled && bottom > 80);
       };
 
+      // The logo's line, as the infinity sign, the G without its bar and the
+      // initials (src/logo.ts): the same points in the same order, so that
+      // one turns into the other.
+      const points = (name) => mark.dataset[name].match(/-?[\d.]+/g).map(Number);
+      const shapes = [points('infinity'), points('bare'), points('initials')];
+      const shape = (m, b) => {
+        const [inf, mid, end] = shapes;
+        const xy = [];
+        for (let i = 0; i < inf.length; i += 2) {
+          const at = (j) => {
+            const v = inf[j] + (mid[j] - inf[j]) * m;
+            return (v + (end[j] - v) * b).toFixed(2);
+          };
+          xy.push(`${at(i)} ${at(i + 1)}`);
+        }
+        return 'M' + xy.join(' L');
+      };
+
       const draw = (q) => {
         if (!pinned()) return;
+        // The film plays over the first 80 % of the opening, the card over
+        // the rest.
+        const c = seg(q, FILM, 1);
+        q = Math.min(1, q / FILM);
+        const shade = ease(seg(c, 0, 0.25));
+        dark = shade > 0.99;
         const W = stage.clientWidth;
         const H = stage.clientHeight;
         const phone = narrow.matches;
@@ -918,14 +962,21 @@ const lanes = [
         ctrl.style.left = below ? `${x + 12}px` : '';
         ctrl.style.right = below ? '' : `${edge + nextWidth + 10}px`;
         ctrl.style.top = below ? `${y + h + 18}px` : `${y + h - (phone ? 52 : 66)}px`;
-        ctrl.style.opacity = faint(seg(slit, 0.85, 1));
-        ctrl.style.visibility = slit > 0.85 ? 'visible' : 'hidden';
+        ctrl.style.opacity = faint(seg(slit, 0.85, 1) * (1 - shade));
+        ctrl.style.visibility = slit > 0.85 && !dark ? 'visible' : 'hidden';
         next.style.right = `${edge}px`;
         next.style.top = below ? `${y + h + 70}px` : ctrl.style.top;
         next.style.opacity = faint(seg(open, 0.95, 1) * (1 - seg(q, 0.97, 1)));
         next.style.visibility = open > 0.95 && q < 0.995 ? 'visible' : 'hidden';
         const step = q < 0.16 ? 0 : q < 0.46 ? 1 : 2;
         dots.forEach((dot, i) => dot.classList.toggle('on', i === step));
+        // 4. The card: the film goes dark, and the logo's line draws the
+        //    infinity sign, which turns into the initials, the G's bar
+        //    growing last.
+        card.style.opacity = String(shade);
+        card.style.visibility = c > 0 ? 'visible' : 'hidden';
+        mark.style.strokeDashoffset = String(1 - ease(seg(c, 0.2, 0.55)));
+        mark.setAttribute('d', shape(ease(seg(c, 0.55, 0.75)), ease(seg(c, 0.72, 0.85))));
       };
 
       const target = () => {
@@ -1002,7 +1053,9 @@ const lanes = [
       query.addEventListener('change', () => {
         root.classList.toggle('motion', query.matches);
         root.classList.remove('on-opening', 'on-film');
-        for (const el of [scene, night, black, cue, band, screen, peek, gauge, fill, ctrl, next, cta, ...words, ...items]) {
+        mark.setAttribute('d', mark.dataset.infinity);
+        dark = false;
+        for (const el of [scene, night, black, cue, band, screen, peek, gauge, fill, ctrl, next, cta, card, mark, ...words, ...items]) {
           el.removeAttribute('style');
           el.classList.remove('soft');
         }
@@ -1032,7 +1085,7 @@ const lanes = [
           video.currentTime = 0;
           video.play().catch(() => {});
           const span = opening.offsetHeight - stage.clientHeight;
-          scrollTo({ top: opening.getBoundingClientRect().top + scrollY + span * 0.9, behavior: 'smooth' });
+          scrollTo({ top: opening.getBoundingClientRect().top + scrollY + span * 0.9 * FILM, behavior: 'smooth' });
         });
       }
 
@@ -1464,8 +1517,8 @@ const lanes = [
   /* ------------------------------------------------------------ the opening
      The header is drawn over its top. At rest, the first screen is the
      still and the words, then the figures and the film follow in the page.
-     Pinned (`motion`), the opening is 4.3 screens of scroll over one screen
-     that stays: the stage. */
+     Pinned (`motion`), the opening is 5.1 screens of scroll over one screen
+     that stays: the stage. The last sixth of it is the logo's card. */
   .opening {
     position: relative;
     margin-top: -69px;
@@ -1477,7 +1530,7 @@ const lanes = [
   }
 
   :global(html.motion) .opening {
-    height: 430vh;
+    height: 512vh;
   }
 
   :global(html.motion) .stage {
@@ -2958,6 +3011,48 @@ const lanes = [
     }
   }
 
+  /* ------------------------------------------------------------ the card
+     The film closes on the site's logo, on black: the opening's last
+     moment, pinned only. Its line is drawn as the scroll goes (the script
+     sets its dash and its shape). */
+  .card {
+    display: none;
+  }
+
+  :global(html.motion) .card {
+    position: absolute;
+    inset: 0;
+    z-index: 7;
+    display: grid;
+    place-items: center;
+    background: var(--bg);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .card svg {
+    width: min(30vw, 44vh, 360px);
+    height: auto;
+    overflow: visible;
+  }
+
+  .card path {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 5.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+  }
+
+  @media (max-width: 700px) {
+    .card svg {
+      width: 52vw;
+    }
+  }
+
   /* ------------------------------------------------------------ paper
      The page as words: no still, no film; the name, the role and the tools
      at the top, the pitch under them, then the figures and the chapters. */
@@ -2978,6 +3073,7 @@ const lanes = [
     .veil,
     .night,
     .black,
+    .card,
     .rule,
     .cta,
     .cue,
