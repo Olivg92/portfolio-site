@@ -48,6 +48,14 @@
 //   happens: no arrival, nothing armed, every still there.
 //
 // And on the other pages, nothing of the opening, nothing past the sides.
+//
+// The logo. In the header (LogoMark.astro), it winks once a visit, on the
+// first page: its line draws the infinity sign and turns into the
+// initials, where it ends; it winks on no other page of the visit, nor on
+// the home page, nor for anyone who asks for less motion. On the home page,
+// the name has the same entrance, once a visit: the logo's line over it
+// (`.trace`), then the name, whole, one word again, and nothing left of the
+// line; not on the next visit of the page, nor with less motion.
 // Run against a served build, with Playwright and its two browsers:
 //   npm install --no-save playwright@1.60.0
 //   npx playwright install --with-deps chromium webkit
@@ -217,8 +225,9 @@ const visit = async ({ name, engine }, [size, options, pins], lang) => {
     page.on('request', (request) => /\.mp4(\?|$)/.test(request.url()) && videos.push(request.url()));
     await page.goto(url, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
-    // Past the entrance of the first screen (2.4 s, in CSS), still at the top.
-    await page.waitForTimeout(2600);
+    // Past the entrance of the first screen (the name's, from the logo, then
+    // the rest in CSS: 3.6 s), still at the top.
+    await page.waitForTimeout(3800);
     let s = await look(page);
     expect(s.scrollWidth <= s.W, `${label}: nothing reaches past the sides of the screen`);
     expect(s.forever.length === 0, `${label}: no animation runs forever${s.forever.length ? ` (${s.forever.join(', ')})` : ''}`);
@@ -572,6 +581,83 @@ const others = async ({ name, engine }) => {
   }
 };
 
+const logo = async ({ name, engine }) => {
+  const label = `${name}, logo`;
+  if (only && !only.test(label)) return;
+  const browser = await engine.launch();
+  try {
+    // The header's logo: its winks, and its line's box as drawn (the
+    // initials span 9 to 55 of the 64 grid, the infinity sign 1 to 63).
+    const mark = (page) =>
+      page.evaluate(() => {
+        const svg = document.querySelector('.brand .mark');
+        const line = svg.querySelector('.line');
+        const box = line.getBBox();
+        return {
+          winks: svg.querySelectorAll('animate').length,
+          initials: box.x > 5 && box.width < 52 && (parseFloat(getComputedStyle(line).strokeDashoffset) || 0) === 0,
+        };
+      });
+    // The home page's name: its entrance, and the name as it ends.
+    const title = (page) =>
+      page.evaluate(() => {
+        const h1 = document.getElementById('name');
+        const root = document.documentElement;
+        return {
+          intro: root.classList.contains('name-intro'),
+          busy: root.classList.contains('name-wait') || root.classList.contains('name-playing'),
+          whole: h1.children.length === 0 && h1.textContent === 'Olivier Guandalini' && !h1.hasAttribute('aria-label'),
+          shown: getComputedStyle(h1).visibility === 'visible' && Number(getComputedStyle(h1).opacity) > 0.9,
+        };
+      });
+    const home = (page) => page.goto(base, { waitUntil: 'domcontentloaded' });
+
+    // A visit that starts on another page: the header winks there, and ends
+    // as the initials; then the home page plays its name's entrance, without
+    // the header's wink, and only once.
+    let page = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' })).newPage();
+    await page.goto(`${base}experience/`, { waitUntil: 'load' });
+    expect((await mark(page)).winks > 0, `${label}: the header winks on the first page of a visit`);
+    await page.waitForTimeout(2500);
+    let m = await mark(page);
+    expect(m.initials, `${label}: the header's logo ends as the initials, drawn whole`);
+    await home(page);
+    expect((await title(page)).intro && (await mark(page)).winks === 0, `${label}: on the home page, the name's entrance, and no wink in the header`);
+    const traced = await page.waitForFunction(() => document.querySelector('#name .trace'), null, { timeout: 4000 }).then(
+      () => true,
+      () => false,
+    );
+    expect(traced, `${label}: the logo's line is drawn over the name`);
+    await page.waitForFunction(() => !document.documentElement.matches('.name-wait, .name-playing'), null, { timeout: 6000 }).catch(() => {});
+    let n = await title(page);
+    expect(!n.busy && n.whole && n.shown && !(await page.$('#name .trace')), `${label}: the name ends whole, one word, nothing left of the line (${JSON.stringify(n)})`);
+    await home(page);
+    await page.waitForTimeout(1200); // its usual entrance: in focus within a second
+    n = await title(page);
+    expect(!n.intro && n.whole && n.shown, `${label}: on the next visit of the home page, the name is simply there (${JSON.stringify(n)})`);
+
+    // A visit that starts on the home page: no wink on the next page either.
+    page = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' })).newPage();
+    await home(page);
+    await page.goto(`${base}experience/`, { waitUntil: 'load' });
+    m = await mark(page);
+    expect(m.winks === 0 && m.initials, `${label}: after the home page, no wink on the next page`);
+
+    // Less motion: nothing of either.
+    page = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' })).newPage();
+    await home(page);
+    await page.waitForTimeout(300);
+    n = await title(page);
+    m = await mark(page);
+    expect(!n.intro && n.whole && n.shown && m.winks === 0 && m.initials, `${label}: with less motion, no entrance, no wink, the logo at rest`);
+    await page.goto(`${base}experience/`, { waitUntil: 'load' });
+    m = await mark(page);
+    expect(m.winks === 0 && m.initials, `${label}: with less motion, no wink on another page`);
+  } finally {
+    await browser.close();
+  }
+};
+
 // WebKit's build for tests sometimes crashes on a page, even on main: a
 // visit that crashes is run once more, and one that crashes twice is noted,
 // not failed, as it says nothing of the page.
@@ -612,6 +698,7 @@ for (const engine of engines) {
   }
   await tryTwice(() => chaptersAtRest(engine, 'en'), `${engine.name}, chapters at rest`, engine.name);
   await tryTwice(() => others(engine), `${engine.name}, other pages`, engine.name);
+  await tryTwice(() => logo(engine), `${engine.name}, logo`, engine.name);
 }
 
 if (unchecked) note(`${unchecked} WebKit visit${unchecked === 1 ? '' : 's'} not checked`);

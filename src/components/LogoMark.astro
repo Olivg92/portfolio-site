@@ -1,0 +1,117 @@
+---
+// The logo, in the header beside the name (src/logo.ts): a dark tile, the
+// loop of my initials in white, with a soft glow. It sits next to the name,
+// so screen readers skip it.
+//
+// Once a visit, on the first page, it winks for about a second: the line
+// draws the infinity sign of DevOps, which turns into the initials, the
+// G's bar growing last. The drawing in the page is the logo at rest; the
+// script only adds SMIL animations to it, so without a script, with less
+// motion asked for, or on any later page of the visit, the logo is simply
+// there. Nothing moves after that. The home page tells the same story with
+// its name (Home.astro), so the header does not wink there (`wink`).
+import { bare, infinity, initials } from '../logo';
+
+interface Props {
+  size?: number;
+  wink?: boolean;
+}
+
+const { size = 28, wink = true } = Astro.props;
+---
+
+<svg class="mark" viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="mark-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1" result="glow"></feGaussianBlur>
+      <feMerge><feMergeNode in="glow"></feMergeNode><feMergeNode in="glow"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
+    </filter>
+  </defs>
+  <rect class="tile" x="0.5" y="0.5" width="63" height="63" rx="14"></rect>
+  <path
+    class="line"
+    d={initials}
+    data-infinity={infinity}
+    data-bare={bare}
+    pathLength="1"
+    filter="url(#mark-glow)"
+    transform="translate(32 32) scale(0.84) translate(-32 -32)"></path>
+</svg>
+
+{
+  wink && (
+    <script is:inline>
+      // The wink, once per visit, only where motion is welcome. Inline, right
+      // after the drawing, so that it starts before the first paint: the logo
+      // at rest never flashes before the line draws itself.
+      (() => {
+        const mark = document.currentScript.previousElementSibling;
+        const line = mark && mark.querySelector('.line');
+        let seen = true;
+        try {
+          seen = sessionStorage.getItem('logo-wink') === '1';
+          sessionStorage.setItem('logo-wink', '1');
+        } catch {
+          // Storage refused: no wink, rather than one on every page.
+        }
+        if (!line || seen || !matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+        const animate = (attrs) => {
+          const a = document.createElementNS('http://www.w3.org/2000/svg', 'animate');
+          for (const [k, v] of Object.entries({ begin: 'indefinite', fill: 'freeze', ...attrs })) a.setAttribute(k, v);
+          line.appendChild(a);
+          return a;
+        };
+        const ease = '0.65 0 0.35 1';
+        const { infinity, bare } = line.dataset;
+        const og = line.getAttribute('d');
+        // Where the wink starts, until the SVG timeline does (some browsers
+        // start it only once the page has loaded): no line yet.
+        line.setAttribute('stroke-dasharray', '1 1');
+        line.setAttribute('stroke-dashoffset', '1');
+        line.setAttribute('d', infinity);
+        const wink = [
+          // 0 - 0.6 s: the infinity sign draws itself
+          animate({ attributeName: 'stroke-dashoffset', values: '1;0', dur: '0.6s', calcMode: 'spline', keyTimes: '0;1', keySplines: ease }),
+          // 0.7 - 1.15 s: it turns into the initials, then the G's bar grows
+          animate({
+            attributeName: 'd',
+            values: `${infinity};${infinity};${bare};${og}`,
+            dur: '1.35s',
+            calcMode: 'spline',
+            keyTimes: '0;0.52;0.85;1',
+            keySplines: `0 0 1 1;${ease};${ease}`,
+          }),
+        ];
+        for (const a of wink) a.beginElement();
+      })();
+    </script>
+  )
+}
+
+<style>
+  .mark {
+    flex: none;
+    display: block;
+  }
+
+  .tile {
+    fill: color-mix(in srgb, var(--ink) 6%, var(--bg));
+    stroke: var(--line-soft);
+    stroke-width: 1;
+  }
+
+  .line {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 5.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* On paper, no glow: a clean dark line. */
+  @media print {
+    .line {
+      filter: none;
+    }
+  }
+</style>

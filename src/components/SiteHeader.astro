@@ -1,11 +1,12 @@
 ---
-// The top of every page: the name, which leads home, the way to the
+// The top of every page: the logo and the name, which lead home, the way to the
 // projects, to the experience and to the contact links, the switch to the
 // same page in the other language, and LinkedIn, the way to reach me, from
 // the first screen on. It stays at the top of the screen as the page
 // scrolls, except in the guided tour, whose drawing holds the top there.
 import { getRelativeLocaleUrl } from 'astro:i18n';
 import Icon from './Icon.astro';
+import LogoMark from './LogoMark.astro';
 import { links } from '../links';
 import { languages, ui, type Lang } from '../i18n';
 
@@ -29,7 +30,7 @@ const address = new URL(getRelativeLocaleUrl(lang), Astro.site).href.replace(/^h
 <header class:list={['top', { sticky, over }]}>
   <div class="bar">
     <div class="wrap in" data-address={address}>
-      <a class="brand" href={getRelativeLocaleUrl(lang)}>Olivier Guandalini</a>
+      <a class="brand" href={getRelativeLocaleUrl(lang)}><LogoMark wink={!over} />Olivier Guandalini</a>
       <nav class="links" aria-label={t.pages}>
         <a class="link" href={`${getRelativeLocaleUrl(lang)}#projects`}>{t.projects}</a>
         <a class="link" href={getRelativeLocaleUrl(lang, 'experience/')} aria-current={path === 'experience/' ? 'page' : undefined}>
@@ -152,6 +153,7 @@ const address = new URL(getRelativeLocaleUrl(lang), Astro.site).href.replace(/^h
     text-decoration: none;
     display: inline-flex;
     align-items: center;
+    gap: var(--space-3);
     min-height: 44px;
   }
 
