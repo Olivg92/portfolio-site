@@ -22,6 +22,9 @@
 //   moves), named for screen readers. Sound turns the sound on; Pause pauses the
 //   film, wherever the browser can play it (Playwright's Chromium has no
 //   H.264: there, only the buttons' names are checked).
+// - Last, the film goes dark and the logo closes it, as a title card: its
+//   line drawn whole, as the initials; the film's buttons step aside and the
+//   film pauses behind it. The card is not there before, nor at rest.
 // - Past the opening, the header is back, and the film is paused.
 // - « Watch the film » takes the page to the film, open, with its sound.
 // - Where the screen is too short to hold the name whole (a phone on its
@@ -169,6 +172,10 @@ const look = (page) =>
     const video = $('film-video');
     const sound = $('film-sound');
     const pause = $('film-pause');
+    const card = $('card');
+    const mark = card.querySelector('path');
+    const nums = (d) => d.match(/-?[\d.]+/g).map(Number);
+    const [line, initials] = [nums(mark.getAttribute('d')), nums(mark.dataset.initials)];
     return {
       classes: root.className,
       W: innerWidth,
@@ -189,6 +196,11 @@ const look = (page) =>
       sound: { state: sound.dataset.sound, label: sound.getAttribute('aria-label'), title: sound.title, off: sound.dataset.off, on: sound.dataset.on },
       pause: { label: pause.getAttribute('aria-label'), play: pause.dataset.play, pause: pause.dataset.pause },
       big: !$('film-play').hidden && shown($('film-play')),
+      card: {
+        shown: shown(card),
+        drawn: Math.abs(parseFloat(getComputedStyle(mark).strokeDashoffset)) < 0.01,
+        initials: line.length === initials.length && line.every((v, i) => Math.abs(v - initials[i]) < 0.02),
+      },
       buttons: [...document.querySelectorAll('#film-ctrl button')].map((b) => ({
         shown: shown(b),
         named: Boolean(b.getAttribute('aria-label') || b.textContent.trim()),
@@ -251,7 +263,9 @@ const visit = async ({ name, engine }, [size, options, pins], lang) => {
     expect(wrong.length === 0, `${label}: each figure ends at the value of the HTML${wrong.length ? ` (${wrong.map((f) => f.join(' shows ')).join(', ')})` : ''}`);
     expect(flat.length === 0, `${label}: each figure counted up on the way${flat.length ? ` (not ${flat.map(([v]) => v).join(', ')})` : ''}`);
 
-    await to(page, 0.9);
+    // The film fills the screen at 90 % of its part of the opening, the first
+    // 80 %; the card is the rest.
+    await to(page, 0.72);
     // The film opens in the last steps of the scroll. On a busy machine,
     // WebKit's build for tests may draw so few frames in a second and a half
     // that it is still opening: give it up to 8 seconds more to finish.
@@ -295,6 +309,7 @@ const visit = async ({ name, engine }, [size, options, pins], lang) => {
       s.buttons.length === 3 && s.buttons.every((b) => b.shown && b.named && b.inside),
       `${label}: the film's buttons, pause, sound and full screen, are on the screen and named`,
     );
+    expect(!s.card.shown, `${label}: the logo's card is not there yet`);
     expect(s.forever.length === 0, `${label}: still nothing runs forever`);
 
     // Pause and Sound. Pause is a press on the film's own state: where the
@@ -311,6 +326,13 @@ const visit = async ({ name, engine }, [size, options, pins], lang) => {
     await page.waitForTimeout(300);
     s = await look(page);
     expect(!s.video.muted && s.sound.state === 'on' && s.sound.label === s.sound.on && s.sound.title === s.sound.on, `${label}: Sound turns the sound on, and its button now says it turns it off`);
+
+    // The card, at the end of the opening.
+    await to(page, 1);
+    s = await look(page);
+    expect(s.card.shown && s.card.drawn && s.card.initials, `${label}: last, the film goes dark and the logo closes it, drawn whole as the initials`);
+    expect(s.buttons.every((b) => !b.shown), `${label}: the film's buttons step aside for the card`);
+    expect(s.video.paused, `${label}: behind the card, the film is paused`);
 
     await page.evaluate(() => window.jump(document.getElementById('chapters').getBoundingClientRect().top + scrollY));
     await landed(page);
@@ -369,6 +391,7 @@ const rest = async ({ name, engine }, lang) => {
           figures: [...document.querySelectorAll('#band .figs > li')].every(shown) && shown(document.getElementById('band')),
           values: [...document.querySelectorAll('#band [data-count]')].every((el) => el.textContent === el.dataset.count),
           film: shown(document.getElementById('film')),
+          card: shown(document.getElementById('card')),
           big: shown(document.getElementById('film-play')) && !document.getElementById('film-play').hidden,
           watch: shown(document.querySelector('#who a.watch')),
           sources: document.querySelectorAll('#film-video source').length,
@@ -379,6 +402,7 @@ const rest = async ({ name, engine }, lang) => {
       expect(!s.classes.includes('motion') && !s.sticky && s.height < 3 * s.H, `${label}: nothing is pinned`);
       expect(s.name && s.figures && s.values, `${label}: the name and the figures are there, at the values of the HTML`);
       expect(s.sources === 0 && videos.length === 0, `${label}: the video is not asked for`);
+      expect(!s.card, `${label}: no logo's card`);
       if (how === 'less motion') {
         expect(s.moving === 0, `${label}: nothing moves`);
         expect(s.film && s.big && s.watch, `${label}: the film is a still in the page, with a button that plays it`);
