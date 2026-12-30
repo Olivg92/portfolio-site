@@ -65,10 +65,17 @@
 //   npx playwright install --with-deps chromium webkit
 //   node scripts/check-motion.mjs http://localhost:4321/
 // MOTION_ONLY=<pattern> runs only the visits whose label matches.
+// MOTION_PART=2/5 runs the second of five shares of the visits: CI gives each
+// share a machine of its own. Together they are always every visit.
 import { chromium, devices, webkit } from 'playwright';
 
 const base = (process.argv[2] ?? 'http://localhost:4321/').replace(/\/?$/, '/');
 const only = process.env.MOTION_ONLY ? new RegExp(process.env.MOTION_ONLY) : null;
+const [part, parts] = (process.env.MOTION_PART || '1/1').split('/').map(Number);
+if (!(Number.isInteger(part) && Number.isInteger(parts) && part >= 1 && part <= parts)) {
+  throw new Error(`MOTION_PART=${process.env.MOTION_PART}: not a share, such as 2/5`);
+}
+let visits = 0;
 const failures = [];
 let unchecked = 0;
 // In GitHub Actions, a failure or a note is also an annotation, shown on the
@@ -697,6 +704,8 @@ const logo = async ({ name, engine }) => {
 // visit that crashes is run once more, and one that crashes twice is noted,
 // not failed, as it says nothing of the page.
 const tryTwice = async (run, label, engine) => {
+  // Dealt out one by one, like cards: every visit goes to one share.
+  if (visits++ % parts !== part - 1) return;
   for (let attempt = 1; ; attempt++) {
     const before = failures.length;
     try {
