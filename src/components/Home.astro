@@ -2844,7 +2844,9 @@ const lanes = [
       padding: 20px 10px;
     }
 
-    .figs > li:nth-child(odd) {
+    /* `li + li` again, as in the rule that draws the line: with the scope
+       Astro adds to each `li`, a lone `li:nth-child(odd)` would lose to it. */
+    .figs > li + li:nth-child(odd) {
       border-left: 0;
     }
 
