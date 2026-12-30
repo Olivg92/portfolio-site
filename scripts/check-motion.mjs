@@ -11,7 +11,8 @@
 //   screen or the header, the figures and the film are out of sight, and
 //   the video has not been asked for: no source, no request.
 // - Scrolled to a third, the figures are in, each at the value of the HTML,
-//   having counted up on the way.
+//   having counted up on the way, with a line between two figures of a row
+//   and none where a row starts.
 // - Scrolled to nine tenths, the film fills the screen at the largest 16:9
 //   it holds, nothing of it cut; the video has been asked for, one MP4 in
 //   the page's language, the 720p where the screen is up to 820 CSS pixels
@@ -189,6 +190,15 @@ const look = (page) =>
       name: shown($('name')),
       band: shown($('band')),
       figures: [...document.querySelectorAll('#band [data-count]')].map((el) => [el.dataset.count, el.textContent]),
+      // The figures with a line at their left where a row starts, or without
+      // one elsewhere.
+      misruled: [...document.querySelectorAll('#band .figs > li')]
+        .filter((li) => {
+          const starts = box(li).left - box(li.parentElement).left < 1;
+          const line = parseFloat(getComputedStyle(li).borderLeftWidth) > 0;
+          return starts === line;
+        })
+        .map((li) => li.querySelector('.eyebrow').textContent),
       screen: { shown: shown($('film')), left: screen.left, top: screen.top, width: screen.width, height: screen.height },
       sources: [...video.querySelectorAll('source')].map((source) => new URL(source.src).pathname),
       playable: video.canPlayType('video/mp4; codecs="avc1.640028, mp4a.40.34"') !== '' || video.canPlayType('video/mp4') !== '',
@@ -262,6 +272,7 @@ const visit = async ({ name, engine }, [size, options, pins], lang) => {
     const flat = s.figures.filter(([value]) => !(counted[value] ?? []).some((text) => Number(text) < Number(value)));
     expect(wrong.length === 0, `${label}: each figure ends at the value of the HTML${wrong.length ? ` (${wrong.map((f) => f.join(' shows ')).join(', ')})` : ''}`);
     expect(flat.length === 0, `${label}: each figure counted up on the way${flat.length ? ` (not ${flat.map(([v]) => v).join(', ')})` : ''}`);
+    expect(s.misruled.length === 0, `${label}: a line between two figures of a row, none where a row starts${s.misruled.length ? ` (${s.misruled.join(', ')})` : ''}`);
 
     // The film fills the screen at 90 % of its part of the opening, the first
     // 80 %; the card is the rest.
