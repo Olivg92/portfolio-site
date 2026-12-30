@@ -229,12 +229,17 @@ Every pull request runs them, and a failure blocks the merge:
 | The opening and the chapters of the home page | [`scripts/check-motion.mjs`](scripts/check-motion.mjs) with Playwright, in Chrome and in WebKit, on a wide screen, a tablet upright and on its side, a phone upright and on its side, and a 320 px phone, in both languages: pinned at the top with the name whole under the header, the video not asked for before the first scroll; the figures counting up to the values of the HTML; the film opening to the largest 16:9 the screen holds, one MP4 in the page's language (720p up to 820 CSS pixels, 1440p above 1920 real pixels, 1080p elsewhere), without its sound, the header out of its way, Pause, Sound and Full screen on the screen, Pause and Sound working; last, the logo's card on black, drawn whole as the initials, the film paused behind it, and no card at rest; past the opening, the header back and the film paused; « Watch the film » plays it with its sound; at rest, with a still and its button, where the screen is too short or the reader asks for less motion, and without script its last shot, a link to the video file, the video still not asked for; nothing runs forever, nothing reaches past the sides. The logo: the header's wink once a visit, ending as the initials, never on the home page; the name's entrance on the home page, once a visit, ending as the whole name, one word again; neither with less motion. The chapters: each arrival plays once, however often the reader scrolls back, the mark at the right follows, their words fade in as they come into view and are never hidden for good, and without script or with less motion nothing is armed and nothing plays |
 | Performance, accessibility, best practices, SEO | Lighthouse CI on every page, in both languages, 90 or more on each |
 
+They run side by side, each group on a machine of its own
+([`ci.yml`](.github/workflows/ci.yml)), so that a pull request waits for the slowest of them and
+not for their sum: the build and what reads it, the tool cards, the experience page, the home
+page in five shares, Lighthouse. A last check, the one the rules of `main` ask for, passes only
+if all of them have.
+
 Actions are pinned by commit, and Dependabot raises the pull requests that move them. The tour
 check and the link previews drive Chrome through its DevTools protocol, with nothing to install
 but Chrome; against a served build (`npm run build && npm run preview`), `npm run check:tour`
 runs the tour's check. The checks of the cards, of the solved problems and of the home page's
-motion need Playwright and its browsers, which its image has (with `--ipc=host` for the last, as
-in CI):
+motion need Playwright and its browsers, which its image has (with `--ipc=host`, as in CI):
 
 ```bash
 docker run --rm --network host --ipc=host -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/app" -w /app \

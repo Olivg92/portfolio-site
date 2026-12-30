@@ -17,6 +17,17 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # The tag of the Playwright image the browser checks run in, and the
+  # version of the playwright package installed there to match it. Held
+  # at 1.60: the WebKit of Playwright 1.61 to 1.63 crashes on this runner
+  # (a segfault in its compositor thread, in libWPEWebKit, as the kernel
+  # logs it), on the Experience page above all, 3 to 11 loads in 15; 1.58
+  # to 1.60 never did, in 180 loads. Neither the page's CSS nor its content
+  # changed that, and it never happened on a PC. Try a newer one when it
+  # comes out, with the same count of loads.
+  PLAYWRIGHT_VERSION: 1.60.0
+
 jobs:
   checks:
     name: lint and secrets
@@ -73,37 +84,36 @@ jobs:
           fi
           "$RUNNER_TEMP/gitleaks" git --redact --verbose --no-banner --log-opts="$range"
 
-  site:
-    name: build, links and Lighthouse
+  # The site's checks, side by side, each job on a machine of its own: one
+  # after the other on a single machine, they took thirteen minutes, eight of
+  # them on the home page. Each job builds the site again, a quarter of a
+  # minute, which is less than waiting for another to hand it over. The steps
+  # they share are written once: `&` names a step, `*` repeats it.
+  build:
+    name: build and links
     runs-on: ubuntu-latest
-    # The whole job takes a few minutes. A step that hangs fails it here
-    # rather than holding the pull request for the six hours GitHub allows.
-    timeout-minutes: 30
-    env:
-      # The tag of the Playwright image the browser checks run in, and the
-      # version of the playwright package installed there to match it. Held
-      # at 1.60: the WebKit of Playwright 1.61 to 1.63 crashes on this runner
-      # (a segfault in its compositor thread, in libWPEWebKit, as the kernel
-      # logs it), on the Experience page above all, 3 to 11 loads in 15; 1.58
-      # to 1.60 never did, in 180 loads. Neither the page's CSS nor its content
-      # changed that, and it never happened on a PC. Try a newer one when it
-      # comes out, with the same count of loads.
-      PLAYWRIGHT_VERSION: 1.60.0
+    # A step that hangs fails its job here rather than holding the pull
+    # request for the six hours GitHub allows.
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
 
-      - name: Install
+      - &install
+        name: Install
         run: npm ci
 
       - name: Type check
         run: npm run check
 
-      - name: Build
+      - &build
+        name: Build
         run: npm run build
 
       # Every link to another site opens in a new tab, so that the site stays
@@ -119,9 +129,10 @@ jobs:
       - name: Sitemap, metadata and structured data
         run: node scripts/check-seo.mjs dist
 
-      # The built site, served at the root as on the domain, for the two
-      # checks below. It keeps running until the job ends.
-      - name: Serve the build
+      # The built site, served at the root as on the domain, for the checks
+      # that open its pages. It keeps running until the job ends.
+      - &serve
+        name: Serve the build
         run: |
           npm run preview -- --port 4321 > /tmp/preview.log 2>&1 &
           for _ in $(seq 1 30); do
@@ -160,56 +171,96 @@ jobs:
       - name: Guided tour, clicked through
         run: node scripts/check-tour.mjs http://localhost:4321/
 
-      # The tool cards, used as a reader uses them, in Chrome and in WebKit,
-      # the engine of Safari: a click or a tap opens the right card inside the
-      # screen, at the bottom of a phone's and no taller than its words, and
-      # it closes again. Safari once stretched it over a phone's screen, which
-      # Chrome could not show. The two browsers come from Playwright's own
-      # image, which ships them with every library they need, in the version
-      # of Playwright it is tagged with. Installing those libraries on the
-      # runner went through the Ubuntu mirror, which once stopped answering
-      # and left this step hanging. The image reaches the server the build
-      # runs on through the runner's network.
-      - name: Tool cards, in Chrome and in WebKit
-        run: >-
-          docker run --rm --network host -u "$(id -u):$(id -g)" -e HOME=/tmp
-          -v "$PWD:/app" -w /app "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble"
-          sh -c "npm install --no-save playwright@${PLAYWRIGHT_VERSION}
-          && node scripts/check-cards.mjs http://localhost:4321/"
-
-      # The Experience page, in the same two browsers: the solved problems
-      # folded on a phone, each unfolded and folded again by a tap, every
-      # story beside its title on a wide screen and on paper; and the page at
-      # rest: no entrance of its own, its first screen there at once, nothing
-      # left in 3D once still, no figure past its tile, nothing moving for a
-      # reader who asks for less motion, everything there without script.
-      - name: Experience page, in Chrome and in WebKit
-        run: >-
-          docker run --rm --network host -u "$(id -u):$(id -g)" -e HOME=/tmp
-          -v "$PWD:/app" -w /app "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble"
-          node scripts/check-experience.mjs http://localhost:4321/
-
-      # The opening of the home page, in the same two browsers, on six screen
-      # sizes and in both languages: pinned at the top with the name whole,
-      # the figures counting up to the values of the HTML, then the film
-      # opening to the largest 16:9 the screen holds, its video (the 1440p
-      # or the 1080p, in the page's language) asked for only once the
-      # visitor scrolls, without its sound, its pause and sound buttons on
-      # the screen and working; at rest, with a still of the film, where the
-      # screen is too short or the reader asks for less motion, and the
-      # film's last shot, a link to its file, without script; nothing past the sides of the
-      # screen. Then its chapters: each arrival played once, their words
-      # never hidden, nothing armed without script or with less motion.
-      # --ipc=host gives the browsers the shared memory Playwright asks for
-      # in a container.
-      - name: Opening and chapters of the home page, in Chrome and in WebKit
+  # The pages that behave otherwise from one browser to the other, used as a
+  # reader uses them, in Chrome and in WebKit, the engine of Safari. The two
+  # browsers come from Playwright's own image, which ships them with every
+  # library they need, in the version of Playwright it is tagged with.
+  # Installing those libraries on the runner went through the Ubuntu mirror,
+  # which once stopped answering and left this step hanging. The image
+  # reaches the server the build runs on through the runner's network, and
+  # --ipc=host gives the browsers the shared memory Playwright asks for in a
+  # container. GITHUB_ACTIONS, passed on, turns a failure into an annotation
+  # on the pull request.
+  pages:
+    name: ${{ matrix.page }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      # Each page says what is wrong with it, whatever the other one says.
+      fail-fast: false
+      matrix:
+        include:
+          # A click or a tap opens the right card inside the screen, at the
+          # bottom of a phone's and no taller than its words, and it closes
+          # again. Safari once stretched it over a phone's screen, which
+          # Chrome could not show.
+          - page: tool cards
+            script: check-cards.mjs
+          # The solved problems folded on a phone, each unfolded and folded
+          # again by a tap, every story beside its title on a wide screen and
+          # on paper; and the page at rest: no entrance of its own, its first
+          # screen there at once, nothing left in 3D once still, no figure
+          # past its tile, nothing moving for a reader who asks for less
+          # motion, everything there without script.
+          - page: experience page
+            script: check-experience.mjs
+    env:
+      SCRIPT: ${{ matrix.script }}
+    steps: &in-both-browsers
+      - *checkout
+      - *node
+      - *install
+      - *build
+      - *serve
+      - name: In Chrome and in WebKit
         run: >-
           docker run --rm --network host --ipc=host -u "$(id -u):$(id -g)" -e HOME=/tmp
+          -e GITHUB_ACTIONS -e MOTION_PART
           -v "$PWD:/app" -w /app "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble"
-          node scripts/check-motion.mjs http://localhost:4321/
+          sh -c "npm install --no-save playwright@${PLAYWRIGHT_VERSION}
+          && node scripts/${SCRIPT} http://localhost:4321/"
 
-      # Performance, accessibility, best practices and SEO: 90 or more on
-      # each, in both languages, or the pull request fails.
+  # The opening of the home page, in the same two browsers, on six screen
+  # sizes and in both languages: pinned at the top with the name whole, the
+  # figures counting up to the values of the HTML, then the film opening to
+  # the largest 16:9 the screen holds, its video (the 1440p or the 1080p, in
+  # the page's language) asked for only once the visitor scrolls, without its
+  # sound, its pause and sound buttons on the screen and working; at rest,
+  # with a still of the film, where the screen is too short or the reader
+  # asks for less motion, and the film's last shot, a link to its file,
+  # without script; nothing past the sides of the screen. Then its chapters:
+  # each arrival played once, their words never hidden, nothing armed without
+  # script or with less motion.
+  #
+  # Its visits last as long as its animations: they are shared out, a machine
+  # per number below. Add or remove a number, and the shares are worked out
+  # again: together they always make every visit.
+  home:
+    name: home page ${{ matrix.part }}/${{ strategy.job-total }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5]
+    env:
+      SCRIPT: check-motion.mjs
+      MOTION_PART: ${{ matrix.part }}/${{ strategy.job-total }}
+    steps: *in-both-browsers
+
+  # Performance, accessibility, best practices and SEO: 90 or more on each,
+  # in both languages, or the pull request fails.
+  lighthouse:
+    name: Lighthouse
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *node
+      - *install
+      - *build
+      - *serve
+
       - name: Lighthouse
         run: npx lhci autorun
 
@@ -220,3 +271,22 @@ jobs:
           name: lighthouse
           path: .lighthouseci/
           if-no-files-found: ignore
+
+  # The check the rules of main ask for, by this name: a pull request merges
+  # only once every job above has passed. A new job goes in `needs`. Without
+  # always(), GitHub would skip this one when another fails, and it counts a
+  # skipped check as a success; a job cancelled or skipped has not passed
+  # either. On main there is nothing to hold back.
+  site:
+    name: build, links and Lighthouse
+    needs: [build, pages, home, lighthouse]
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job above has passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq -e 'all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
