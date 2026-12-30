@@ -249,7 +249,10 @@ jobs:
     steps: *in-both-browsers
 
   # Performance, accessibility, best practices and SEO: 90 or more on each,
-  # in both languages, or the pull request fails.
+  # in both languages, or the pull request fails. Each page is measured three
+  # times and its best score counts (lighthouserc.json): a slow moment of the
+  # machine was enough to fail a pull request that changed nothing, while a
+  # page that became slow is slow all three times.
   lighthouse:
     name: Lighthouse
     runs-on: ubuntu-latest
@@ -264,12 +267,15 @@ jobs:
       - name: Lighthouse
         run: npx lhci autorun
 
+      # Their folder starts with a dot, and hidden files are left out unless
+      # asked for.
       - name: Keep the Lighthouse reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lighthouse
           path: .lighthouseci/
+          include-hidden-files: true
           if-no-files-found: ignore
 
   # The check the rules of main ask for, by this name: a pull request merges
