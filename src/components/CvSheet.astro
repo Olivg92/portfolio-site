@@ -207,7 +207,7 @@ const title = `Olivier Guandalini · CV · ${u.jobTitle}`;
   }
   body {
     font-family: var(--font-ui);
-    font-size: 8pt;
+    font-size: 7.7pt;
     font-weight: 500;
     line-height: 1.4;
     color: var(--ink-2);
@@ -223,16 +223,17 @@ const title = `Olivier Guandalini · CV · ${u.jobTitle}`;
     font-weight: 700;
     color: var(--ink);
   }
-  /* One A4 sheet: on screen too, so that what one sees is what prints. */
+  /* One A4 sheet: on screen too, so that what one sees is what prints. At
+     least one: words that no longer fit push the footer down and make a
+     second page, which scripts/cv-pdf.mjs refuses, rather than run under it. */
   .page {
     position: relative;
     width: 210mm;
-    height: 297mm;
+    min-height: 297mm;
     margin: 0 auto;
-    overflow: hidden;
     display: flex;
     flex-direction: column;
-    padding: 11mm 14mm 13mm;
+    padding: 11mm 14mm 6mm;
     background: var(--surface);
   }
   /* The aurora of the site, faint, at the top corner only: paper keeps it. */
@@ -315,15 +316,20 @@ const title = `Olivier Guandalini · CV · ${u.jobTitle}`;
     font-size: 10.5pt;
     color: var(--accent);
   }
+  /* The labels' column is as wide as the longest of them, in either
+     language. */
   .contacts {
     display: grid;
+    grid-template-columns: max-content 1fr;
+    column-gap: 3mm;
     row-gap: 0.6mm;
     font-size: 7.2pt;
     color: var(--ink);
   }
   .contacts div {
     display: grid;
-    grid-template-columns: 15mm 1fr;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
     align-items: baseline;
   }
   .contacts dt {
@@ -392,7 +398,7 @@ const title = `Olivier Guandalini · CV · ${u.jobTitle}`;
     min-height: 0;
     margin-top: 4mm;
     display: grid;
-    grid-template-columns: 1.08fr 0.92fr;
+    grid-template-columns: 1.06fr 0.94fr;
   }
   .col {
     min-width: 0;
@@ -401,10 +407,12 @@ const title = `Olivier Guandalini · CV · ${u.jobTitle}`;
     gap: 3.6mm;
   }
   /* The experience reads a little larger than the right column: its column
-     is the longer, and fills the page to its foot. */
+     is the longer, and fills the page to its foot. The sizes leave each
+     column a line to spare, in both languages: another version of Chrome, or
+     a word more, does not make a second page. */
   .col:first-child {
     padding-right: 4.5mm;
-    font-size: 8.5pt;
+    font-size: 8.2pt;
     line-height: 1.42;
   }
   .col:first-child .pts li + li {
@@ -532,7 +540,7 @@ const title = `Olivier Guandalini · CV · ${u.jobTitle}`;
   }
 
   .skills p {
-    font-size: 7.5pt;
+    font-size: 7.2pt;
     line-height: 1.4;
   }
   .skills p + p {
@@ -608,10 +616,7 @@ const title = `Olivier Guandalini · CV · ${u.jobTitle}`;
   }
 
   .foot {
-    position: absolute;
-    left: 14mm;
-    right: 14mm;
-    bottom: 6mm;
+    margin-top: 4mm;
     display: flex;
     justify-content: space-between;
     font-size: 5.8pt;
